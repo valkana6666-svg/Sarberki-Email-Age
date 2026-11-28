@@ -371,7 +371,7 @@ function parseDateRange(text='', now=new Date(), timeZone='Europe/Budapest'){
     const endYear=startYear+(endMonth<startMonth?1:0);
     return {arrival:`${startYear}-${String(startMonth).padStart(2,'0')}-${String(startDay).padStart(2,'0')}`,departure:`${endYear}-${String(endMonth).padStart(2,'0')}-${String(endDay).padStart(2,'0')}`,inferredYear:inferred};
   }
-  const huNaturalRange=text.match(/\b(?:(20\d{2})\.?\s*)?(január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december)\s+(\d{1,2})\.?\s+(?:és|es)\s+(\d{1,2})\.?\s+között\b/iu);
+  const huNaturalRange=text.match(/(?<![\p{L}\d])(?:(20\d{2})\.?\s*)?(január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december)\s+(\d{1,2})\.?\s+(?:és|es)\s+(\d{1,2})\.?\s+között\b/iu);
   if(huNaturalRange){
     const month=monthNumber(huNaturalRange[2]);
     const local=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now).split('-').map(Number);
@@ -407,7 +407,7 @@ function parseDateRange(text='', now=new Date(), timeZone='Europe/Budapest'){
     return {arrival:`${year}-${String(month).padStart(2,'0')}-${String(deRange[1]).padStart(2,'0')}`,departure:`${year}-${String(month).padStart(2,'0')}-${String(deRange[2]).padStart(2,'0')}`,inferredYear:inferred};
   }
   const names='január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december|jan\\.?|febr\\.?|márc\\.?|marc\\.?|ápr\\.?|apr\\.?|máj\\.?|maj\\.?|jún\\.?|jun\\.?|júl\\.?|jul\\.?|aug\\.?|szept\\.?|okt\\.?|nov\\.?|dec\\.?|january|february|march|april|may|june|july|august|september|october|november|december|märz|maerz|mai|juni|juli|dezember|marec|marca|april_si|aprila|maj|maja|junij|junija|julij|julija|avgust|avgusta|septembra|oktobra|novembra|decembra';
-  const monthFirstCross=text.match(new RegExp(`\\b(${names})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(20\\d{2}))?\\s*(?:[-–]|to|until|through)\\s*(${names})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(20\\d{2}))?\\b`,'iu'));
+  const monthFirstCross=text.match(new RegExp(`(?<![\\p{L}\\d])(${names})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(20\\d{2}))?\\s*(?:[-–]|to|until|through)\\s*(${names})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(20\\d{2}))?\\b`,'iu'));
   const dayFirstCross=text.match(new RegExp(`\\b(?:from\\s+|vom\\s+|od\\s+)?(\\d{1,2})\\.?\\s+(${names})(?:\\s+(20\\d{2}))?\\s*(?:[-–]|to|bis|do)\\s*(\\d{1,2})\\.?\\s+(${names})(?:\\s+(20\\d{2}))?\\b`,'iu'));
   if(monthFirstCross||dayFirstCross){
     const firstMonth=monthNumber(monthFirstCross?monthFirstCross[1]:dayFirstCross[2]);
@@ -437,7 +437,7 @@ function parseDateRange(text='', now=new Date(), timeZone='Europe/Budapest'){
   }
   // "vom 3. bis 7. Juni", "5-8 May", "from 5 to 8 May", "from the 5th to the 8th of May".
   const dayFirst=text.match(new RegExp(`\\b(?:vom\\s+|from\\s+(?:the\\s+)?)?(\\d{1,2})(?:st|nd|rd|th)?\\.?\\s*(?:bis|to|until|till|[-–])\\s*(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\.?\\s+(?:of\\s+)?(${names})\\b`,'iu'));
-  const r=text.match(new RegExp(`\\b(?:20\\d{2}\\s*[.\\/-]?\\s*)?(${names})\\.?\\s+(\\d{1,2})\\.?\\s*(?:[-–—]|to|bis|do|(?:-?(?:től|tól|tol)))\\s*(?:(?:${names})\\s+)?(\\d{1,2})\\.?(?:-?ig)?\\b`,'iu'));
+  const r=text.match(new RegExp(`(?<![\\p{L}\\d])(?:20\\d{2}\\s*[.\\/-]?\\s*)?(${names})\\.?\\s+(\\d{1,2})\\.?\\s*(?:[-–—]|to|bis|do|(?:-?(?:től|tól|tol)))\\s*(?:(?:${names})\\s+)?(\\d{1,2})\\.?(?:-?ig)?\\b`,'iu'));
   if(!r&&!dayFirst) return null;
   const month=monthNumber(r ? r[1] : dayFirst[3]); if(!month) return null;
   const explicit=text.match(/\b20\d{2}\b/u)?.[0];

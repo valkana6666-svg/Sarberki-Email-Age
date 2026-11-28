@@ -159,6 +159,10 @@ const HU_MONTHS='január|február|március|április|május|június|július|augus
 const attr=w=>w.replace(/kettő$/,'két');
 export function speakNumbersHu(text){
  let t=String(text||'');
+ // Owner's calls 2026-11-27: „7 500”, „11 250” (thousands with a space) were read as „11 kétszázötven”: join the groups,
+ // then say any amount of 1000 or more in words (a 4-digit year 1900–2099 stays as it is).
+ t=t.replace(/(?<![\d.])\d{1,3}(?:[ \u00a0]\d{3})+(?!\d)/g,m=>m.replace(/[ \u00a0]/g,''));
+ t=t.replace(/(?<![\d.,])(\d{4,7})(?![\d.,]\d)/g,(m,n)=>/^(19|20)\d\d$/.test(n)?m:attr(huNumberWords(Number(n))));
  t=t.replace(/(\d+)\s+forint/g,(m,n)=>attr(huNumberWords(Number(n)))+' forint');
  t=t.replace(/(\d+)\s?%(?:-(\p{L}+))?/gu,(m,n,suf)=>attr(huNumberWords(Number(n)))+' százalék'+(suf||'')); // „50%-a” → „ötven százaléka”
  t=t.replace(new RegExp(`\\b(20\\d{2})\\.\\s+(${HU_MONTHS})\\s+(\\d{1,2})\\.`,'g'),(m,y,mo,d)=>`${huNumberWords(Number(y))} ${mo} ${HU_ORDDAY[Number(d)]||d+'.'}`);
