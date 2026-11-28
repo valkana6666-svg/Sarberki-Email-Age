@@ -10,7 +10,7 @@ const j=async u=>{const r=await fetch(API+u,{headers:H});return {s:r.status,b:aw
 export const mask=t=>String(t||'').replace(/\+?\d[\d \-()\/]{6,}\d/g,'[szám]');
 const seal=text=>{const k=randomBytes(32),iv=randomBytes(12),c=createCipheriv('aes-256-gcm',k,iv),body=Buffer.concat([c.update(text,'utf8'),c.final()]);
  return [publicEncrypt({key:pub,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},k),iv,c.getAuthTag(),body].map(b=>b.toString('base64')).join('.');};
-const list=await j(`/v1/convai/conversations?agent_id=${AGENT}&page_size=8`);
+const list=await j(`/v1/convai/conversations?agent_id=${AGENT}&page_size=2`);
 const convs=list.b?.conversations||[];console.log('LIST',list.s,convs.length);
 const out=[];
 for(const c of convs){const d=await j('/v1/convai/conversations/'+c.conversation_id);
