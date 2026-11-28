@@ -55,3 +55,9 @@ test('Nagy Sándor call: price only, plain yes accepted, name alone asks for the
  // „Is it free and how much?” is not a price-only question.
  assert.match((await voiceTurn({utterances:[U[0],'Szabad még és mennyibe kerül?'],clock:()=>new Date('2026-11-28T21:00:00Z'),offerFn:async()=>OFFER,intake:true})).reply,/^Jó hír/);
 });
+// Owner 2026-11-28 (calls of 11-27): the read-back must not sound as if the name were the e-mail address.
+test('read-back: name and e-mail in two separate sentences (4 languages)',async()=>{
+ const src=(await import('node:fs')).readFileSync(new URL('../shared-core/voice-request.mjs',import.meta.url),'utf8');
+ for(const s of ["'A név: '+n+'. '","Az e-mail-cím: ${m}.","'Der Name: '+n+'. '","'The name: '+n+'. '","'Ime: '+n+'. '"])assert.ok(src.includes(s),s);
+ assert.doesNotMatch(src,/n\+', '\}az e-mail-cím/,'the old „Név, az e-mail-cím:” form is gone');
+});

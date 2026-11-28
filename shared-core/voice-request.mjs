@@ -163,10 +163,12 @@ export const TEST_LINE={hu:'Ez a Sárberki Horgásztó tesztvonala, itt most nem
 // Read-back BEFORE saving (owner's call 2026-11-27: the model spelled every letter „v a l k a n a … g m a i l”, the
 // caller could not follow): the server says the name and the address the way a person reads them – words as words,
 // digits one by one – and asks once. Nothing is saved.
-const CONFIRM={hu:(n,m)=>`${n?n+', ':''}az e-mail-cím: ${m}. Jól értettem, és rögzíthetem a foglalási igényt ezekkel az adatokkal?`,
- de:(n,m)=>`${n?n+', ':''}die E-Mail-Adresse: ${m}. Habe ich das richtig verstanden, und darf ich die Buchungsanfrage so erfassen?`,
- en:(n,m)=>`${n?n+', ':''}the e-mail address: ${m}. Did I get that right, and may I save the booking request with these details?`,
- si:(n,m)=>`${n?n+', ':''}e-poštni naslov: ${m}. Sem prav razumel in lahko povpraševanje zabeležim s temi podatki?`};
+// Owner 2026-11-28 (calls of 11-27): „Tóth Péter, az e-mail-cím: …” sounded as if the NAME were the e-mail address (the
+// comma and colon are not heard). Two separate sentences: „A név: …. Az e-mail-cím: ….”
+const CONFIRM={hu:(n,m)=>`${n?'A név: '+n+'. ':''}Az e-mail-cím: ${m}. Jól értettem, és rögzíthetem a foglalási igényt ezekkel az adatokkal?`,
+ de:(n,m)=>`${n?'Der Name: '+n+'. ':''}Die E-Mail-Adresse: ${m}. Habe ich das richtig verstanden, und darf ich die Buchungsanfrage so erfassen?`,
+ en:(n,m)=>`${n?'The name: '+n+'. ':''}The e-mail address: ${m}. Did I get that right, and may I save the booking request with these details?`,
+ si:(n,m)=>`${n?'Ime: '+n+'. ':''}E-poštni naslov: ${m}. Sem prav razumel in lahko povpraševanje zabeležim s temi podatki?`};
 // ChatGPT / owner 2026-11-27 (#9 7216063195): the contact number for the request and the Previo option. A valid line
 // number is used as it is – not asked, not read back. Asked only when the line gives none (hidden / missing / invalid)
 // or the guest wants another number; a number the guest says is read back digit by digit. Caller ID is not an

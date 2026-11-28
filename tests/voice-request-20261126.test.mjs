@@ -186,7 +186,7 @@ test('phone call 2026-11-27: spoken address forms → one address; the server re
  assert.equal(n('anna kötőjel kiss kukac example pont test'),'anna-kiss@example.test','„kötőjel” is a real hyphen');
  const c=voiceConfirm({email:'Pel-da, hat-hat-hat-hat, kukac, gmail, pont, com.',name:'Teszt Elek',language:'hu',callerId:'+36300000001'});
  assert.equal(c.status,'CONFIRM');assert.equal(c.ok,false);
- assert.equal(c.reply,'Teszt Elek, az e-mail-cím: pelda hat hat hat hat kukac gmail pont com. Jól értettem, és rögzíthetem a foglalási igényt ezekkel az adatokkal?');
+ assert.equal(c.reply,'A név: Teszt Elek. Az e-mail-cím: pelda hat hat hat hat kukac gmail pont com. Jól értettem, és rögzíthetem a foglalási igényt ezekkel az adatokkal?');
  assert.doesNotMatch(c.reply,/g m a i l|p e l d a/,'never letter by letter');
  assert.equal(voiceConfirm({email:'nem tudom',language:'hu'}).status,'EMAIL_INVALID');
  const KEY='synthetic-voice-key-0123456789abcdef0123';
