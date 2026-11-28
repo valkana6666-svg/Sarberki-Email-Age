@@ -36,7 +36,9 @@ export function fishingQuestion(text='', language='hu') {
   text=String(text).replace(/horgasz/giu,'horgász').replace(/szabaly/giu,'szabály').replace(/szakall/giu,'szakáll');
   // Ticket words without a fishing word ('napijegy', 'hetijegy', 'a jegy a tóra') still mean a fishing ticket.
   const ticketOnly=/(?:napi\s*jegy|heti\s*jegy|gyer(?:e|me)k\s*jegy|felnőtt\s*jegy|horgász\s*jegy|horgász\s*engedély(?!ez)|faházvendég\p{L}*[^.!?\n]{0,40}jegy|jegy\w*[^.!?\n]{0,15}t[oó]ra)/iu.test(text);
-  if (!ticketOnly && !/horgász|hal(?:at|at fog|elvitel|ár)|ponty|csuka|süllő|harcsa|hor(?:og|got|gok)|szakállas|normál\s*tó|rekord\s*tó|angeln|angel(?:karte|schein)|fishing|\bfish\b|fish(?:ing)? ticket|barbed|hook|haken|widerhaken|mindestmaß|min(?:imum)?\s+(?:fish\s+)?size|ribolov|ribišk|ribisk|lovili\s+ribe|loviti\s+ribe|trnek|trnki|zalust/iu.test(text)) return null;
+  // Owner 2026-11-28: „ha valaki csónakot kérdez … csónakot nem lehet használni, de robot etetőhajót igen”.
+  const wantsBoat=/(?:csónak|csonak|ladik|etetőhaj|etetohaj|\bboats?\b|bait\s*boat|\bboot(?:e|en)?\b|futterboot|čoln|coln)/iu.test(text);
+  if (!ticketOnly && !wantsBoat && !/horgász|hal(?:at|at fog|elvitel|ár)|ponty|csuka|süllő|harcsa|hor(?:og|got|gok)|szakállas|normál\s*tó|rekord\s*tó|angeln|angel(?:karte|schein)|fishing|\bfish\b|fish(?:ing)? ticket|barbed|hook|haken|widerhaken|mindestmaß|min(?:imum)?\s+(?:fish\s+)?size|ribolov|ribišk|ribisk|lovili\s+ribe|loviti\s+ribe|trnek|trnki|zalust/iu.test(text)) return null;
   const lang=['hu','de','en','si'].includes(language)?language:'hu';
   const wantsHook=/(?:szakállas|szakáll nélküli|hor(?:og|got|gok)|barbed\s+hooks?|barbless\s+hooks?|haken|widerhaken|trnek|trnki|zalust)/iu.test(text);
   const wantsGeneral=/(?:horgászat(?:nak)?[^.!?\n]{0,80}(?:feltétel|szabály)|milyen[^.!?\n]{0,80}(?:horgászati|horgászat)[^.!?\n]{0,40}(?:feltétel|szabály)|horgász(?:ni|nánk|nénk|nék)|fishing[^.!?\n]{0,80}(?:conditions|rules|requirements)|(?:would|want|like)[^.!?\n]{0,40}(?:to\s+)?fish|angeln[^.!?\n]{0,80}(?:bedingungen|regeln|voraussetzungen)|möcht(?:e|en)[^.!?\n]{0,40}angeln|ribolov[^.!?\n]{0,80}(?:pogoji|pravila)|(?:želel|želeli|radi)[^.!?\n]{0,50}(?:ribolov|loviti|lovili\s+ribe))/iu.test(text);
@@ -49,6 +51,8 @@ export function fishingQuestion(text='', language='hu') {
   const asksTicket=/(?:jegy|engedély(?!ez)|ticket|karte|kart[ae]\b|dovolilnic|vstopnic)/iu.test(text)||wantsNormal24||wantsChild||ticketOnly
    ||/(?:mennyi\p{L}*|mibe\s+kerül|mennyibe|ár[aá]?\b|price|cost|how\s+much|kostet|preis|koliko|cena)/iu.test(text)&&/(?:horgász|angel|fishing|ribolov|ribari|ribišk|ribisk)/iu.test(text);
   const answers=[];
+  if(wantsBoat) answers.push({hu:'Csónakot nem lehet használni, de robot etetőhajót igen.',de:'Boote dürfen nicht benutzt werden, ein ferngesteuertes Futterboot ist aber erlaubt.',
+    en:'Boats may not be used, but a remote-controlled bait boat is allowed.',si:'Čolnov ni dovoljeno uporabljati, robotski čoln za hranjenje pa je dovoljen.'}[lang]);
   if(wantsGeneral){
     answers.push(FISHING_GENERAL_TEXT[lang]);
   }
@@ -94,7 +98,7 @@ export function fishingQuestion(text='', language='hu') {
     en:'The fishing question needs to be checked by lake, ticket type and age group.',
     si:'Ribolovno vprašanje je treba preveriti glede na jezero, vrsto karte in starostno skupino.'
   }[lang]);
-  const kind=answers.length>1?'combined':wantsGeneral?'general_conditions':wantsHook?'rule':asksTicket?'tickets':'review';
+  const kind=answers.length>1?'combined':wantsGeneral?'general_conditions':wantsHook||wantsBoat?'rule':asksTicket?'tickets':'review';
   return {namespace:fishing.namespace,kind,answer:answers.join(' '),
     source:wantsHook||wantsMinimum?fishing.rulesSource:fishing.source,verifiedAt:fishing.verifiedAt,validFrom:fishing.validFrom,
     accommodationTotalAffected:false};
