@@ -32,7 +32,7 @@ test('price: 20% off the accommodation only; IFA unchanged; deposit from the dis
  assert.match(c.text,/Törzsvendégként a dézsa bérleti díjából is 20% kedvezmény jár\./,'owner 2026-11-21: the hot tub too');
  assert.match(returningGuestLine({status:'eligible',matchedBy:['name','email','phone'],lastStay:'2025-08-10',pct:20}),/név, e-mail-cím és telefonszám egyezik.*2025-08-10.*20%/);
  assert.match(returningGuestLine({status:'eligible',matchedBy:['email','phone'],lastStay:'2025-08-10',pct:20}),/\(e-mail-cím és telefonszám egyezik;/);
- assert.match(returningGuestLine({status:'possible',matchedBy:['name'],lastStay:'2026-06-01',pct:20}),/csak ez egyezik.*: név\. .*a te döntésed/);
+ assert.match(returningGuestLine({status:'possible',matchedBy:['name'],lastStay:'2026-06-01',pct:20}),/csak ez egyezik.*: név\. .*a te döntésed.*személyi igazolvány alapján/);
 });
 test('Previo history: checked-out stays only, contacts kept in memory; off unless both switches; TEST only; no data in the result',async()=>{
  const xml='<reservations>'+[[9,'a@example.test','2025-08-10'],[7,'b@example.test','2025-09-01'],[2,'c@example.test','2026-12-01']].map(([st,e,to])=>`<reservation><status><statusId>${st}</statusId></status><term><from>2025-01-01 14:00:00</from><to>${to} 10:00:00</to></term><contactPerson><name>X</name><email>${e}</email></contactPerson></reservation>`).join('')+'</reservations>';
