@@ -44,7 +44,7 @@ export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantI
  const values={arrival:input.arrival,departure:input.departure,adults:String(input.adults),children:String(input.children.length),child_ages:input.children.join(',')};
  try{
   const r=await w.createOption({tenantId,caseId,values,cabin:input.cabin,unit,contactName,contact,totalHuf:previoTotalHuf(quote), // owner 2026-11-27: Previo's price is gross (stay + tourist tax),
-   optionExpiresUtc:new Date(now()+PREFILL_OPTION_HOURS*3600000).toISOString(),channel,note:channel==='phone'?PHONE_NOTE+weeklyNote(quote):prefillNote(returning,quote),...(mainNote?{mainNote}:{})});
+   optionExpiresUtc:new Date(now()+PREFILL_OPTION_HOURS*3600000).toISOString(),channel,note:channel==='phone'?PHONE_NOTE.replace('Telefonról érkezett.','Telefonról érkezett.'+returningSentence(returning,quote))+weeklyNote(quote):prefillNote(returning,quote),...(mainNote?{mainNote}:{})});
   return {status:'created',unit,resId:r.resId,created:r.created,returning:returning?.status??null};
  }catch(error){return {status:'failed',reason:typeof error?.code==='string'?error.code:'WRITE'};}
 }
@@ -55,12 +55,19 @@ export const PHONE_NOTE='Telefonról érkezett. A hívó elfogadta az ajánlatot
 // 7=6 (owner 2026-11-27): the free nights are written for the staff too (short sentence, Previo drops punctuation).
 // Previo drops „=” too (7=6 became „76”, TEST 11-28): plain words.
 const weeklyNote=quote=>quote?.weeklyFree?.amount>0?` Hetedik éjszaka ingyen kedvezmény ${quote.weeklyFree.freeNights} éjszaka (${quote.weeklyFree.amount} Ft) beszámítva.`:'';
+export function returningSentence(returning,quote){
+ if(returning?.status!=='eligible')return '';
+ const by=(returning.matchedBy||['name','email','phone']).map(x=>({name:'név',email:'e-mail',phone:'telefon'})[x]).join(' és ');
+ return ` ${returning.pct} százalék kedvezmény jár a vendégnek mert törzsvendég (${by} egyezik. Utolsó tartózkodás ${returning.lastStay}). A kedvezmény (${quote?.returningDiscount?.amount??'?'} Ft) az árban beszámítva. A dézsa árából is ${returning.pct} százalék jár.`;
+}
 export function prefillNote(returning,quote){return prefillNoteBase(returning,quote)+weeklyNote(quote);}
 function prefillNoteBase(returning,quote){
  // Previo keeps letters, digits, dots and brackets but drops commas, colons and dashes (live TEST 2026-11-21): short
  // sentences only.
  const base='Chatből érkezett. A vendég véglegesítette. A rendszer töltötte ki. Ellenőrizd és ha rendben van állítsd megerősítettre.';
- if(returning?.status==='eligible')return base+` Törzsvendég (${(returning.matchedBy||['name','email','phone']).map(x=>({name:'név',email:'e-mail',phone:'telefon'})[x]).join(' és ')} egyezik. Utolsó tartózkodás ${returning.lastStay}). ${returning.pct} százalék kedvezmény beszámítva (${quote?.returningDiscount?.amount??'?'} Ft). A dézsa árából is ${returning.pct} százalék jár.`;
+ // Owner 2026-11-28: the note ALWAYS says plainly that the guest is due 20% because they are a returning guest – right
+ // after the first sentence, so Previo's length cut never removes it.
+ if(returning?.status==='eligible')return base.replace('Chatből érkezett.','Chatből érkezett.'+returningSentence(returning,quote));
  if(returning?.status==='possible')return base+` Lehetséges törzsvendég (részleges egyezés. Utolsó tartózkodás ${returning.lastStay}). A kedvezményről te döntesz.`;
  return base;
 }
