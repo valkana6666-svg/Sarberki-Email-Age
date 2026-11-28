@@ -9,7 +9,7 @@ test('„április 6-tól 10-ig” (month starting with an accented letter) is un
 });
 test('ticket prices with a thousands space („7 500”, „11 250”) are spoken as words, years stay',()=>{
  const s=speakable('felnőtteknek 7 500, a heti jegy 32 500, rekord 11 250 forint, 2027. március 4. és 30000 forint, 2 500.');
- assert.match(s,/hétezer-ötszáz.*harminckétezer-ötszáz.*tizenegyezer-kétszázötven forint/);assert.doesNotMatch(s,/\d/);assert.match(s,/kétezer-huszonhét március negyedike/);
+ assert.match(s,/hét ezer ötszáz.*harminckét ezer ötszáz.*tizenegy ezer kétszázötven forint/);assert.doesNotMatch(s,/\d/);assert.match(s,/kétezer-huszonhét március negyedike/);
 });
 // Owner 2026-11-28: „Ha minden információt ki tud venni az első mondatból, akkor vegyen ki belőle, ne kérdezzen vissza.”
 const FIRST=[
@@ -37,4 +37,21 @@ test('owner 2026-11-28: boats – „Csónakot nem lehet használni, de robot et
  const {voiceTurn}=await import('../shared-core/voice-turn.mjs');
  for(const [q,a] of [['Csónakot lehet használni?',/^Csónakot nem lehet használni, de robot etetőhajót igen\.$/],['Lehet etetőhajót használni?',/robot etetőhajót igen/],['Can we use a boat?',/bait boat is allowed/],['Darf man ein Boot benutzen?',/Futterboot ist aber erlaubt/]])
   assert.match((await voiceTurn({utterances:[q],clock})).reply,a,q);
+});
+// Owner's call 2026-11-28 21:34 (Nagy Sándor): price asked again → only the price; „Igen, szeretném.” → booking steps;
+// the name alone → asks for the e-mail; long amounts in natural groups (the agent mangled „…ötszáz” once).
+test('Nagy Sándor call: price only, plain yes accepted, name alone asks for the e-mail, amounts in groups',async()=>{
+ const {voiceTurn}=await import('../shared-core/voice-turn.mjs');
+ const OFFER={status:'AVAILABLE',total:320500,deposit:157500,depositPct:50,arrival:'2027-03-20',text:'Jó hír: 2027. március 20. – 2027. március 25. között (5 éj, 4 fő) a kért háztípusban (Deluxe) jelenleg van szabad hely.\nÁr: 320 500 Ft (szállás + IFA).'};
+ const U=['Ühüm. Ööö, szeretnék érdeklődni, hogy van-e szabad Deluxe faház, ööö, március 20-tól 25-éig, ööö, két felnőtt és két gyerek érkezne. A gyerek-- gyermekek kettő és ööö, négy évesek.','Mondják ezt, mennyibe kerül?','Igen, szeretném.','Nagy Sándor.'];
+ const turn=n=>voiceTurn({utterances:U.slice(0,n),clock:()=>new Date('2026-11-28T21:00:00Z'),offerFn:async()=>OFFER,intake:true});
+ assert.match((await turn(1)).reply,/^Jó hír: kétezer-huszonhét március huszadika.*Ár: háromszázhúsz ezer ötszáz forint\. Szeretné lefoglalni\?$/);
+ assert.equal((await turn(2)).reply,'Ár: háromszázhúsz ezer ötszáz forint. Szeretné lefoglalni?');
+ const yes=await turn(3);assert.equal(yes.source,'accept_email');assert.match(yes.reply,/százötvenhét ezer ötszáz forintot.*mondja meg a nevét/);
+ const name=await turn(4);assert.equal(name.source,'ask_email');assert.match(name.reply,/e-mail-címét is/);
+ // A yes after the booking is saved, or a name before any yes, is not taken as a booking step.
+ assert.notEqual((await voiceTurn({utterances:U.slice(0,3),clock:()=>new Date('2026-11-28T21:00:00Z'),offerFn:async()=>OFFER,intake:true,booked:true})).source,'accept_email');
+ assert.notEqual((await voiceTurn({utterances:[U[0],'Nagy Sándor.'],clock:()=>new Date('2026-11-28T21:00:00Z'),offerFn:async()=>OFFER,intake:true})).source,'ask_email');
+ // „Is it free and how much?” is not a price-only question.
+ assert.match((await voiceTurn({utterances:[U[0],'Szabad még és mennyibe kerül?'],clock:()=>new Date('2026-11-28T21:00:00Z'),offerFn:async()=>OFFER,intake:true})).reply,/^Jó hír/);
 });

@@ -24,7 +24,7 @@ test('tub request: days within the stay, guests, hour; price 30 000 / 24 h up to
 
 test('the thread is kept: after the booking a tub request is answered, the stay does not change, no „would you like to book?”',async()=>{
  const t=await voiceTurn({utterances:[...BASE,'Szeretnék dézsát is március 5-re és 6-ra, öt főre.'],clock:C,booked:true});
- assert.equal(t.source,'tub');assert.match(t.reply,/március ötödike és március hatodika, öt főre, két napra, összesen hatvanezer forint/);
+ assert.equal(t.source,'tub');assert.match(t.reply,/március ötödike és március hatodika, öt főre, két napra, összesen hatvan ezer forint/);
  assert.deepEqual([t.facts.arrival,t.facts.departure,t.facts.adults,t.facts.children],['2027-03-03','2027-03-09',3,2]);
  const offerFn=async()=>({status:'AVAILABLE',total:417900,text:'Jó hír: szabad.\nÁr: 417 900 Ft.'});
  const after=await voiceTurn({utterances:[...BASE,'Szeretnék dézsát is március 5-re és 6-ra, öt főre.','Mennyi lesz összesen?'],clock:C,offerFn,booked:true});
@@ -74,7 +74,7 @@ test('14:54 call: the hour answer joins the tub request; appendNote writes <gNot
  const calls=[];
  const r=await voiceAddTub({utterances:U,email:'sarberkito@gmail.com',conversationId:'conv_tub01454',language:'hu',clock:C,noteFn:async a=>{calls.push(a);return {added:1};}});
  assert.deepEqual(calls[0].lines,['DÉZSAFÜRDŐ 2027.03.04. 16 ÓRÁTÓL 1x24 óra, 5 fő – 30 000 Ft (telefonos igény)']);
- assert.equal(r.reply,'Rendben, felírtam: dézsafürdő március negyedike, tizenhat órától, öt főre, harmincezer forint.','spoken words, not „30000” (owner 11-27)');
+ assert.equal(r.reply,'Rendben, felírtam: dézsafürdő március negyedike, tizenhat órától, öt főre, harminc ezer forint.','spoken words, not „30000” (owner 11-27)');
  // Previo double: stores <gNote> without „,” „–” „|” and echoes it as <note> too.
  let gnote='Telefonról érkezett. Ellenőrizd.  DÉZSAFÜRDŐ 2027.03.04. 1x24 óra 5 fő  30 000 Ft (telefonos igény)';const sent=[];
  const voucher=voucherFor({tenantId:'sarberki-test',caseId:'tm-aaaaaaaaaaaaaaaaaaaaaaaa'});

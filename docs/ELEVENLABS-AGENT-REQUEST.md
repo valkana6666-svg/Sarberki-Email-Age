@@ -24,3 +24,4 @@ update 2026-11-27f: prompt 13. pont – a dézsa időpontjának külön megadás
 update 2026-11-27g: conversation_id + conversation_history (system__conversation_history) a sarberki_reply-ban, conversation_history a sarberki_request-ben – teljes beszélgetés a napi kezelőbe
 update 2026-11-28: a tárolt beállítás újra-feltöltése (tulajdonos: „mentődjenek el ezek a beállítások”)
 Request 2026-11-28 (owner: „aktualizáld az agentet”): update the TEST agent (prompt/tools), voice kept.
+Request 2026-11-28 (Nagy Sándor call fixes + ASR keyword sarberkito).

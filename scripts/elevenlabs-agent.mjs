@@ -48,7 +48,7 @@ const body={name:NAME,tags:['sarberki-test'],conversation_config:{
  // Owner 2026-11-26: a call lasts at most 5 minutes (prepaid number + agent minutes).
  conversation:{max_duration_seconds:300},
  // Owner's call 2026-11-26: „horgászjegyeket” was heard as „horgászigényeket” – our own words for the speech recogniser.
- asr:{keywords:['horgászjegy','napijegy','napijegyet','horgászjegyet','rekord tó','normál tó','dézsa','dézsafürdő','Deluxe','VIP','Családi','faház','Sárberki','kukac','pont','foglaló']}}};
+ asr:{keywords:['sarberkito','horgászjegy','napijegy','napijegyet','horgászjegyet','rekord tó','normál tó','dézsa','dézsafürdő','Deluxe','VIP','Családi','faház','Sárberki','kukac','pont','foglaló']}}};
 const list=await fetch(API+'/v1/convai/agents?page_size=100&search='+encodeURIComponent('Sárberki TEST'),{headers:H}).then(r=>r.json()).catch(()=>({}));
 const found=(list.agents||[]).find(a=>a.name===NAME);
 // Owner 2026-11-28 (chose the voice in the ElevenLabs app): an update never touches the voice or its settings

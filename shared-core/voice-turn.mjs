@@ -59,6 +59,11 @@ export function speakable(text,max=700,lang='hu'){
  text=speechify(dropPlaceholders(String(text||'').replace(CUT,''),lang),lang);
  for(const [re,to] of SAY[lang]||[])text=text.replace(re,to);
  if(lang==='hu')text=speakNumbersHu(text);
+ // Owner's call 2026-11-28: the agent stalled on / mangled long number words („háromszázhúszezer-ötszáz” came out as
+ // „…ötszaved”) and said them well only the second time. On the phone a long amount is said in its natural groups:
+ // „háromszázhúsz ezer ötszáz” – the same number, shorter words for the voice and for the agent's own model. A year
+ // before a month („kétezer-huszonhét március”) stays one word: it was always said well.
+ if(lang==='hu')text=text.replace(/(?<!\p{L})((?:egy|két|kettő|három|négy|öt|hat|hét|nyolc|kilenc|tíz|tizen|húsz|huszon|harminc|negyven|ötven|hatvan|hetven|nyolcvan|kilencven|száz)*)ezer(?:-((?:egy|két|kettő|három|négy|öt|hat|hét|nyolc|kilenc|tíz|tizen|húsz|huszon|harminc|negyven|ötven|hatvan|hetven|nyolcvan|kilencven|száz)+))?(?![\p{L}-])(?!\s+(?:január|február|március|április|május|június|július|augusztus|szeptember|október|november|december))/gu,(m,a,b)=>[a,'ezer',b].filter(Boolean).join(' '));
  const lines=String(text||'').split('\n').map(l=>l.trim()).filter(l=>l&&!DROP.test(l)).map(l=>l.replace(/^[–-]\s*/,''));
  let out=lines.join(' ').replace(/\s+/g,' ').trim();
  if(out.length>max){
@@ -116,6 +121,15 @@ const ACCEPT_REPLY={hu:'Köszönjük, örülünk, hogy megfelel! Ezen a vonalon 
 // payment deadline and cancellation only when the caller asks about them or wants to book; the e-mail offer carries
 // the details. The chat-form sentence and the extras are never read on the phone.
 const TERMS_ASK=/le\s+(?:\p{L}+\s+){0,2}mond|foglaló|foglalo|előleg|eloleg|befizet|átutal|atutal|utaln|határid|hatarid|lemond|deposit|pay(?:ment)?|cancel|refund|anzahlung|zahl|überweis|storn|predplač|predplac|plačil|placil|nakazil|odpoved|odpov/iu;
+// Owner's call 2026-11-28 (Nagy Sándor): after the offer „Mondják ezt, mennyibe kerül?” got the whole offer again – a
+// price question about the same stay gets only the price; „Igen, szeretném.” is a yes to „Szeretné lefoglalni?”; a
+// name alone after the e-mail request gets „and your e-mail address?” (not silence).
+const PRICE_ONLY=/mennyi|mennyibe|(?<!\p{L})ár(?:a|at)?(?!\p{L})|kerül|kerul|how\s+much|price|cost|kostet|preis|koliko|cena|stane/iu;
+const AVAIL_WORDS=/szabad|kiadó|kiado|available|frei|prost/iu;
+const YES_ONLY=/^\s*(?:(?:igen|persze|jó|jo|rendben|mehet|természetesen|termeszetesen|szeretném|szeretnem|szeretnénk|yes|yeah|sure|ja|gerne|da|seveda)[\s,.!]*)+(?:(?:szeretném|szeretnénk|kérem|kérjük|foglaljuk|legyen|please|bitte|prosim)[\s,.!]*)*$/iu;
+const NAME_ONLY=/^\s*(?:(?:a\s+)?nevem\s+|én\s+|my\s+name\s+is\s+|ich\s+heiße\s+|ime\s+mi\s+je\s+)?\p{Lu}\p{Ll}+(?:[\s-]+\p{Lu}\p{Ll}+){1,2}\s*[.!]?\s*$/u;
+const ASK_EMAIL_ONLY={hu:'Köszönöm. Kérem, most mondja meg lassan és tagoltan az e-mail-címét is.',de:'Danke. Bitte nennen Sie mir jetzt langsam und deutlich auch Ihre E-Mail-Adresse.',
+ en:'Thank you. Now please tell me your e-mail address, slowly and clearly.',si:'Hvala. Prosim, zdaj počasi in razločno povejte še svoj e-poštni naslov.'};
 const ASK_BOOK={hu:'Szeretné lefoglalni?',de:'Möchten Sie buchen?',en:'Would you like to book it?',si:'Želite rezervirati?'};
 const TERMS={hu:(pct,amt,h)=>`Foglalóként a szállásdíj ${pct}%-át, ${amt} forintot kell banki átutalással befizetni, a visszaigazolástól számított ${h<=24?'24 órán':'7 napon'} belül.`,
  de:(pct,amt,h)=>`Als Anzahlung sind ${pct}% des Unterkunftspreises, ${amt} Ft, per Banküberweisung innerhalb von ${h<=24?'24 Stunden':'7 Tagen'} nach der Bestätigung zu zahlen.`,
@@ -125,12 +139,12 @@ const TERMS={hu:(pct,amt,h)=>`Foglalóként a szállásdíj ${pct}%-át, ${amt} 
 const CANCEL_ASK=/le\s+(?:\p{L}+\s+){0,2}mond|lemond|cancel|refund|storn|odpoved|odpov/iu;
 // Deposit / payment words (without the cancellation ones).
 const DEPOSIT_ASK=/foglaló|foglalo|előleg|eloleg|befizet|átutal|atutal|utaln|határid|hatarid|deposit|pay(?:ment)?|anzahlung|zahl|überweis|predplač|predplac|plačil|placil|nakazil/iu;
-export function voiceOffer(offer,{lang='hu',withTerms=false,withCancel=false,onlyTerms=false,now=new Date()}={}){
+export function voiceOffer(offer,{lang='hu',withTerms=false,withCancel=false,onlyTerms=false,onlyPrice=false,now=new Date()}={}){
  if(!offer||typeof offer.text!=='string')return null;
  const lines=offer.text.split('\n').map(l=>l.trim()).filter(Boolean);
  if(offer.status!=='AVAILABLE')return lines.join(' ');
  // A question about the terms of an offer already given: only the answer (no repeated offer).
- const out=onlyTerms?[]:[lines[0],(lines[1]||'').replace(/\s*\([^)]*\)/,'')];
+ const out=onlyTerms?[]:onlyPrice?[(lines[1]||'').replace(/\s*\([^)]*\)/,'')]:[lines[0],(lines[1]||'').replace(/\s*\([^)]*\)/,'')];
  if(withTerms&&Number.isSafeInteger(offer.deposit)&&Number.isFinite(offer.depositPct)){
   const p=depositPolicyForBooking({guestCount:2,bookingAt:now.toISOString(),arrivalDate:offer.arrival});
   out.push((TERMS[lang]||TERMS.hu)(offer.depositPct,offer.deposit,p?.paymentWindowHours??168));
@@ -178,7 +192,9 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  if(facts&&hotTubWished(utterances))facts.hotTub=true;
  let text=r.text,source='engine',offer=null;
  const stayAsk=stayQuestion(utterances,last);
- if(facts&&!changed&&ACCEPT.test(last)&&!stayAsk){
+ const nameOnly=facts&&!changed&&!booked&&NAME_ONLY.test(String(utterances.at(-1)))&&!/\d|@|kukac/iu.test(String(utterances.at(-1)))&&utterances.slice(0,-1).some(u=>{const n=normalizeSpoken(u);return ACCEPT.test(n)||YES_ONLY.test(n);});
+ if(nameOnly)return {reply:speakable(ASK_EMAIL_ONLY[s.language]||ASK_EMAIL_ONLY.hu,450,s.language),language:s.language,source:'ask_email',facts:{arrival:snap.dates?.arrival??null,departure:snap.dates?.departure??null,adults:Number.isInteger(snap.adults)?snap.adults:null,children:Number.isInteger(snap.children)?snap.children:null,cabin:snap.cabin||null},offer:null};
+ if(facts&&!changed&&(ACCEPT.test(last)||!booked&&YES_ONLY.test(last))&&!stayAsk){
   // Wants to book: now the deposit and the deadline (owner 2026-11-25), then the honest „this line cannot book yet”.
   let terms='';
   if(offerFn){try{const o=await offerFn({facts,language:lang});
@@ -192,7 +208,7 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  }
  else if(facts&&offerFn&&(r.decision&&(changed||stayAsk)||TERMS_ASK.test(last))){
   try{offer=await offerFn({facts,language:lang});}catch{offer=null;}
-  if(offer&&['AVAILABLE','UNAVAILABLE'].includes(offer.status)){text=voiceOffer(offer,{lang,withTerms:DEPOSIT_ASK.test(last),withCancel:CANCEL_ASK.test(last),onlyTerms:!changed&&TERMS_ASK.test(last),now:clock()});source='offer';}
+  if(offer&&['AVAILABLE','UNAVAILABLE'].includes(offer.status)){text=voiceOffer(offer,{lang,withTerms:DEPOSIT_ASK.test(last),withCancel:CANCEL_ASK.test(last),onlyTerms:!changed&&TERMS_ASK.test(last),onlyPrice:!changed&&stayAsk&&PRICE_ONLY.test(last)&&!AVAIL_WORDS.test(last)&&!TERMS_ASK.test(last),now:clock()});source='offer';}
  }
  const sideQuestion=facts&&r.decision&&!changed&&!stayAsk&&source==='engine';
  if((sideQuestion||!r.decision&&!r.noAssist)&&source==='engine'&&assistFn){
