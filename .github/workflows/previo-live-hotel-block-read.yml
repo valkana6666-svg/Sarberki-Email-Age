@@ -1,0 +1,26 @@
+name: Previo LIVE – own (Sárberki-named) block only, encrypted (Claude, read-only, PERM-20261128-WORK-BANK-DETAILS ext. 6)
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [docs/PREVIO-LIVE-HOTEL-BLOCK-REQUEST.md]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Self-test (synthetic)
+        run: node --test tests/previo-live-hotel-block-read-20261128.test.mjs
+      - name: Read (only the Sárberki-named block, encrypted)
+        env:
+          PREVIO_LIVE_API_KEY: ${{ secrets.PREVIO_LIVE_API_KEY }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/gmail-test-subject-allowlist"
+          node scripts/previo-live-hotel-block-read.mjs
