@@ -1,6 +1,6 @@
 // Owner 2026-11-25 („csináld meg”, „Megadom az engedélyt”): an ElevenLabs Agents TEST agent that answers ONLY through
 // our shared engine – webhook tool sarberki_reply → voice-turn (same endpoint and prompt as the Retell test agent).
-// Voice: David (Hungarian, eleven_flash_v2_5). No phone number, no publishing. Idempotent (same name → update).
+// Voice on create: David (Hungarian, eleven_flash_v2_5); later chosen in the ElevenLabs app and kept. No phone number, no publishing. Idempotent (same name → update).
 // The voice-turn key comes from VOICE_KEY (masked in the workflow) and is never printed.
 import {readFileSync} from 'node:fs';
 const API='https://api.elevenlabs.io',NAME='Sárberki TEST – saját AI (ElevenLabs)';
@@ -51,6 +51,9 @@ const body={name:NAME,tags:['sarberki-test'],conversation_config:{
  asr:{keywords:['horgászjegy','napijegy','napijegyet','horgászjegyet','rekord tó','normál tó','dézsa','dézsafürdő','Deluxe','VIP','Családi','faház','Sárberki','kukac','pont','foglaló']}}};
 const list=await fetch(API+'/v1/convai/agents?page_size=100&search='+encodeURIComponent('Sárberki TEST'),{headers:H}).then(r=>r.json()).catch(()=>({}));
 const found=(list.agents||[]).find(a=>a.name===NAME);
+// Owner 2026-11-28 (chose the voice in the ElevenLabs app): an update never touches the voice or its settings
+// (voice, TTS model, stability, speed, similarity) – the voice is only set when the agent is first created.
+if(found)delete body.conversation_config.tts;
 const r=found?await fetch(API+'/v1/convai/agents/'+found.agent_id,{method:'PATCH',headers:H,body:JSON.stringify(body)})
  :await fetch(API+'/v1/convai/agents/create',{method:'POST',headers:H,body:JSON.stringify(body)});
 const j=await r.json().catch(()=>({}));
