@@ -68,7 +68,7 @@ test('#9 7005064928: the pre-fill writes the returning-guest price and a staff n
  let asked=null;
  await prefillChatBooking({...base,historyFn:async a=>{asked=a;return {status:'eligible',matchedBy:['name','email','phone'],lastStay:'2025-08-13',pct:20};}});
  assert.equal(asked.referenceDay,'2027-05-14','owner 2026-11-21: 730 days back from the arrival');
- assert.equal(w.calls[0].totalHuf,148950,'180 000 − 20% + IFA 4 950');assert.match(w.calls[0].note,/20 százalék kedvezmény jár a vendégnek mert törzsvendég.*A kedvezmény \(36000 Ft\) az árban beszámítva/);assert.doesNotMatch(w.calls[0].note,/[,:–]/,'Previo drops these characters');
+ assert.equal(w.calls[0].totalHuf,148950,'180 000 − 20% + IFA 4 950');assert.match(w.calls[0].note,/Visszatérő vendég\. 20 százalék törzsvendég kedvezmény jár neki\. Az árból a 20 százalék már le lett vonva \(36000 Ft\)\./);assert.doesNotMatch(w.calls[0].note,/[,:–]/,'Previo drops these characters');
  const w2=fakeWriter();await prefillChatBooking({...base,writer:w2,historyFn:async()=>({status:'possible',matchedBy:['name'],lastStay:'2025-08-13',pct:20})});
  assert.equal(w2.calls[0].totalHuf,184950,'a partial match never changes the price');assert.match(w2.calls[0].note,/Lehetséges törzsvendég/);
  const w3=fakeWriter();await prefillChatBooking({...base,writer:w3,historyFn:null});

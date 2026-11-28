@@ -72,7 +72,7 @@ test('letter, Previo gross price and staff note show the free nights; no double 
 test('owner 2026-11-28: the note always says the guest is due 20% because returning, near the start',async()=>{
  const {prefillNote}=await import('../shared-core/server-chat-prefill.mjs');
  const n=prefillNote({status:'eligible',pct:20,lastStay:'2026-10-10',matchedBy:['email','phone']},{returningDiscount:{amount:37800}});
- assert.match(n,/^Chatből érkezett\. 20 százalék kedvezmény jár a vendégnek mert törzsvendég \(e-mail és telefon egyezik\. Utolsó tartózkodás 2026-10-10\)\. A kedvezmény \(37800 Ft\) az árban beszámítva\./);
+ assert.match(n,/^Chatből érkezett\. Visszatérő vendég\. 20 százalék törzsvendég kedvezmény jár neki\. Az árból a 20 százalék már le lett vonva \(37800 Ft\)\. A vendég/);
  assert.ok(n.indexOf('törzsvendég')<120,'before any length cut');assert.doesNotMatch(n,/[,:–=%]/,'Previo drops these');
- assert.doesNotMatch(prefillNote(null,{}),/törzsvendég/);assert.doesNotMatch(prefillNote({status:'possible',lastStay:'x',pct:20},{}),/jár a vendégnek/);
+ assert.doesNotMatch(prefillNote(null,{}),/törzsvendég/);assert.doesNotMatch(prefillNote({status:'possible',lastStay:'x',pct:20},{}),/jár neki/);
 });
