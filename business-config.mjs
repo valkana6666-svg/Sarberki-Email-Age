@@ -40,6 +40,8 @@ export const BUSINESS = Object.freeze({
     firewood: 'surcharge_price_unverified',
     returningGuestDiscountPct: 20,
     returningGuestLookbackDays: 730,
+    // Owner 2026-11-28: the 20% is automatic when at least two of name / e-mail / phone match an earlier stay.
+    returningGuestMinMatchingFields: 2,
     returningGuestRequiresHistoryCheck: true,
     // Owner 2026-11-21 (2027 price list: „20% a szállás és dézsa árából”): the hot tub is discounted too.
     returningGuestDiscountAppliesTo: Object.freeze(['accommodation','hotTub']),

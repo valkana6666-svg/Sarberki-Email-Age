@@ -1,8 +1,9 @@
 // Returning-guest discount (owner 2026-11-19: „ellenőrizze a 20% kedvezményt … a Previo korábbi foglalásaiból”).
 // Approved rule (business-config.mjs): 20% of the ACCOMMODATION price when the previous stay's last day is within 730
 // days and the guest is in the guest book (a checked-out stay). Pure decision + price step; no data source here.
-// Owner 2026-11-19: automatic discount only when NAME, E-MAIL AND PHONE all match the same earlier stay; any partial
-// match (e.g. the name only) is for the operator to decide and look into. The 730 days are counted back from the
+// Owner 2026-11-28 (replaces the 11-19 „all three” rule): automatic discount when AT LEAST TWO of name, e-mail and
+// phone match the same earlier stay (e-mail + phone, name + e-mail, name + phone, or all three); one match alone (e.g.
+// the name only) is for the operator to decide and look into. The 730 days are counted back from the
 // ARRIVAL day of the new stay (owner 2026-11-21); IFA is not discounted; the deposit follows the discounted accommodation.
 import {BUSINESS} from '../business-config.mjs';
 
@@ -24,8 +25,8 @@ export function returningGuestDecision({guest,stays,referenceDay,rules=BUSINESS.
  const recent=(Array.isArray(stays)?stays:[]).filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(s?.lastDay||'')&&s.lastDay>=from&&s.lastDay<=referenceDay);
  const latest=list=>list.map(s=>s.lastDay).sort().at(-1)??null;
  const fields=s=>[name&&normName(s.name)===name&&'name',email&&normEmail(s.email)===email&&'email',phone&&normPhone(s.phone)===phone&&'phone'].filter(Boolean);
- const full=recent.filter(s=>fields(s).length===3);
- if(full.length)return Object.freeze({status:'eligible',matchedBy:Object.freeze(['name','email','phone']),lastStay:latest(full),pct});
+ const ok=recent.map(s=>({s,f:fields(s)})).filter(x=>x.f.length>=Math.max(2,Number(rules?.returningGuestMinMatchingFields)||2)).sort((a,b)=>b.f.length-a.f.length||(a.s.lastDay<b.s.lastDay?1:-1));
+ if(ok.length)return Object.freeze({status:'eligible',matchedBy:Object.freeze(ok[0].f),lastStay:latest(ok.map(x=>x.s)),pct});
  const partial=recent.map(s=>({s,f:fields(s)})).filter(x=>x.f.length>0).sort((a,b)=>b.f.length-a.f.length||(a.s.lastDay<b.s.lastDay?1:-1));
  if(partial.length)return Object.freeze({status:'possible',matchedBy:Object.freeze(partial[0].f),lastStay:partial[0].s.lastDay,pct});
  return Object.freeze({status:'none',matchedBy:Object.freeze([]),lastStay:null,pct});
@@ -54,7 +55,8 @@ export function applyReturningDiscount(quote,decision){
 export function returningGuestLine(decision){
  const HU={name:'név',email:'e-mail-cím',phone:'telefonszám'};
  const list=f=>(Array.isArray(f)?f:[]).map(x=>HU[x]).filter(Boolean).join(', ');
- if(decision?.status==='eligible')return `🎁 Törzsvendég (név, e-mail-cím és telefonszám is egyezik; utolsó tartózkodás: ${decision.lastStay}) – ${decision.pct}% kedvezmény a szállásdíjból beszámítva; a dézsa árából is ${decision.pct}% jár (ha kér dézsát, azt külön számold).`;
+ const both=f=>{const l=(Array.isArray(f)?f:[]).map(x=>HU[x]).filter(Boolean);return l.length>1?l.slice(0,-1).join(', ')+' és '+l.at(-1):l.join('');};
+ if(decision?.status==='eligible')return `🎁 Törzsvendég (${both(decision.matchedBy)} egyezik; utolsó tartózkodás: ${decision.lastStay}) – ${decision.pct}% kedvezmény a szállásdíjból beszámítva; a dézsa árából is ${decision.pct}% jár (ha kér dézsát, azt külön számold).`;
  if(decision?.status==='possible')return `❓ Lehetséges törzsvendég: csak ez egyezik egy korábbi tartózkodással (${decision.lastStay}): ${list(decision.matchedBy)}. Kedvezményt nem számoltunk – a te döntésed: nézz utána a Previóban.`;
  if(decision?.status==='unknown')return 'Törzsvendég-ellenőrzés most nem sikerült – ha a vendég visszatérő, ellenőrizd kézzel.';
  return null;

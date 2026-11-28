@@ -60,7 +60,7 @@ function prefillNoteBase(returning,quote){
  // Previo keeps letters, digits, dots and brackets but drops commas, colons and dashes (live TEST 2026-11-21): short
  // sentences only.
  const base='Chatből érkezett. A vendég véglegesítette. A rendszer töltötte ki. Ellenőrizd és ha rendben van állítsd megerősítettre.';
- if(returning?.status==='eligible')return base+` Törzsvendég (név és e-mail és telefon egyezik. Utolsó tartózkodás ${returning.lastStay}). ${returning.pct} százalék kedvezmény beszámítva (${quote?.returningDiscount?.amount??'?'} Ft). A dézsa árából is ${returning.pct} százalék jár.`;
+ if(returning?.status==='eligible')return base+` Törzsvendég (${(returning.matchedBy||['name','email','phone']).map(x=>({name:'név',email:'e-mail',phone:'telefon'})[x]).join(' és ')} egyezik. Utolsó tartózkodás ${returning.lastStay}). ${returning.pct} százalék kedvezmény beszámítva (${quote?.returningDiscount?.amount??'?'} Ft). A dézsa árából is ${returning.pct} százalék jár.`;
  if(returning?.status==='possible')return base+` Lehetséges törzsvendég (részleges egyezés. Utolsó tartózkodás ${returning.lastStay}). A kedvezményről te döntesz.`;
  return base;
 }
