@@ -57,7 +57,7 @@ export function returningGuestLine(decision){
  const list=f=>(Array.isArray(f)?f:[]).map(x=>HU[x]).filter(Boolean).join(', ');
  const both=f=>{const l=(Array.isArray(f)?f:[]).map(x=>HU[x]).filter(Boolean);return l.length>1?l.slice(0,-1).join(', ')+' és '+l.at(-1):l.join('');};
  if(decision?.status==='eligible')return `🎁 Törzsvendég (${both(decision.matchedBy)} egyezik; utolsó tartózkodás: ${decision.lastStay}) – ${decision.pct}% kedvezmény a szállásdíjból beszámítva; a dézsa árából is ${decision.pct}% jár (ha kér dézsát, azt külön számold).`;
- if(decision?.status==='possible')return `❓ Lehetséges törzsvendég: csak ez egyezik egy korábbi tartózkodással (${decision.lastStay}): ${list(decision.matchedBy)}. Kedvezményt nem számoltunk – a te döntésed: nézz utána a Previóban. Bejelentkezéskor a személyi igazolvány alapján a korábbi foglalás okmányszámával is összevetheted (owner 2026-11-28; az okmányszámot a rendszer nem olvassa és nem tárolja).`;
+ if(decision?.status==='possible')return `❓ Lehetséges törzsvendég: csak ez egyezik egy korábbi tartózkodással (${decision.lastStay}): ${list(decision.matchedBy)}. Kedvezményt nem számoltunk – a te döntésed: nézz utána a Previóban. Bejelentkezéskor a személyi igazolvány alapján a korábbi foglalás okmányszámával is összevetheted (az okmányszámot a rendszer nem olvassa és nem tárolja).`;
  if(decision?.status==='unknown')return 'Törzsvendég-ellenőrzés most nem sikerült – ha a vendég visszatérő, ellenőrizd kézzel.';
  return null;
 }
