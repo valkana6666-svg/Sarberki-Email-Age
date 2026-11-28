@@ -2,6 +2,8 @@ import {evaluateCentralInquiry} from './central-inquiry-decision.mjs';
 import {buildCentralReply} from '../central-reply.mjs';
 import {capacityOptionText,replyQuestions,stayCancellationFromText,replySummary,hotTubSentence,requestFlagsFromText,pierPreferenceFromText} from '../sarberki-core.mjs';
 import {fishingQuestion} from '../fishing-rules.mjs';
+import {guestFactAnswers,GUEST_FACTS} from '../business/sarberki/guest-facts.mjs';
+const GUEST_FACT_TEXTS=new Set(GUEST_FACTS.flatMap(f=>Object.values(f.text)));
 import {SARBERKI_TENANT} from '../tenant-config.mjs';
 const words={
  hu:{pending:'Az elérhetőséget a kért időszakra a foglalás előtt ellenőrizzük.',available:'A kért időszakra jelenleg van szabad helyünk ebben a háztípusban. A foglalás a visszaigazolásunkkal válik érvényessé.',unavailable:'A kért időszakra sajnos nincs elegendő szabad helyünk ebben a háztípusban.',review:'A megadott adatok pontosítása vagy emberi ellenőrzése szükséges.',date:'Kérjük, erősítse meg az érkezés és távozás évét.',units:'Hány szállásegységet szeretnének?',price:'Az ellenőrzött ár belső jóváhagyásra vár; ez még nem végleges ajánlat.'},
@@ -99,6 +101,8 @@ function renderEmailDecision(decision,original,language){
  // Verified Sárberki fishing knowledge (tickets, rules) is part of the same letter in every channel.
  const fishing=fishingQuestion(original,language);
  const knowledge=fishing&&fishing.kind!=='review'?[{tenantId:SARBERKI_TENANT.id,caseId:'inquiry-draft',kind:'knowledge',lines:[fishing.answer],approved:true,source:fishing.source}]:[];
+ // Central guest facts (Wi-Fi, AC, shop, buffet – business/sarberki/guest-facts.mjs), the same in every channel.
+ const facts=guestFactAnswers(original,language);if(facts.length)knowledge.push({tenantId:SARBERKI_TENANT.id,caseId:'inquiry-draft',kind:'knowledge',lines:facts,approved:true,source:'approved_guest_facts'});
  const draft=buildCentralReply({caseId:'inquiry-draft',language,original,...(typeof f.name==='string'&&f.name.trim()?{name:f.name.trim()}:{}),arrival:f.dates?.arrival,departure:f.dates?.departure,guests:f.guests,adults:f.adults,children:f.children,childAges:f.child_ages,phone:f.phone,cabin:f.cabin},{records:knowledge});
  // Existing email renderer remains the presentation layer. The shared decision
  // and its current safety status are returned alongside the pending draft.
@@ -164,7 +168,7 @@ function liftAnswers(bodyLines,language){
   // Owner 2026-11-05: each answer is its own paragraph; the fishing ticket block stays together.
   if(current===sec.fishing){if(answers.at(-1)?.fishing)answers.at(-1).lines.push(line);else answers.push({fishing:true,lines:[line]});continue;}
   if(current===sec.booking){answers.push({lines:[line]});continue;}
-  if(current===sec.extras&&(PET_LINE.test(line)||KEPT_EXTRA.test(line)||line===hotTubSentence(language))){answers.push({lines:[line]});continue;}
+  if(current===sec.extras&&(PET_LINE.test(line)||KEPT_EXTRA.test(line)||GUEST_FACT_TEXTS.has(line)||line===hotTubSentence(language))){answers.push({lines:[line]});continue;}
   rest.push(raw);
  }
  return {answers:answers.map(a=>a.lines.join('\n')),rest};

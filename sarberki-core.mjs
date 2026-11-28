@@ -3,6 +3,9 @@
 // Business-specific values are supplied by configuration/adapters.
 // Pure functions: safe to test without Gmail or browser access.
 import {BUSINESS} from './business-config.mjs';
+import {GUEST_FACTS} from './business/sarberki/guest-facts.mjs';
+// Central guest-fact sentences (Wi-Fi, AC, SPAR, buffet): additional information, not fishing.
+const GUEST_FACT_TEXTS=new Set(GUEST_FACTS.flatMap(f=>Object.values(f.text)));
 const MONTHS = {
   január:1,januar:1,február:2,februar:2,március:3,marcius:3,április:4,aprilis:4,május:5,majus:5,június:6,junius:6,július:7,julius:7,augusztus:8,szeptember:9,október:10,oktober:10,november:11,december:12,
   jan:1,febr:2,márc:3,ápr:4,máj:5,jún:6,júl:7,aug:8,szept:9,okt:10,nov:11,dec:12,
@@ -1122,7 +1125,8 @@ export function buildReplyDraft({language='hu',name=null,original='',arrival=nul
   const fishingAsked=/(?:horgász|horgasz|angeln|fish(?:ing)?|ribolov|ribe)/iu.test(original);
   // Verified knowledge lines come only from the fishing module, which already decided that the guest asked
   // (e.g. 'napijegy' without the word 'horgász'); they are kept even without a fishing keyword.
-  const fishingLines=Array.isArray(knowledgeLines)&&knowledgeLines.some(Boolean)?knowledgeLines.filter(Boolean):[];
+  const allKnowledge=Array.isArray(knowledgeLines)?knowledgeLines.filter(Boolean):[];
+  const fishingLines=allKnowledge.filter(l=>!GUEST_FACT_TEXTS.has(l)),guestFactLines=allKnowledge.filter(l=>GUEST_FACT_TEXTS.has(l));
   if(caseContext) pricingLines.push(...caseContext.priceLines);
   // The central reply context always carries a (possibly empty) case context; only case-specific booking
   // lines from the detailed console replace the approved general policy answers.
@@ -1152,7 +1156,7 @@ export function buildReplyDraft({language='hu',name=null,original='',arrival=nul
   const blocks=[];
   const add=(title,lines)=>{const clean=lines.filter(Boolean);if(clean.length)blocks.push([title,...clean].join('\n'));};
   add(titles.stay,stayLines);
-  add(titles.extras,operationalLines);
+  add(titles.extras,[...operationalLines,...guestFactLines]);
   add(titles.price,pricingLines);
   add(titles.fishing,fishingLines);
   add(titles.booking,bookingLines);

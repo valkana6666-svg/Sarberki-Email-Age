@@ -1,6 +1,7 @@
 import {normalizeInquiryInput} from '../intake-normalize.mjs';
 import {buildChatInquiryReply} from '../shared-core/inquiry-channel-adapters.mjs';
 import {chatbotReply,renderChatbotIntent} from '../chatbot-v1.mjs';
+import {guestFactAnswers} from '../business/sarberki/guest-facts.mjs';
 // Owner 2026-11-27 (question bank, live): the fact-bound model replaced the approved price / capacity / deposit /
 // cancellation / check-in / pet / booking answers with a vague „it depends” – these keep the rule answer (no model call).
 export const FIXED_FACT_INTENTS=new Set(['price','capacity','deposit','cancel','checkin','pet','booking']);
@@ -111,6 +112,12 @@ export function createChatInquirySession({language='auto',clock=()=>new Date()}=
    if(nextLanguage!==undefined){languageMode=mode(nextLanguage);if(languageMode!=='auto')language=languageMode;}
    if(languageMode==='auto'){const detected=languageFromText(message,{conservative:turns>1});if(detected!=='unknown')language=detected;}
    const now=clock(),faq=chatbotReply({message,language});
+   // Central guest facts (business/sarberki/guest-facts.mjs – Wi-Fi, AC, SPAR, buffet; ChatGPT/owner 2026-11-28 #9
+   // 7246381404): a question about them gets the approved sentence, the same as the e-mail and the phone. A message
+   // that also carries stay facts goes on to the central reply, which adds the same sentence.
+   {const ga=guestFactAnswers(message,language);
+    if(ga.length){const p0=normalizeInquiryInput({sourceChannel:'web_form',rawText:message,now}).normalized;
+     if(!p0.dates&&!Number.isInteger(p0.adults)&&!Number.isInteger(p0.guests)&&!Number.isInteger(p0.children))return {response:{...faq,reply:ga.join(' ')},text:ga.join(' '),operatorReviewText:guestFactAnswers(message,'hu').join(' '),decision:null,noAssist:true};}}
    // A stay request usually starts with dates and the party, not with "is there a free place?" (owner demo check
    // 2026-11-11): stay dates together with a party size also open the booking conversation; FAQ questions do not.
    if(faq.intent==='availability')bookingContext=true;

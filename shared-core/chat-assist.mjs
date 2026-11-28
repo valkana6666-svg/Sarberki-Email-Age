@@ -5,6 +5,7 @@
 import {BUSINESS} from '../business-config.mjs';
 import {renderChatbotIntent} from '../chatbot-v1.mjs';
 import {fishing} from '../fishing-rules.mjs';
+import {guestFactLines} from '../business/sarberki/guest-facts.mjs';
 
 const LANGS=['hu','de','en','si'];
 const LANG_NAME={hu:'Hungarian',de:'German',en:'English',si:'Slovenian'};
@@ -14,8 +15,7 @@ const INTENTS=['checkin','deposit','pet','hotTub','fishing','cabins','booking','
 // contact data. Room prices are NOT included (the deterministic engine quotes them); no internal house numbers.
 // Owner answers to docs/CHATBOT-NYITOTT-KERDESEK.md (chat, 2026-11-18), recorded verbatim in meaning.
 const OWNER_FACTS=Object.freeze([
- 'Van wifi.',                          // 1. kérdés (tulajdonos 11-18)
- 'Van TV és légkondicionáló.',         // 2. kérdés (tulajdonos 11-18)
+ 'Van TV.',                            // 2. kérdés (tulajdonos 11-18; klíma: guest-facts.mjs)
  'Van konyha, lehet főzni; mikrohullámú sütő is van.', // 3. kérdés (tulajdonos 11-18)
  'Van külön kialakított grillezési lehetőség.', // 5. kérdés (tulajdonos 11-18)
  'Ágynemű és törölköző van, nem kell külön fizetni érte.', // 4. kérdés (tulajdonos 11-18)
@@ -25,7 +25,7 @@ const OWNER_FACTS=Object.freeze([
  'Horgászonként 2 bottal lehet horgászni.', // 13. kérdés (tulajdonos 11-18)
  'Csónakból nem lehet horgászni, de etetőhajóval (robothajóval) lehet etetni.', // 14. kérdés (tulajdonos 11-18)
  'Nem szállóvendégek is vehetnek napijegyet a horgászathoz.', // 18. kérdés (tulajdonos 11-18)
- 'A területen büfé és étterem van.', // 19. kérdés (tulajdonos 11-18)
+ // 19. kérdés (büfé): a tulajdonos 11-28-i pontosítása a guest-facts.mjs-ben (a 11-18-i „étterem” nincs megerősítve).
  '1 km-en belül nagy bevásárlóközpont van (Penny és SPAR).', // 20. kérdés (tulajdonos 11-18)
  'Játszótér van.', // 21. kérdés (tulajdonos 11-18)
  'A tóban fürödni nem lehet; 1 km-re városi strand és termálfürdő van.', // 22. kérdés (tulajdonos 11-18)
@@ -72,6 +72,7 @@ function extraFacts(){
  const m=f.minimumCm;L.push('Minimum méretek: süllő '+m.zander+' cm, csuka '+m.pike+' cm, ponty '+m.carp+' cm, amur '+m.grassCarp+' cm, harcsa '+m.catfish+' cm.');
  const k=f.fishPerKg;L.push('Elvihető hal ára kilogrammonként: süllő '+n(k.zander)+' Ft, csuka '+n(k.pike)+' Ft, harcsa '+n(k.catfish)+' Ft, 5 kg alatti ponty '+n(k.carpUnder5Kg)+' Ft, 5 kg alatti amur '+n(k.grassCarpUnder5Kg)+' Ft, keszeg '+n(k.bream)+' Ft, kárász '+n(k.crucian)+' Ft.');
  L.push('A teljes horgászati szabályzat: '+f.rulesSource);
+ L.push(...guestFactLines('hu')); // central guest facts (Wi-Fi, AC, SPAR, buffet) – the same lines as the e-mail and phone engine
  L.push(...OWNER_FACTS);
  return L;
 }

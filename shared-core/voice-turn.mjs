@@ -59,6 +59,7 @@ export function speakable(text,max=700,lang='hu'){
  text=speechify(dropPlaceholders(String(text||'').replace(CUT,''),lang),lang);
  for(const [re,to] of SAY[lang]||[])text=text.replace(re,to);
  if(lang==='hu')text=speakNumbersHu(text);
+ if(lang==='hu')text=text.replace(/(?<![\d.])1 km-en belül/g,'egy kilométeren belül'); // guest facts: SPAR „1 km-en belül”
  // Owner's call 2026-11-28: the agent stalled on / mangled long number words („háromszázhúszezer-ötszáz” came out as
  // „…ötszaved”) and said them well only the second time. On the phone a long amount is said in its natural groups:
  // „háromszázhúsz ezer ötszáz” – the same number, shorter words for the voice and for the agent's own model. A year

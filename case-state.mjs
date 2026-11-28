@@ -5,6 +5,7 @@ import {stageFacts} from './booking-filter.mjs';
 import {phoneFromText, requestFlagsFromText, activeMessageText, cabinFromText, cabinClarificationRequired, hasChildMention} from './sarberki-core.mjs?v=20261007-e2e1';
 import {BUSINESS} from './business-config.mjs?v=20261007-e2e1';
 import {fishingQuestion} from './fishing-rules.mjs';
+import {guestFactAnswers} from './business/sarberki/guest-facts.mjs';
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const number = value => value === '' || value == null ? null : Number(value);
@@ -157,9 +158,11 @@ export function deriveCaseView(state, baseReview={warning_codes:[],issues:[]}) {
   }
   const availabilityLines=capacityCurrent&&state.availability.lines?.length?state.availability.lines:q?.availabilityVerified?[choose(lang,'A kért időszakra rendelkezésre áll megfelelő szálláslehetőség. A foglalást külön visszaigazoljuk.','Für den gewünschten Zeitraum ist eine passende Unterkunft verfügbar. Die Buchung bestätigen wir separat.','Suitable accommodation is available for your requested dates. We will confirm the booking separately.','Za želeni termin je na voljo primerna nastanitev. Rezervacijo potrdimo posebej.')]:capacityCurrent?state.availability.lines||[]:[];
   const fishing=fishingQuestion(state.original,lang);
+  // Central guest facts (business/sarberki/guest-facts.mjs) – the same approved lines as the chat and the phone.
+  const knowledgeLines=[...(fishing?[fishing.answer]:[]),...guestFactAnswers(state.original,lang)];
   const caseId=state.id||caseFingerprint(v);
-  const records=Object.entries({price:priceLines,booking:bookingLines,extra:extraLines,availability:availabilityLines,knowledge:fishing?[fishing.answer]:[]}).map(([kind,lines])=>({kind,lines,tenantId:SARBERKI_TENANT.id,caseId,approved:true,source:kind==='knowledge'?'approved_fishing_knowledge':'central_case_verification',valid:kind!=='availability'||Boolean(q?.availabilityVerified||capacityCurrent)}));
-  const draft=buildCentralReply({caseId,language:lang,name:v.name,original:state.original,arrival:v.arrival,departure:v.departure,guests,adults,children,childAges:ages,phone:v.phone,cabin:v.unit||'? – emberi döntésre vár',hotTub:h.requested,intent:state.intent,brandName:BUSINESS.brandName,bookingRules:rules,operationalRules:BUSINESS.operationalRules,pricingRules:BUSINESS.pricingRules,knowledgeLines:fishing?[fishing.answer]:[],caseContext:{priceLines,bookingLines,extraLines,availabilityLines,priceApproved:Boolean(q)}},{records});
+  const records=Object.entries({price:priceLines,booking:bookingLines,extra:extraLines,availability:availabilityLines,knowledge:knowledgeLines}).map(([kind,lines])=>({kind,lines,tenantId:SARBERKI_TENANT.id,caseId,approved:true,source:kind==='knowledge'?'approved_knowledge':'central_case_verification',valid:kind!=='availability'||Boolean(q?.availabilityVerified||capacityCurrent)}));
+  const draft=buildCentralReply({caseId,language:lang,name:v.name,original:state.original,arrival:v.arrival,departure:v.departure,guests,adults,children,childAges:ages,phone:v.phone,cabin:v.unit||'? – emberi döntésre vár',hotTub:h.requested,intent:state.intent,brandName:BUSINESS.brandName,bookingRules:rules,operationalRules:BUSINESS.operationalRules,pricingRules:BUSINESS.pricingRules,knowledgeLines,caseContext:{priceLines,bookingLines,extraLines,availabilityLines,priceApproved:Boolean(q)}},{records});
   const summary=`${v.arrival||'?'} – ${v.departure||'?'}; ${v.nights||'?'} éjszaka; ${guests??'?'} fő; felnőtt: ${adults??'?'}; gyermek: ${children??'?'}${ages.length?' ('+ages.join(', ')+' éves)':''}; ${v.unit||'háztípus nincs megadva'}${cars!=null?'; Parkolás: '+cars+' autó – adat megadva':''}${q?'; Ár ellenőrizve':''}.`;
   return {draft,summary,missing,warnings,closeArrival,untilArrival,critical:Boolean(baseReview.critical)||warnings.some(x=>['fact_conflict','availability_unverified','close_arrival','deposit_review','deposit_basis_review','cancellation_terms_review','cabin_type_required'].includes(x.code)),priceStatus:q?'Ár ellenőrizve':'Ár nincs jóváhagyva'};
 }
