@@ -1,0 +1,22 @@
+name: ElevenLabs TEST agent – set voice (Claude, owner 2026-11-28)
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [docs/ELEVENLABS-VOICE-REQUEST.md]
+permissions:
+  contents: read
+jobs:
+  voice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set voice
+        env:
+          XI_KEY: ${{ secrets.ELEVENLABS_CLAUDE_TEST_API_KEY }}
+        run: node scripts/elevenlabs-voice.mjs
