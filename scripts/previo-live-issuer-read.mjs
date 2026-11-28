@@ -14,6 +14,19 @@ export function issuerBlock(docXml){
  for(const t of (x.match(/<([A-Za-z_]+)>/g)||[]).map(s=>s.slice(1,-1)))if(DROP.test(t))x=x.replace(new RegExp(`<${t}>[\\s\\S]*?</${t}>`,'g'),'');
  return x.replace(/<([A-Za-z_]+)>[^<]*<\/\1>/g,(all,t)=>OFFICIAL.test(t)?'':all).trim();
 }
+// Bank fields anywhere in the document, outside customer/guest blocks: element path + value.
+const BANK=/bank|iban|swift|bic|account|konto|ucet/i;
+export function bankFields(docXml){
+ let x=docXml;for(const t of ['customer','guest','guests','client','buyer','payments','payment'])x=x.replace(new RegExp(`<${t}>[\\s\\S]*?</${t}>`,'gi'),'');
+ const out=[],stack=[];
+ for(const m of x.matchAll(/<(\/?)([A-Za-z_]+)[^>]*>([^<]*)/g)){const [,close,t,v]=m;
+  if(close){if(stack.at(-1)===t)stack.pop();continue;}
+  if(/\/>/.test(m[0]))continue;
+  stack.push(t);
+  if(v.trim()&&stack.some(s=>BANK.test(s)))out.push(stack.join('>')+'='+v.trim());
+ }
+ return out;
+}
 export function tagNames(x){return [...new Set([...String(x).matchAll(/<([A-Za-z_]+)>/g)].map(m=>m[1]))];}
 export function seal(text,pubPem){
  const k=randomBytes(32),iv=randomBytes(12),c=createCipheriv('aes-256-gcm',k,iv),body=Buffer.concat([c.update(text,'utf8'),c.final()]);
@@ -35,8 +48,10 @@ if(import.meta.url===`file://${process.argv[1]}`){
   const d=await call('getDocuments',`<comId>${com}</comId><term><from>2026-01-01</from><to>2027-12-31</to></term>`);
   const docs=[...d.text.matchAll(/<document>([\s\S]*?)<\/document>/g)].map(m=>m[1]);
   for(const x of docs){const blk=issuerBlock(x);if(!blk){console.log('DOC no issuer block; tags',JSON.stringify(tagNames(x).filter(t=>!/name|mail|phone|address|street|city|zip|number|note|vat|ico|dic|iban|account|swift/i.test(t)).slice(0,40)));continue;}
-   console.log('ISSUER tags',JSON.stringify(tagNames(blk)));
-   console.log('SEALED',seal(blk,pub));process.exit(0);}
+   const bank=bankFields(x);
+   console.log('ISSUER tags',JSON.stringify(tagNames(blk)),'bank paths',JSON.stringify(bank.map(b=>b.split('=')[0])));
+   if(!bank.length){console.log('DOC tags (no bank)',JSON.stringify(tagNames(x).filter(t=>!/name|mail|phone|address|street|city|zip|number|note/i.test(t)).slice(0,60)));continue;}
+   console.log('SEALED',seal(blk+'\n'+bank.join('\n'),pub));process.exit(0);}
  }
  console.log('NO issuer block found');process.exit(2);
 }

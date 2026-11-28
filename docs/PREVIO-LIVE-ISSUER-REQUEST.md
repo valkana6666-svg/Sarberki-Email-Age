@@ -15,3 +15,4 @@ fjtzQt/R8QGJPlVo6NlFJoDCrZ/TiTnt/8dSwYn1Hal40mAaw3UHm0VbbaDk9I/0
 dAsJCB7A8A8hFQ8n3x2yHoF+C5jhMGZJzcmTgs3A75RRAgMBAAE=
 -----END PUBLIC KEY-----
 ```
+Run 2 (owner 2026-11-28: „Apis út”): bank fields anywhere outside customer blocks, encrypted.

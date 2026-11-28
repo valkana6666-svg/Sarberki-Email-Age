@@ -9,3 +9,6 @@ test('sealed text decrypts only with the private key',()=>{const {publicKey,priv
  const s=seal('<iban>HU00</iban>',publicKey.export({type:'spki',format:'pem'}));assert.doesNotMatch(s,/HU00/);
  const [w,iv,tag,body]=s.split('.').map(x=>Buffer.from(x,'base64'));const k=privateDecrypt({key:privateKey,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},w);
  const d=createDecipheriv('aes-256-gcm',k,iv);d.setAuthTag(tag);assert.equal(Buffer.concat([d.update(body),d.final()]).toString(),'<iban>HU00</iban>');});
+import {bankFields} from '../scripts/previo-live-issuer-read.mjs';
+test('bank fields found outside customer, with path',()=>{const f=bankFields('<doc><bankAccounts><bankAccount><iban>HU00</iban><swift>S</swift></bankAccount></bankAccounts><customer><bankAccount><iban>GUEST</iban></bankAccount></customer></doc>');
+ assert.deepEqual(f,['doc>bankAccounts>bankAccount>iban=HU00','doc>bankAccounts>bankAccount>swift=S']);});
