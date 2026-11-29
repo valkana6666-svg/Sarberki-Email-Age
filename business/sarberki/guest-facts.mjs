@@ -5,10 +5,11 @@
 // (shared-core/chat-assist.mjs) – no copy to maintain. Matchers take synonyms, typos and speech-recognition variants;
 // several facts can answer one message.
 // History: 2026-11-28.1 Wi-Fi, AC, SPAR, buffet (#9 7246381404) · 2026-11-29.2 one place „büfé-étterem” (owner) ·
-// 2026-11-29.3 the day's full FAQ (owner via ChatGPT, #9 7253709816).
+// 2026-11-29.3 the day's full FAQ (owner via ChatGPT, #9 7253709816) · 2026-11-29.4 no night ticket: cabin guests fish at
+// night with the 24-hour ticket (owner).
 import {BUSINESS} from '../../business-config.mjs';
 
-export const GUEST_FACTS_VERSION='2026-11-29.3';
+export const GUEST_FACTS_VERSION='2026-11-29.4';
 const O=BUSINESS.operationalRules;
 const n=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const fee26=O.petFeeHufPerPetPerDay,fee27=O.petFeeHufPerPetPerDay2027;
@@ -80,10 +81,12 @@ export const GUEST_FACTS=Object.freeze([
  {id:'bikes',approved:'owner 2026-11-29 (#9 7253709816)',
   ask:/bicikl|kerékpár|kerekpar|bringa|bicaj|(?<!\p{L})bike|bicycle|cycling|fahrrad|fahrräd|radverleih|(?<!\p{L})kolo(?!\p{L})|kolesa|kolesar/iu,
   text:{hu:'Kerékpárkölcsönzés nincs.',de:'Einen Fahrradverleih gibt es nicht.',en:'There is no bicycle rental.',si:'Izposoje koles ni.'}},
- {id:'nightFishing',approved:'owner 2026-11-29 (#9 7253709816; 11-18) – night ticket price not in the ticket list',
+ {id:'nightFishing',approved:'owner 2026-11-29: „nincs éjszakai jegy, 12 órás jegy van, de a faházvendégek csak 24 órásat vehetnek … éjszaka lehet horgászni, akik faházat bérelnek”',
   ask:both(NIGHT,FISH),
-  text:{hu:'Horgászjegy helyben vásárolható; éjszaka éjszakai vagy 24 órás jeggyel lehet horgászni.',de:'Angelkarten sind vor Ort erhältlich; nachts darf mit einer Nacht- oder 24-Stunden-Karte geangelt werden.',
-   en:'Fishing tickets can be bought on site; night fishing is allowed with a night or 24-hour ticket.',si:'Ribolovne karte lahko kupite na kraju samem; ponoči je ribolov dovoljen z nočno ali 24-urno karto.'}},
+  text:{hu:'Horgászjegy helyben vásárolható. Külön éjszakai jegy nincs: a faházvendégek 24 órás jegyet váltanak (12 órásat nem), és ezzel éjszaka is horgászhatnak.',
+   de:'Angelkarten sind vor Ort erhältlich. Eine eigene Nachtkarte gibt es nicht: Hausgäste lösen die 24-Stunden-Karte (keine 12-Stunden-Karte) und dürfen damit auch nachts angeln.',
+   en:'Fishing tickets can be bought on site. There is no separate night ticket: cabin guests buy the 24-hour ticket (not the 12-hour one), and with it they can also fish at night.',
+   si:'Ribolovne karte lahko kupite na kraju samem. Posebne nočne karte ni: gostje hišk kupijo 24-urno karto (12-urne ne), s katero lahko lovijo tudi ponoči.'}},
  {id:'arrivalDeparture',approved:'owner 2026-11-29 (#9 7253709816); times from business-config',
   ask:both(WHEN,STAYTIME),
   text:{hu:`Érkezés ${O.checkinFrom}-tól, korábbi érkezés egyedi kérésre lehetséges; távozás ${O.checkoutBy}-ig, későbbi távozás egyedi elbírálással.`,
