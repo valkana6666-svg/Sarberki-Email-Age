@@ -1,29 +1,111 @@
 // Central, versioned guest facts – ONE source for the phone AI (ElevenLabs → voice-turn), the web chat and the e-mail
-// assistant. Owner-approved only; nothing is invented (no fee for Wi-Fi/AC, no per-type differences, no heating, no
-// exact buffet hours). The deterministic engine adds the matching answer as an approved knowledge line (like the fishing
-// rules), and the chat/phone language model gets the same lines (shared-core/chat-assist.mjs) – no copy to maintain.
-export const GUEST_FACTS_VERSION='2026-11-29.2';
+// assistant. Owner-approved only; nothing is invented (no Wi-Fi/AC fee, no per-type differences, no heating, no buffet
+// hours, no laundry fee, no other EV charging, no promise of a grill grate). The deterministic engine adds the matching
+// answer as an approved knowledge line (like the fishing rules), and the chat/phone language model gets the same lines
+// (shared-core/chat-assist.mjs) – no copy to maintain. Matchers take synonyms, typos and speech-recognition variants;
+// several facts can answer one message.
+// History: 2026-11-28.1 Wi-Fi, AC, SPAR, buffet (#9 7246381404) · 2026-11-29.2 one place „büfé-étterem” (owner) ·
+// 2026-11-29.3 the day's full FAQ (owner via ChatGPT, #9 7253709816).
+import {BUSINESS} from '../../business-config.mjs';
+
+export const GUEST_FACTS_VERSION='2026-11-29.3';
+const O=BUSINESS.operationalRules;
+const n=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const fee26=O.petFeeHufPerPetPerDay,fee27=O.petFeeHufPerPetPerDay2027;
+const both=(a,b)=>t=>a.test(t)&&b.test(t);
+const TUB=/dézs|dezs|dézsá|dezsa|fürdődézs|badezuber|badefass|hot\s*-?tub|whirlpool|jacuzzi|jakuzzi|kad(?!\p{L})|kadi|kadjo|masažn|masazn/iu;
+const NIGHT=/éjszak|ejszak|éjjel|ejjel|este\s+(?:is|lehet)|night|nacht|nachts|noč|noc(?!\p{L})|ponoči|ponoci/iu;
+const FISH=/horgász|horgasz|horgászn|pecáz|pecaz|hal(?:az|ász|at\s+fog)|fish|angel|ribol|ribič|ribic|lovi/iu;
+const WHEN=/korább|koráb|hamarabb|előbb|elobb|később|kesobb|késő(?!b)|kés[őo]bb|hány\s+ór|hany\s+or|mikor|mettől|mettol|meddig|hánytól|hanytol|early|earlier|late(?:r)?(?!\p{L})|what\s+time|when\s+can|früh|spät|spat|wann|uhrzeit|zgodn|kasn|pozn|kdaj|ob\s+kateri/iu;
+const STAYTIME=/érkez|erkez|elfoglal|bejelentkez|beköltöz|check[\s-]*in|check[\s-]*out|kijelentkez|távoz|tavoz|elhagy|kiköltöz|arriv|leav|depart|anreis|abreis|einchecken|auschecken|ankunft|prihod|odhod|prijav|odjav|pridemo|odidemo/iu;
+
 export const GUEST_FACTS=Object.freeze([
- {id:'wifi',approved:'owner 2026-11-28 (#9 7246381404; earlier owner 2026-11-18)',
-  ask:/wi-?\s?fi|wlan|internet/iu,
-  text:{hu:'Van Wi-Fi.',de:'Es gibt WLAN.',en:'Wi-Fi is available.',si:'Na voljo je Wi-Fi.'}},
- {id:'airConditioning',approved:'owner 2026-11-28 (#9 7246381404; earlier owner 2026-11-18)',
-  ask:/klím|klima(?!t)|légkond|legkond|air[\s-]*con|klimaanlage|klimatsk|(?<!\p{L})ac(?!\p{L})/iu,
+ {id:'wifi',approved:'owner 2026-11-29 (#9 7253709816; 11-28, 11-18)',
+  ask:/wi-?\s?fi|wlan|internet|(?<!\p{L})net(?:et|en)?(?!\p{L})|vájfáj|vajfaj|vifi|wireless|térerő\s+.*net/iu,
+  text:{hu:'Központi Wi-Fi van, normál sebességgel.',de:'Es gibt zentrales WLAN mit normaler Geschwindigkeit.',en:'There is central Wi-Fi with normal speed.',si:'Na voljo je centralni Wi-Fi z običajno hitrostjo.'}},
+ {id:'airConditioning',approved:'owner 2026-11-29 (#9 7253709816; 11-28, 11-18)',
+  ask:/klím|klima(?!t)|légkond|legkond|légkondi|air[\s-]*con|a\/c|klimaanlage|klimatisier|klimatsk|klimo|(?<!\p{L})ac(?!\p{L})|hűvös\s+(?:a\s+)?ház|meleg\s+(?:lesz\s+)?(?:a\s+)?(?:házban|szobában)/iu,
   text:{hu:'Van klíma.',de:'Es gibt eine Klimaanlage.',en:'There is air conditioning.',si:'Na voljo je klimatska naprava.'}},
  {id:'supermarket',approved:'owner 2026-11-28 (#9 7246381404)',
-  ask:/(?<!\p{L})bolt|üzlet|uzlet|szupermarket|(?<!\p{L})spar(?!\p{L})|bevásárl|bevasarl|vásárolni|vasarolni|supermarket|grocer|(?<!\p{L})shop(?:s|ping)?(?!\p{L})|einkauf|supermarkt|(?<!\p{L})laden(?!\p{L})|lebensmittel|trgovin|nakup/iu,
+  ask:/(?<!\p{L})bolt|üzlet|uzlet|szupermarket|(?<!\p{L})spar(?!\p{L})|penny|bevásárl|bevasarl|vásárolni|vasarolni|élelmiszer|elelmiszer|közért|kozert|supermarket|grocer|(?<!\p{L})shop(?:s|ping)?(?!\p{L})|store(?!\p{L})|einkauf|supermarkt|(?<!\p{L})laden(?!\p{L})|lebensmittel|trgovin|nakup|market(?!\p{L})/iu,
   text:{hu:'A horgásztótól 1 km-en belül SPAR szupermarket található.',de:'Weniger als 1 km vom Angelsee entfernt gibt es einen SPAR-Supermarkt.',
    en:'There is a SPAR supermarket within 1 km of the fishing lake.',si:'Manj kot 1 km od ribnika je supermarket SPAR.'}},
- {id:'buffet',approved:'owner 2026-11-28 (#9 7246381404); owner 2026-11-29: „büfé és étterem igazából … lehet akár büfének mondani, vagy étteremnek is” – one place',
-  ask:/büfé|bufé|bufe(?!\p{L})|étterem|etterem|meleg\s*étel|meleg\s*etel|melegkonyh|hol\s+(?:lehet\s+)?enni|ennivaló|restaurant|snack\s*bar|buffet|hot\s+(?:food|meals?)|where\s+(?:can\s+we\s+|to\s+)?eat|imbiss|gaststätte|warme\s+küche|warmes\s+essen|restavracij|(?<!\p{L})bife|topl\p{L}*\s+(?:hran|obrok|kuhinj)/iu,
+ {id:'buffet',approved:'owner 2026-11-28 (#9 7246381404); owner 2026-11-29: „büfé és étterem … lehet akár büfének mondani, vagy étteremnek is” – one place',
+  ask:/büfé|bufé|bufe(?!\p{L})|étterem|etterem|vendéglő|vendeglo|meleg\s*étel|meleg\s*etel|melegkonyh|hol\s+(?:lehet\s+)?(?:enni|ebédelni|vacsorázni)|ennivaló|kaja|étkezni\s+(?:helyben|a\s+területen)|restaurant|snack\s*bar|buffet|hot\s+(?:food|meals?)|where\s+(?:can\s+we\s+|to\s+)?eat|imbiss|gaststätte|warme\s+küche|warmes\s+essen|restavracij|(?<!\p{L})bife|topl\p{L}*\s+(?:hran|obrok|kuhinj)/iu,
   text:{hu:'Áprilistól októberig a horgásztó területén melegkonyhás büfé-étterem működik.',de:'Von April bis Oktober gibt es auf dem Gelände des Angelsees ein Imbiss-Restaurant mit warmer Küche.',
-   en:'From April to October a snack bar and restaurant serving hot food operates on the fishing lake grounds.',si:'Od aprila do oktobra na območju ribnika deluje bife-restavracija s toplo kuhinjo.'}}
+   en:'From April to October a snack bar and restaurant serving hot food operates on the fishing lake grounds.',si:'Od aprila do oktobra na območju ribnika deluje bife-restavracija s toplo kuhinjo.'}},
+ {id:'hotTubExtras',approved:'owner 2026-11-29 (#9 7253709816)',
+  ask:both(TUB,/tűzif|tuzif|(?<!\p{L})f[aá](?:t|val|ja)?(?!\p{L})|fűt|fut[eé]s|törölköz|torolkoz|fürdőruh|furdoruh|köntös|kaució|kaucio|letét|letet|óvadék|firewood|wood|towel|swim\s*(?:suit|wear)|bathrobe|security\s+deposit|deposit|holz|handt[uü]ch|badetuch|bademantel|kaution|drva|brisač|brisac|kopalk|varščin|varscin|kavcij/iu),
+  text:{hu:'A dézsabérlés ára tartalmazza a tűzifát. Fürdőruhát és törölközőt a dézsához külön nem adunk. Kaució nincs.',
+   de:'Im Mietpreis des Badezubers ist das Brennholz enthalten. Badekleidung und Handtücher für den Badezuber stellen wir nicht extra bereit. Eine Kaution gibt es nicht.',
+   en:'The hot tub rental includes the firewood. Swimwear and towels for the hot tub are not provided separately. There is no security deposit.',
+   si:'Najem masažne kadi vključuje drva. Kopalk in brisač za kad posebej ne zagotavljamo. Varščine ni.'}},
+ {id:'towelsLinen',approved:'owner 2026-11-29 (#9 7253709816; 11-18)',
+  ask:/törölköz|torolkoz|ágynemű|agynemu|ágyhuzat|agyhuzat|huzat|lepedő|lepedo|párnahuzat|towel|bed\s*linen|bedding|sheets|handt[uü]ch|bettwäsche|bettwasche|bettzeug|brisač|brisac|posteljnin|rjuh/iu,
+  text:{hu:'A szálláshoz törölköző és huzatos ágynemű jár.',de:'Zur Unterkunft gehören Handtücher und bezogene Bettwäsche.',
+   en:'Towels and bed linen with covers are provided with the accommodation.',si:'K nastanitvi spadajo brisače in posteljnina s prevlekami.'}},
+ {id:'quietHours',approved:'owner 2026-11-29 (#9 7253709816)',
+  ask:/csend|csönd|zen[eé]|zenél|zenel|hangfal|hangos|zaj|buli|bulizn|parti(?!\p{L})|mulat|quiet|noise|noisy|music|speaker|party|loud|ruhe|lärm|larm|musik|laut(?!\p{L})|feier|hrup|glasb|tišin|tisin|zabav|nočni\s+mir|nocni\s+mir/iu,
+  text:{hu:'Kötelező csendes pihenő nincs; napközben szólhat zene, 22 óra után kérjük, mérsékelt hangerővel.',
+   de:'Es gibt keine vorgeschriebene Ruhezeit; tagsüber ist Musik erlaubt, nach 22 Uhr bitten wir um gedämpfte Lautstärke.',
+   en:'There are no mandatory quiet hours; music is allowed during the day, after 10 pm please keep the volume moderate.',
+   si:'Obveznega časa za počitek ni; čez dan je glasba dovoljena, po 22. uri prosimo za zmerno glasnost.'}},
+ {id:'fireCooking',approved:'owner 2026-11-29 (#9 7253709816) – grill grate: not every house, details OPEN (no promise)',
+  ask:t=>/bogrács|bogracs|sütöget|sutoget|szalonn|tűzrak|tuzrak|tábortűz|tabortuz|(?<!\p{L})tüzet|(?<!\p{L})tuzet|grill|tűzif|tuzif|kesselgulasch|kessel|lagerfeuer|feuerstelle|grillen|brennholz|campfire|fire\s*pit|bonfire|bbq|barbecue|firewood|cauldron|kotliček|kotlicek|kotličk|kotlick|ognjišč|ognjisc|taborn|žar(?!\p{L})|zar(?!\p{L})|piknik/iu.test(t)||(/drva/iu.test(t)&&!TUB.test(t)),
+  text:{hu:'Bográcsozni és sütögetni a házak melletti kijelölt tűzrakóhelyen lehet. Tűzifát biztosítunk, nem kell megvásárolni; saját fát is lehet hozni, de nem javasoljuk. Grillrács nem minden háznál van; ha szükséges, kérjük, jelezze előre, munkatársunk pontosítja.',
+   de:'Kesselgulasch kochen und grillen kann man an der ausgewiesenen Feuerstelle neben den Häusern. Brennholz stellen wir bereit, es muss nicht gekauft werden; eigenes Holz darf mitgebracht werden, wir empfehlen es aber nicht. Einen Grillrost gibt es nicht bei jedem Haus; bitte melden Sie es vorher, unser Team klärt das.',
+   en:'You can cook in a cauldron and barbecue at the designated fire pit next to the houses. Firewood is provided, you do not need to buy it; you may bring your own wood, but we do not recommend it. Not every house has a grill grate; if you need one, please let us know in advance and our team will check.',
+   si:'Kuhanje v kotličku in peka na žaru sta mogoča na označenem ognjišču ob hiškah. Drva zagotovimo, ni jih treba kupiti; lastna drva lahko prinesete, vendar tega ne priporočamo. Rešetke za žar nima vsaka hiška; če jo potrebujete, nam to sporočite vnaprej, naša ekipa bo preverila.'}},
+ {id:'kitchen',approved:'owner 2026-11-29 (#9 7253709816; 11-18)',
+  ask:t=>!/(?:warm\p{L}*\s+küche|melegkonyh|topl\p{L}*\s+kuhinj|hot\s+food)/iu.test(t)&&/konyh|hűtő|huto(?!\p{L})|hűtőszekr|mikró|mikro|főzőlap|fozolap|tűzhely|tuzhely|(?<!\p{L})sütő|(?<!\p{L})suto(?!\p{L})|kávé|kave(?!\p{L})|kávéfőz|vízforral|vizforral|teafőz|főzni|fozni|főzés|mosogatószer|mosogatoszer|szivacs|konyharuh|edény|edeny|(?<!\p{L})kitchen|fridge|refrigerator|microwave|(?<!\p{L})stove|(?<!\p{L})hob(?!\p{L})|(?<!\p{L})oven(?!\p{L})|coffee|kettle|(?<!\p{L})cook|dish\s*soap|sponge|tea\s*towel|küche|kuche|kühlschrank|mikrowelle|herd(?!\p{L})|backofen|kaffee|wasserkocher|kochen|spülmittel|kuhinj|hladilnik|mikrovalov|štedil|stedil|pečic|pecic|kavo|kava(?!\p{L})|grelnik|kuhati|detergent/iu.test(t),
+  text:{hu:'Hűtő, mikrohullámú sütő, főzőlap és sütő van; kávéfőző és vízforraló nincs, vizet a főzőlapon vagy a mikróban lehet megfelelő edényben melegíteni. Mosogatószer, szivacs és konyharuha van.',
+   de:'Es gibt Kühlschrank, Mikrowelle, Kochfeld und Backofen; Kaffeemaschine und Wasserkocher gibt es nicht, Wasser kann im passenden Gefäß auf dem Kochfeld oder in der Mikrowelle erhitzt werden. Spülmittel, Schwamm und Geschirrtuch sind vorhanden.',
+   en:'There is a fridge, a microwave, a hob and an oven; there is no coffee maker or kettle, water can be heated in a suitable pot on the hob or in the microwave. Washing-up liquid, a sponge and a tea towel are provided.',
+   si:'Na voljo so hladilnik, mikrovalovna pečica, kuhalna plošča in pečica; aparata za kavo in grelnika vode ni, vodo lahko segrejete v primerni posodi na kuhalni plošči ali v mikrovalovni pečici. Detergent, goba in kuhinjska krpa so na voljo.'}},
+ {id:'appliancesLaundry',approved:'owner 2026-11-29 (#9 7253709816) – laundry fee unknown',
+  ask:/hajszárít|hajszarit|hajszáritó|föhn|fohn|mosogatógép|mosogatogep|vasal|mosógép|mosogep|mosni|mosás|mosas|mosod|hair\s*dry|dishwasher|(?<!\p{L})iron(?:ing)?(?!\p{L})|washing\s*machine|laundry|haartrockner|geschirrspül|geschirrspul|bügel|bugel|waschmaschine|wäsche\s+waschen|sušilnik|susilnik|pomivaln|likaln|pralni|pranje|perilo/iu,
+  text:{hu:'Hajszárító, mosogatógép, vasaló és vasalódeszka nincs. Mosógép a házakban nincs; egyedi kérésre a saját mosodánkban mosni tudunk.',
+   de:'Föhn, Geschirrspüler, Bügeleisen und Bügelbrett gibt es nicht. In den Häusern gibt es keine Waschmaschine; auf besonderen Wunsch können wir in unserer eigenen Wäscherei waschen.',
+   en:'There is no hair dryer, dishwasher, iron or ironing board. There is no washing machine in the houses; on special request we can do laundry in our own laundry room.',
+   si:'Sušilnika za lase, pomivalnega stroja, likalnika in likalne deske ni. Pralnega stroja v hiškah ni; na posebno željo lahko operemo v naši pralnici.'}},
+ {id:'parking',approved:'owner 2026-11-29 (#9 7253709816)',
+  ask:/parkol|parkoló|(?<!\p{L})autó|(?<!\p{L})auto(?!m)|kocsi|gépkocsi|parking|(?<!\p{L})park(?!\p{L})|parkpl|(?<!\p{L})cars?(?!\p{L})|vehicle|parkplatz|stellpl|parkir|avtomobil|(?<!\p{L})avto/iu,
+  text:{hu:'Ingyenes parkolás: az osztott házak 2 fős apartmanjaihoz 1-1 autó, a 4 fős apartmanhoz 2 autó, minden más házhoz 3 autó.',
+   de:'Kostenloses Parken: für die 2-Personen-Apartments der geteilten Häuser je 1 Auto, für das 4-Personen-Apartment 2 Autos, sonst 3 Autos pro Haus.',
+   en:'Free parking: 1 car each for the 2-person apartments of the split houses, 2 cars for the 4-person apartment, and 3 cars for each of the other houses.',
+   si:'Brezplačno parkiranje: za 2-osebna apartmaja v deljenih hiškah po 1 avto, za 4-osebni apartma 2 avta, za ostale hiške pa po 3 avte.'}},
+ {id:'evCharging',approved:'owner 2026-11-29 (#9 7253709816) – no other charging promised',
+  ask:/töltő|tolto(?!\p{L})|tölteni|tolteni|elektromos\s*autó|elektromos\s*auto|villanyautó|villanyauto|e-?autó|e-?auto(?!m)|\bev(?!\p{L})|electric\s*(?:car|vehicle)|charg(?:er|ing)|ladestation|ladesäule|wallbox|elektroauto|e-?auto|polnil|električn\p{L}*\s+(?:avt|vozil)/iu,
+  text:{hu:'Elektromos autók töltésére külön töltő nincs.',de:'Eine Ladestation für Elektroautos gibt es nicht.',en:'There is no dedicated charger for electric cars.',si:'Posebne polnilnice za električne avtomobile ni.'}},
+ {id:'bikes',approved:'owner 2026-11-29 (#9 7253709816)',
+  ask:/bicikl|kerékpár|kerekpar|bringa|bicaj|(?<!\p{L})bike|bicycle|cycling|fahrrad|fahrräd|radverleih|(?<!\p{L})kolo(?!\p{L})|kolesa|kolesar/iu,
+  text:{hu:'Kerékpárkölcsönzés nincs.',de:'Einen Fahrradverleih gibt es nicht.',en:'There is no bicycle rental.',si:'Izposoje koles ni.'}},
+ {id:'nightFishing',approved:'owner 2026-11-29 (#9 7253709816; 11-18) – night ticket price not in the ticket list',
+  ask:both(NIGHT,FISH),
+  text:{hu:'Horgászjegy helyben vásárolható; éjszaka éjszakai vagy 24 órás jeggyel lehet horgászni.',de:'Angelkarten sind vor Ort erhältlich; nachts darf mit einer Nacht- oder 24-Stunden-Karte geangelt werden.',
+   en:'Fishing tickets can be bought on site; night fishing is allowed with a night or 24-hour ticket.',si:'Ribolovne karte lahko kupite na kraju samem; ponoči je ribolov dovoljen z nočno ali 24-urno karto.'}},
+ {id:'arrivalDeparture',approved:'owner 2026-11-29 (#9 7253709816); times from business-config',
+  ask:both(WHEN,STAYTIME),
+  text:{hu:`Érkezés ${O.checkinFrom}-tól, korábbi érkezés egyedi kérésre lehetséges; távozás ${O.checkoutBy}-ig, későbbi távozás egyedi elbírálással.`,
+   de:`Anreise ab ${O.checkinFrom} Uhr, eine frühere Anreise ist auf besonderen Wunsch möglich; Abreise bis ${O.checkoutBy} Uhr, eine spätere Abreise nach individueller Absprache.`,
+   en:`Arrival from ${O.checkinFrom}, earlier arrival is possible on special request; departure by ${O.checkoutBy}, later departure by individual arrangement.`,
+   si:`Prihod od ${O.checkinFrom.replace(':','.')}, zgodnejši prihod je mogoč na posebno željo; odhod do ${O.checkoutBy.replace(':','.')}, kasnejši odhod po individualnem dogovoru.`}},
+ {id:'pets',approved:'owner 2026-11-29 (#9 7253709816): fee 2026 / 2027 confirmed; fees from business-config',
+  // Not when the guest says no pet comes („we will not bring a dog”, „ohne Hund”, „brez psa”, „kutya nélkül”).
+  ask:t=>!/(?:(?:mégsem|megsem|nem|not|won'?t|will\s+not|without|no|ohne|kein\p{L}*|brez|ne\s+bomo)\s+(?:\p{L}+\s+){0,3}(?:kuty|háziállat|állat|dog|pet|hund|haustier|tier|ps[ao]?|pes|mačk|žival))|(?:kuty\p{L}*|állat\p{L}*|háziállat\p{L}*)\s+nélkül/iu.test(t)&&/kuty|kutyá|háziállat|haziallat|kisállat|kisallat|állat(?:ot|tal|unk)|allat(?:ot|tal|unk)|macsk|cic[aá]|négylábú|negylabu|ebet|(?<!\p{L})pets?(?!\p{L})|(?<!\p{L})dogs?(?!\p{L})|(?<!\p{L})cats?(?!\p{L})|hund|katze|haustier|(?<!\p{L})tier(?!\p{L})|(?<!\p{L})pes(?!\p{L})|(?<!\p{L})psa|psom|mačk|mack[aeo]|ljubljenč|ljubljenc|žival|zival/iu.test(t),
+  text:{hu:`Kisállat előzetes egyeztetéssel hozható, minden háztípusba, méret- és darabszám-korlátozás nélkül. Felár: 2026-ban ${n(fee26)} Ft, 2027-ben ${n(fee27)} Ft állatonként és naponta.`,
+   de:`Haustiere sind nach vorheriger Absprache in allen Haustypen erlaubt, ohne Größen- oder Anzahlbeschränkung. Aufpreis: 2026 ${n(fee26).replace(' ','.')} Ft, 2027 ${n(fee27).replace(' ','.')} Ft pro Tier und Tag.`,
+   en:`Pets are allowed by prior arrangement in every house type, with no size or number limit. Surcharge: ${n(fee26).replace(' ',',')} HUF in 2026, ${n(fee27).replace(' ',',')} HUF in 2027 per pet per day.`,
+   si:`Hišni ljubljenčki so dovoljeni po predhodnem dogovoru v vseh tipih hišk, brez omejitve velikosti ali števila. Doplačilo: 2026 ${n(fee26).replace(' ','.')} Ft, 2027 ${n(fee27).replace(' ','.')} Ft na žival na dan.`}}
 ]);
 const LANGS=['hu','de','en','si'];
+const matches=(f,t)=>typeof f.ask==='function'?f.ask(t):f.ask.test(t);
 // The approved answers to what the guest asked, in the reply language (none when nothing matches).
 export function guestFactAnswers(text='',language='hu'){
  const lang=LANGS.includes(language)?language:'hu',t=String(text||'');
- return GUEST_FACTS.filter(f=>f.ask.test(t)).map(f=>f.text[lang]);
+ return GUEST_FACTS.filter(f=>matches(f,t)).map(f=>f.text[lang]);
 }
+// One fact's sentence (the other channels' existing pet / arrival lines use the same text).
+export function guestFact(id,language='hu'){const lang=LANGS.includes(language)?language:'hu';return GUEST_FACTS.find(f=>f.id===id)?.text[lang]??null;}
 // Every approved line in one language (the language model's knowledge list).
 export function guestFactLines(language='hu'){const lang=LANGS.includes(language)?language:'hu';return GUEST_FACTS.map(f=>f.text[lang]);}

@@ -676,13 +676,13 @@ Phone: +44 7700 912345.`;
   assert.match(draft,/The deposit is due within 7 days of the confirmation; if arrival is at most 14 days away, within 24 hours\./u);
   assert.match(draft,/If you cancel at least 14 days before arrival, the deposit is not forfeited\./u);
   assert.match(draft,/Electricity is charged separately/u);
-  assert.match(draft,/Firewood is available/u);
-  assert.match(draft,/Parking is available/u);
+  assert.match(draft,/Firewood is provided, you do not need to buy it/u);
+  assert.match(draft,/Free parking/u);
   assert.match(draft,/18:30/u);
   assert.match(draft,/10:00/u);
   assert.match(draft,/20%/u);
   assert.match(draft,/730 days/u);
-  assert.match(draft,/Pets are allowed; the fee is 2 000 Ft per pet per day/u);
+  assert.match(draft,/Pets are allowed.*2,000 HUF in 2026, 2,100 HUF in 2027 per pet per day/u);
   // Owner 2026-11-05: a hot-tub wish (no question) gets no tub sentence.
   assert.doesNotMatch(draft,/The hot tub can be rented separately/u);
   assert.match(draft,/outside the period with the 10% high-season surcharge/u);

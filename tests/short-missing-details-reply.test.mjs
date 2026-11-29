@@ -53,7 +53,7 @@ test('short letters keep verified answers: fishing tickets, pet fee (server emai
  assert.doesNotMatch(fish,/éves|félév|86 000|43 000/);
  assert.match(fish,/Kérjük, írja meg:/);assert.doesNotMatch(fish,/Foglalás állapota/);
  const pet=draft('Jó napot!\n2027. július 10. és 14. között jönnénk 2 felnőtt és 2 gyerek (6 és 9 évesek), egy kis kutyát is hoznánk.\nÜdvözlettel: Nagy Éva');
- assert.match(pet,/Háziállat hozható, díja 2 000 Ft\/nap\/állat\.\n\nKérjük, írja meg:/);
+ assert.match(pet,/Kisállat előzetes egyeztetéssel hozható.*2026-ban 2 000 Ft, 2027-ben 2 100 Ft állatonként és naponta\.\n\nKérjük, írja meg:/);
  const day=draft('Jó napot! Mennyi a napi horgászjegy a rekord tóra?\nPéter');
  assert.match(day,/– Rekord tó: 24 órás 11 250 \/ 5 650 Ft\./);assert.doesNotMatch(day,/Normál tó:|heti/);
 });

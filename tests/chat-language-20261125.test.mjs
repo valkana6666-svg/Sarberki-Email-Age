@@ -59,8 +59,9 @@ test('100 generated conversations (25 per language): every stay understood, noth
  const res=runEngine(convs);
  assert.deepEqual(res.filter(r=>r.factIssues.length).map(r=>r.id+': '+r.factIssues.join('; ')),[]);
  assert.deepEqual(res.flatMap(r=>r.issues.filter(i=>/újrakérdezés|házszám|hibás|nyelv/.test(i)).map(i=>r.id+': '+i)),[]);
- // Known rule-only limit (the live page adds the fact-bound model answer): a two-part question where the rules answer one part.
- assert.deepEqual(res.filter(r=>!r.ok).map(r=>r.id),['SI-03']);
+ // SI-03 (pet + parking in one question) was a known rule-only limit; since the central guest facts (2026-11-29) both
+ // parts are answered by the rules too.
+ assert.deepEqual(res.filter(r=>!r.ok).map(r=>r.id),[]);
 });
 
 // E-mail channel: the server's own chain (extraction → case store follow-up merge → shared engine draft).

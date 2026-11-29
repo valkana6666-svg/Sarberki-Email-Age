@@ -33,6 +33,6 @@ test('explicit late arrival keeps 24-hour porter answer',()=>{
 
 test('verified pet fee is stated with unit instead of pending operator check',()=>{
   const draft=buildReplyDraft({...base,original:'Kutyát is vinnénk. Mennyibe kerül a kutya?'});
-  assert.match(draft,/2 000 Ft\/nap\/állat/u);
+  assert.match(draft,/2026-ban 2 000 Ft, 2027-ben 2 100 Ft állatonként és naponta/u);
   assert.doesNotMatch(draft,/pontos díjat kezelői ellenőrzéssel/u);
 });

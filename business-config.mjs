@@ -36,8 +36,8 @@ export const BUSINESS = Object.freeze({
     pierPerHouse: 'own',
     pierSplitHouse: 'c_own_ab_shared',
     electricitySettlement: 'metered_separate',
-    parking: 'available_large_group_review',
-    firewood: 'surcharge_price_unverified',
+    parking: 'free_per_house', // owner 2026-11-29: split 2-person apartments 1 car, 4-person 2, other houses 3 (guest-facts.mjs)
+    firewood: 'provided_free', // owner 2026-11-29: provided, not sold; own wood allowed but not recommended (guest-facts.mjs)
     returningGuestDiscountPct: 20,
     returningGuestLookbackDays: 730,
     // Owner 2026-11-28: the 20% is automatic when at least two of name / e-mail / phone match an earlier stay.
@@ -48,6 +48,7 @@ export const BUSINESS = Object.freeze({
     petAllowedForFee: true,
     petFeeVerified: true,
     petFeeHufPerPetPerDay: 2000,
+    petFeeHufPerPetPerDay2027: 2100, // owner 2026-11-29 (#9 7253709816)
     hotTubAvailabilityRequiresCheck: true,
     hotTubFeeVerified: true, // owner confirmed the hotTubRentalRules tariff on 2026-11-05
     hotTubSeparateRental: true

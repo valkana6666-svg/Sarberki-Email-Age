@@ -1,31 +1,75 @@
-// ChatGPT / owner 2026-11-28 (#9 7246381404): Wi-Fi, air conditioning, SPAR within 1 km, hot-food buffet April–October –
-// one central source (business/sarberki/guest-facts.mjs), the same answer on the phone, in the chat and in the e-mail,
-// in HU/DE/EN/SI. Nothing invented: no fee, no opening hours, no heating, no per-type difference.
+// ChatGPT / owner 2026-11-28 and 2026-11-29 (#9 7246381404, 7253709816): the day's guest FAQ from ONE central source
+// (business/sarberki/guest-facts.mjs), the same answer on the phone (voice-turn), in the chat (chat-session) and in the
+// e-mail (inquiry adapter), in HU/DE/EN/SI. Synonyms, typos and speech-recognition variants; several questions in one
+// message; negatives (no fact, no invented data); a question inside a stay conversation keeps the stay.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {GUEST_FACTS,guestFactAnswers,guestFactLines} from '../business/sarberki/guest-facts.mjs';
+import {GUEST_FACTS,GUEST_FACTS_VERSION,guestFactAnswers,guestFactLines,guestFact} from '../business/sarberki/guest-facts.mjs';
 import {voiceTurn,speakable} from '../shared-core/voice-turn.mjs';
 import {createChatInquirySession} from '../sarberki-chatbot-project/chat-session.mjs';
 import {buildEmailInquiryDraft} from '../shared-core/inquiry-channel-adapters.mjs';
 import {chatAssistKnowledge} from '../shared-core/chat-assist.mjs';
-const clock=()=>new Date('2026-11-28T21:00:00Z');
+const clock=()=>new Date('2026-11-29T09:00:00Z');
+// Per fact and language: several ways to ask (synonyms, typos without accents, speech-recognition forms).
 const Q={
- hu:{wifi:'Van wifi a házban?',airConditioning:'Van klíma?',supermarket:'Van a közelben bolt?',buffet:'Lehet a területen meleg ételt enni, van büfé?'},
- de:{wifi:'Gibt es WLAN?',airConditioning:'Gibt es eine Klimaanlage?',supermarket:'Gibt es einen Supermarkt in der Nähe?',buffet:'Gibt es einen Imbiss mit warmer Küche?'},
- en:{wifi:'Is there Wi-Fi?',airConditioning:'Is there air conditioning?',supermarket:'Is there a supermarket nearby?',buffet:'Is there a buffet or restaurant with hot food?'},
- si:{wifi:'Ali imate Wi-Fi?',airConditioning:'Ali je v hiški klimatska naprava?',supermarket:'Ali je v bližini trgovina?',buffet:'Ali je na območju bife s toplo hrano?'}};
-const fact=(id,lang)=>GUEST_FACTS.find(f=>f.id===id).text[lang];
-test('the four facts: one source, four languages, nothing invented',()=>{
- assert.equal(GUEST_FACTS.length,4);for(const f of GUEST_FACTS)for(const l of ['hu','de','en','si'])assert.ok(f.text[l],f.id+l);
- assert.doesNotMatch(guestFactLines('hu').join(' '),/Ft|forint|díj|óráig|nyitva|fűtés/,'no fee, hours or heating');
- assert.match(chatAssistKnowledge(),/Van Wi-Fi\.[\s\S]*Áprilistól októberig a horgásztó területén melegkonyhás büfé-étterem működik\./,'the chat/phone model knows the same lines');
- assert.doesNotMatch(chatAssistKnowledge(),/étterem nincs/,'one place: büfé-étterem (owner 11-29)');
- assert.deepEqual(guestFactAnswers('Mikor érkezhetünk?','hu'),[]);
- assert.equal(speakable(fact('supermarket','hu'),700,'hu'),'A horgásztótól egy kilométeren belül SPAR szupermarket található.','phone says the distance in words');
+ wifi:{hu:['Van wifi a házban?','van vájfáj?','Lesz internet?','Van net a házakban?'],de:['Gibt es WLAN?','Habt ihr Internet?'],en:['Is there Wi-Fi?','do you have internet'],si:['Ali imate Wi-Fi?','Je internet?']},
+ airConditioning:{hu:['Van klíma?','van legkondi a hazban?','Légkondicionáló van?'],de:['Gibt es eine Klimaanlage?','Sind die Häuser klimatisiert?'],en:['Is there air conditioning?','Do the cabins have AC?'],si:['Ali je klimatska naprava?','Imate klimo?']},
+ supermarket:{hu:['Van a közelben bolt?','Hol lehet élelmiszert vásárolni?','van spar a kozelben'],de:['Gibt es einen Supermarkt in der Nähe?','Wo kann man einkaufen?'],en:['Is there a supermarket nearby?','Where can we buy groceries?'],si:['Ali je v bližini trgovina?','Kje lahko nakupujemo?']},
+ buffet:{hu:['Van büfé?','Van étterem?','Hol lehet meleg ételt enni?','Van valami kaja a területen?'],de:['Gibt es ein Restaurant?','Gibt es einen Imbiss mit warmer Küche?'],en:['Is there a restaurant?','Where can we eat hot food?'],si:['Ali je restavracija?','Je na območju bife s toplo hrano?']},
+ hotTubExtras:{hu:['A dézsához jár tűzifa?','Kell kaució a dézsához?','Kapunk törölközőt a dézsához?','a dezsahoz van fa?'],de:['Ist beim Badezuber Brennholz dabei?','Gibt es eine Kaution für den Badezuber?'],en:['Is firewood included with the hot tub?','Is there a deposit for the hot tub?'],si:['Ali so pri kadi vključena drva?','Je za masažno kad varščina?']},
+ towelsLinen:{hu:['Van törölköző?','Kell ágyneműt vinni?'],de:['Gibt es Handtücher?','Ist Bettwäsche dabei?'],en:['Are towels provided?','Do we need to bring bed linen?'],si:['Ali so brisače?','Je posteljnina vključena?']},
+ quietHours:{hu:['Lehet zenét hallgatni?','Van csendes pihenő?','Szabad bulizni este?'],de:['Ist Musik erlaubt?','Gibt es Ruhezeiten?'],en:['Can we play music?','Are there quiet hours?'],si:['Ali je glasba dovoljena?','Imate nočni mir?']},
+ fireCooking:{hu:['Lehet bográcsozni?','Lehet szalonnát sütni?','Hol lehet tüzet rakni?','Van grill?'],de:['Darf man grillen?','Gibt es eine Feuerstelle?'],en:['Can we have a barbecue?','Is there a fire pit?'],si:['Lahko kuhamo v kotličku?','Je na voljo žar?']},
+ kitchen:{hu:['Van hűtő?','Van kávéfőző?','Lehet főzni?','van mikro?'],de:['Gibt es einen Kühlschrank?','Gibt es eine Kaffeemaschine?'],en:['Is there a fridge?','Is there a kettle?'],si:['Ali je hladilnik?','Imate aparat za kavo?']},
+ appliancesLaundry:{hu:['Van hajszárító?','Lehet mosni?','Van mosógép?','Van vasaló?'],de:['Gibt es einen Föhn?','Gibt es eine Waschmaschine?'],en:['Is there a hair dryer?','Can we do laundry?'],si:['Ali je sušilnik za lase?','Je pralni stroj?']},
+ parking:{hu:['Van parkoló?','Hány autóval mehetünk?','Hol tudunk parkolni?'],de:['Gibt es Parkplätze?','Wie viele Autos dürfen wir mitbringen?'],en:['Is there parking?','How many cars can we bring?'],si:['Ali je parkirišče?','Koliko avtov lahko pripeljemo?']},
+ evCharging:{hu:['Van elektromos autó töltő?','Lehet villanyautót tölteni?'],de:['Gibt es eine Ladestation für Elektroautos?'],en:['Can I charge my electric car?','Is there an EV charger?'],si:['Ali je polnilnica za električni avto?']},
+ bikes:{hu:['Lehet biciklit bérelni?','Van kerékpárkölcsönzés?'],de:['Kann man Fahrräder leihen?'],en:['Can we rent bikes?'],si:['Ali lahko izposodimo kolesa?']},
+ nightFishing:{hu:['Lehet éjszaka horgászni?','Éjjel is lehet pecázni?'],de:['Darf man nachts angeln?'],en:['Can we fish at night?'],si:['Ali se lahko ponoči lovi?']},
+ arrivalDeparture:{hu:['Hány órától lehet érkezni?','Lehet korábban érkezni?','Meddig kell elhagyni a házat? Lehet később távozni?'],de:['Ab wann ist Check-in?','Können wir früher anreisen?'],en:['What time is check-in?','Can we leave later?'],si:['Ob kateri uri je prihod?','Lahko pridemo prej, zgodnejši prihod?']},
+ pets:{hu:['Hozhatunk kutyát?','Macskát vihetünk?','Mennyi a kutya felára?'],de:['Dürfen wir einen Hund mitbringen?'],en:['Are pets allowed?','Can we bring our dog?'],si:['Ali lahko pripeljemo psa?']}
+};
+test('one versioned source: 16 approved facts, four languages, nothing invented',()=>{
+ assert.equal(GUEST_FACTS_VERSION,'2026-11-29.3');assert.equal(GUEST_FACTS.length,16);
+ for(const f of GUEST_FACTS){assert.ok(f.approved,f.id);for(const l of ['hu','de','en','si'])assert.ok(f.text[l],f.id+l);}
+ assert.deepEqual(Object.keys(Q).sort(),GUEST_FACTS.map(f=>f.id).sort(),'every fact has questions');
+ const hu=guestFactLines('hu').join(' ');
+ assert.doesNotMatch(hu,/nyitva|óráig nyitva|fűtés|mosás\s+díja|Ft\/mosás|wifi\s+díj/i,'no opening hours, heating or laundry fee');
+ assert.match(guestFact('fireCooking','hu'),/Grillrács nem minden háznál van/,'the grill grate is not promised');
+ assert.match(guestFact('pets','hu'),/2026-ban 2 000 Ft, 2027-ben 2 100 Ft/);
+ assert.match(chatAssistKnowledge(),/Központi Wi-Fi van, normál sebességgel\.[\s\S]*Kisállat előzetes egyeztetéssel hozható/,'the chat/phone model knows the same lines');
+ assert.doesNotMatch(chatAssistKnowledge(),/Tűzifa felár ellenében|Parkolási lehetőség van/,'old contradicting lines are gone');
 });
-for(const lang of ['hu','de','en','si'])for(const id of Object.keys(Q[lang]))test(`${lang} ${id}: phone, chat and e-mail give the approved sentence`,async()=>{
- const q=Q[lang][id],want=fact(id,lang);
- assert.deepEqual(guestFactAnswers(q,lang),[want],'matcher');
- const phone=await voiceTurn({utterances:[q],clock,language:lang});assert.ok(phone.reply.includes(speakable(want,700,lang)),'phone: '+phone.reply);
- const chat=createChatInquirySession({language:lang,clock}).reply(q);assert.ok(String(chat.text).includes(want),'chat: '+chat.text);
- const mail=buildEmailInquiryDraft({message:q,language:lang,now:clock()});assert.ok(JSON.stringify(mail).includes(want),'e-mail');
+for(const [id,langs] of Object.entries(Q))for(const [lang,qs] of Object.entries(langs))test(`${id} ${lang}: every phrasing → the approved sentence on phone, chat and e-mail`,async()=>{
+ const want=guestFact(id,lang);
+ for(const q of qs){
+  assert.ok(guestFactAnswers(q,lang).includes(want),`matcher: ${q} → ${JSON.stringify(guestFactAnswers(q,lang))}`);
+  const phone=await voiceTurn({utterances:[q],clock,language:lang});assert.ok(phone.reply.includes(speakable(want,2000,lang)),`phone: ${q} → ${phone.reply}`);
+  const chat=createChatInquirySession({language:lang,clock}).reply(q);assert.ok(String(chat.text).includes(want),`chat: ${q} → ${chat.text}`);
+  const mail=buildEmailInquiryDraft({message:q,language:lang,now:clock()});assert.ok(mail.text.includes(want),`e-mail: ${q}`);
+ }
+});
+test('negatives: no fact where none was asked; a declined pet gets no pet line; unknown data is not invented',()=>{
+ for(const [q,l] of [['Mikor érkezhetünk két felnőttel Deluxe-ba június 3-tól 6-ig?','hu'],['Mennyi a ház ára?','hu'],['Nem kérünk dézsát.','hu'],['Wir kommen ohne Hund.','de'],['We will not bring a dog.','en'],['Prišli bomo brez psa.','si'],['Kutya nélkül jövünk.','hu'],['Van szauna?','hu'],['Is there a swimming pool?','en'],['Slovenščina, prosim.','si']])
+  assert.deepEqual(guestFactAnswers(q,l).filter(x=>x!==guestFact('arrivalDeparture',l)||!/június/.test(q)),[],q);
+ assert.equal(createChatInquirySession({language:'hu',clock}).reply('Van szauna?').text.includes('Wi-Fi'),false);
+});
+test('several questions in one message get every answer (phone, chat, e-mail)',async()=>{
+ const q='Van wifi és klíma? Lehet bográcsozni, és hozhatunk kutyát?',ids=['wifi','airConditioning','fireCooking','pets'];
+ const want=ids.map(i=>guestFact(i,'hu'));
+ assert.deepEqual(guestFactAnswers(q,'hu').filter(x=>want.includes(x)).length,4);
+ const chat=createChatInquirySession({language:'hu',clock}).reply(q).text,phone=(await voiceTurn({utterances:[q],clock})).reply,mail=buildEmailInquiryDraft({message:q,language:'hu',now:clock()}).text;
+ for(const w of want){assert.ok(chat.includes(w),'chat '+w);assert.ok(mail.includes(w),'mail '+w);}
+ // The phone keeps a reply short (≤450 characters): the first answers are said, the rest would follow on asking.
+ for(const w of want.slice(0,2))assert.ok(phone.includes(speakable(w,2000,'hu')),'phone '+w);assert.ok(phone.length<=450);
+});
+test('multi-turn: a FAQ question inside a stay keeps the stay; the e-mail with a stay adds the answers under extra information',()=>{
+ const chat=createChatInquirySession({language:'hu',clock});chat.reply('Deluxe faházat szeretnénk 2027. június 10-től 13-ig, 2 felnőtt.');
+ const before=chat.snapshot(),r=chat.reply('Van mosógép?');
+ assert.ok(r.text.includes(guestFact('appliancesLaundry','hu')));assert.deepEqual(chat.snapshot(),before,'stay facts unchanged');
+ const mail=buildEmailInquiryDraft({message:'Deluxe 2027. június 10-13, 2 felnőtt. Van wifi? Hány autóval jöhetünk?',language:'hu',now:clock()}).text;
+ assert.match(mail,/Kiegészítő információk[\s\S]*Központi Wi-Fi van[\s\S]*Ingyenes parkolás/);assert.doesNotMatch(mail,/Horgászat\nKözponti/);
+});
+test('phone wording: distance and amounts said in words',()=>{
+ assert.equal(speakable(guestFact('supermarket','hu'),700,'hu'),'A horgásztótól egy kilométeren belül SPAR szupermarket található.');
+ assert.match(speakable(guestFact('pets','hu'),700,'hu'),/kétezer-huszonhatban két ezer forint|2026-ban két ezer forint|két ezer forint/);
 });

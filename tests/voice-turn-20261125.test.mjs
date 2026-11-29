@@ -46,8 +46,10 @@ test('replay through the shared engine; the checked offer when the stay is compl
 });
 
 test('free question → fact-bound assist; thanks → short reply, no model call; no write path exists',async()=>{
- let asked=0;const assistFn=async()=>{asked++;return 'Igen, éjszaka is lehet horgászni.';};
- const q=await voiceTurn({utterances:['Lehet éjszaka horgászni?'],clock:CLOCK,assistFn});assert.equal(q.source,'assist');assert.equal(q.reply,'Igen, éjszaka is lehet horgászni.');
+ let asked=0;const assistFn=async()=>{asked++;return 'Erről munkatársunk ad tájékoztatást.';};
+ // Owner 2026-11-29: night fishing is now a central guest fact (deterministic); a question outside the facts goes to the model.
+ const q=await voiceTurn({utterances:['Van a közelben lovarda?'],clock:CLOCK,assistFn});assert.equal(q.source,'assist');assert.equal(q.reply,'Erről munkatársunk ad tájékoztatást.');
+ const night=await voiceTurn({utterances:['Lehet éjszaka horgászni?'],clock:CLOCK,assistFn});assert.equal(night.source,'engine');assert.match(night.reply,/éjszakai vagy huszonnégy órás jeggyel/);assert.equal(asked,1);
  const t=await voiceTurn({utterances:['Deluxe faházat szeretnénk 2027. június 10-től 13-ig, 2 felnőtt.','Köszi, ennyi!'],clock:CLOCK,assistFn});
  assert.equal(t.source,'engine');assert.equal(asked,1,'no model call for thanks');assert.match(t.reply,/köszönjük/i);
  assert.equal(speakable('Tisztelt Vendégünk!\n\nKöszönjük érdeklődését.\n\nSzállás\n– 2 felnőtt\nÜdvözlettel:\nSárberki Horgásztó'),'két felnőtt');

@@ -1,5 +1,6 @@
 // Sárberki V1 chatbot: safe, informational-only responses. No PMS, booking or outbound mail.
 import {BUSINESS} from './business-config.mjs';
+import {guestFact} from './business/sarberki/guest-facts.mjs';
 import {FISHING_GENERAL_TEXT,fishingQuestion,fishingRulesSummary} from './fishing-rules.mjs';
 import {hotTubSentence} from './sarberki-core.mjs';
 import {cabinPriceInfo,cabinCapacityInfo} from './business/sarberki/cabin-price-info.mjs';
@@ -18,19 +19,19 @@ const WORDS={
  const pct=b.depositPctUnder15Guests,pctL=b.depositPctFrom15Guests,big=b.depositLargeGroupMinGuests;
  const dot=t=>t.replace(':','.');
  const facts={
-  hu:{checkin:`Érkezés ${o.checkinFrom} órától, távozás ${o.checkoutBy} óráig.`,
+  hu:{checkin:guestFact('arrivalDeparture','hu'), // owner 2026-11-29: central sentence (early/late on request)
    deposit:`A foglaló a szállásdíj ${pct}%-a (${big} főtől ${pctL}%-a), banki átutalással. Ha az érkezésig több mint ${lead} nap van hátra, a visszaigazolástól számított ${days} napon belül, ha ${lead} nap vagy kevesebb, ${hours} órán belül kell befizetni.`},
-  de:{checkin:`Check-in ab ${o.checkinFrom} Uhr, Check-out bis ${o.checkoutBy} Uhr.`,
+  de:{checkin:guestFact('arrivalDeparture','de'),
    deposit:`Die Anzahlung beträgt ${pct} % des Unterkunftspreises (ab ${big} Personen ${pctL} %), per Banküberweisung. Bei mehr als ${lead} Tagen bis zur Anreise innerhalb von ${days} Tagen nach der Bestätigung, bei ${lead} Tagen oder weniger innerhalb von ${hours} Stunden.`},
-  en:{checkin:`Check-in from ${o.checkinFrom} and check-out by ${o.checkoutBy}.`,
+  en:{checkin:guestFact('arrivalDeparture','en'),
    deposit:`The deposit is ${pct}% of the accommodation price (${pctL}% from ${big} guests), by bank transfer. With more than ${lead} days until arrival it is due within ${days} days of the confirmation, with ${lead} days or less within ${hours} hours.`},
-  si:{checkin:`Prijava od ${dot(o.checkinFrom)}, odjava do ${dot(o.checkoutBy)}.`,
+  si:{checkin:guestFact('arrivalDeparture','si'),
    deposit:`Predplačilo znaša ${pct} % cene nastanitve (od ${big} oseb ${pctL} %), z bančnim nakazilom. Če je do prihoda več kot ${lead} dni, v ${days} dneh po potrditvi, če ${lead} dni ali manj, v ${hours} urah.`}
  };
   // Pets (owner demo check 2026-11-11): the same approved rule and fee as the e-mail reply (business-config).
  const r=o,fee=Number(r.petFeeHufPerPetPerDay),feeText=r.petFeeVerified&&Number.isFinite(fee)?String(fee).replace(/\B(?=(\d{3})+(?!\d))/g,' '):null;
- const pet=r.petAllowedForFee?(feeText?{hu:`Háziállat hozható, díja ${feeText} Ft/nap/állat.`,de:`Haustiere sind erlaubt; die Gebühr beträgt ${feeText} Ft pro Tag und Tier.`,
-  en:`Pets are allowed; the fee is ${feeText} Ft per pet per day.`,si:`Hišni ljubljenčki so dovoljeni; pristojbina znaša ${feeText} Ft na žival na dan.`}:null):null;
+ // Owner 2026-11-29: the central pet sentence (guest-facts.mjs: terms + 2026/2027 fee).
+ const pet=r.petAllowedForFee&&feeText?Object.fromEntries(['hu','de','en','si'].map(l=>[l,guestFact('pets',l)])):null;
  for(const lang of Object.keys(WORDS))Object.assign(WORDS[lang],facts[lang],{hotTub:hotTubSentence(lang),...(pet?{pet:pet[lang]}:{}),fishing:FISHING_GENERAL_TEXT[lang]});
 }
 // Presentation of an already selected intent; no second classification.

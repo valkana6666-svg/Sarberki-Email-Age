@@ -20,7 +20,7 @@ test('e-mail follow-up: the questions of the newest guest message are answered (
  const options=serverInquiryOptions({tenantId:'sarberki',caseId:'tm-1',data},clock());
  assert.match(options.message,/kutyát/);
  const text=buildEmailInquiryDraft(options).text;
- assert.match(text,/Háziállat hozható, díja 2 000 Ft\/nap\/állat/);assert.match(text,/Parkolási lehetőség biztosított/);
+ assert.match(text,/Kisállat előzetes egyeztetéssel hozható.*2026-ban 2 000 Ft, 2027-ben 2 100 Ft állatonként és naponta/);assert.match(text,/Ingyenes parkolás/);
  assert.match(text,/2027\.06\.26\. és 2027\.06\.28\./);
 });
 
@@ -30,8 +30,8 @@ test('chatbot: date change without a year, cabin from an informational first tur
  const changed=a.reply('Bocsánat, inkább június 26-tól 28-ig jönnénk. Gyerek nincs.');
  assert.match(changed.text,/2027\.06\.26\. és 2027\.06\.28\./);assert.doesNotMatch(changed.text,/erősítse meg az érkezés és távozás évét/);
  const both=a.reply('Telefonszámom +36 30 000 0000. Lehet kutyát hozni?');
- assert.match(both.text,/Háziállat hozható/);assert.doesNotMatch(both.text,/Megírna egy telefonszámot/);
- assert.equal(a.reply('Lehet kutyát hozni?').text.trim(),'Háziállat hozható, díja 2 000 Ft/nap/állat.');
+ assert.match(both.text,/Kisállat előzetes egyeztetéssel hozható/);assert.doesNotMatch(both.text,/Megírna egy telefonszámot/);
+ assert.equal(a.reply('Lehet kutyát hozni?').text.trim(),'Kisállat előzetes egyeztetéssel hozható, minden háztípusba, méret- és darabszám-korlátozás nélkül. Felár: 2026-ban 2 000 Ft, 2027-ben 2 100 Ft állatonként és naponta.');
  const b=createChatInquirySession({clock});
  b.reply('Pozdravljeni, zanima nas družinska hiška poleti 2027.');
  assert.deepEqual(b.snapshot(),{},'an informational turn is still not an active inquiry');

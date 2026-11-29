@@ -19,7 +19,7 @@ const CORPUS={
 };
 const MARK={deposit:/előleg a szállásdíj|Anzahlung beträgt|deposit is \d|Predplačilo znaša/,deadline:/napon belül kell befizetni|innerhalb von \d+ Tagen|due within|v \d+ dneh/,cancellation:/lemondásnál az előleg nem vész el|verfällt die Anzahlung nicht|not forfeited|ne zapade/,
  pier:/saját stég tartozik|eigener Steg|own pier|svoj pomol/,adjacent:/szomszédos elhelyezést|nebeneinander prüfen|adjacent cabins|Sosednjo namestitev/,hotTub:/Dézsa külön bérelhető|Badefass kann separat|hot tub can be rented|kad lahko najamete/,
- pet:/Háziállat hozható|Haustiere sind erlaubt|Pets are allowed|ljubljenčki so dovoljeni/,tickets:/órás|heti|Stunden|Woche|hour|weekly|urna|tedensk/};
+ pet:/Kisállat előzetes egyeztetéssel hozható|Haustiere sind|Pets are allowed|ljubljenčki so dovoljeni/,tickets:/órás|heti|Stunden|Woche|hour|weekly|urna|tedensk/};
 const reply=(lang,q)=>buildReplyDraft({language:lang,original:q,arrival:'2027-07-10',departure:'2027-07-14',guests:4,adults:4,children:0,phone:'+36 30 555 1234',cabin:'Deluxe',bookingRules:BUSINESS.bookingRules,operationalRules:BUSINESS.operationalRules});
 test('every phrasing variant gets the matching approved answer',()=>{
  const miss=[];

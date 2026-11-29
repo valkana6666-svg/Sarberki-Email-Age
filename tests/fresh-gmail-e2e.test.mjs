@@ -72,7 +72,7 @@ Milyen lehetőségek vannak erre az időpontra, és mik a horgászat feltételei
 Üdvözlettel,
 Teszt Vendég`,
     language:'hu',arrival:'2026-10-09',departure:'2026-10-13',
-    parking:/Parkolási lehetőség biztosított/u,
+    parking:/Ingyenes parkolás/u,
     fishing:/állami horgászjegy/u,
     childQuestion:/érkezik-e gyermek/u
   },
@@ -88,7 +88,7 @@ We would also like to fish and need parking for two cars.
 Best regards,
 Test Guest`,
     language:'en',arrival:'2026-10-30',departure:'2026-11-01',
-    parking:/Parking is available/u,
+    parking:/Free parking/u,
     fishing:/state fishing licence valid in Hungary/u,
     childQuestion:/whether any children will be staying/u
   },
@@ -104,7 +104,7 @@ Wir möchten auch angeln und benötigen Parkplätze für zwei Autos.
 Mit freundlichen Grüßen
 Test Gast`,
     language:'de',arrival:'2026-11-06',departure:'2026-11-08',
-    parking:/Parkmöglichkeiten sind vorhanden/u,
+    parking:/Kostenloses Parken/u,
     fishing:/staatlicher Angelschein/u,
     childQuestion:/ob auch Kinder mitreisen/u
   },
@@ -120,7 +120,7 @@ Radi bi tudi lovili ribe in potrebujemo parkirišče za dva avtomobila.
 Lep pozdrav,
 Test Gost`,
     language:'si',arrival:'2026-11-13',departure:'2026-11-15',
-    parking:/Parkiranje je na voljo/u,
+    parking:/Brezplačno parkiranje/u,
     fishing:/državna ribolovna dovolilnica/u,
     childQuestion:/ali tudi otroci/u
   }

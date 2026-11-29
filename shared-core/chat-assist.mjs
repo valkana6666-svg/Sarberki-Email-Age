@@ -17,11 +17,11 @@ const INTENTS=['checkin','deposit','pet','hotTub','fishing','cabins','booking','
 const OWNER_FACTS=Object.freeze([
  'Van TV.',                            // 2. kérdés (tulajdonos 11-18; klíma: guest-facts.mjs)
  'Van konyha, lehet főzni; mikrohullámú sütő is van.', // 3. kérdés (tulajdonos 11-18)
- 'Van külön kialakított grillezési lehetőség.', // 5. kérdés (tulajdonos 11-18)
+ // 5. kérdés (grillezés): tulajdonos 11-29 pontosítása a guest-facts.mjs-ben (tűzrakóhely, grillrács nem minden háznál).
  'Ágynemű és törölköző van, nem kell külön fizetni érte.', // 4. kérdés (tulajdonos 11-18)
  'Gyerekágy (kiságy) és etetőszék nincs.', // 6. kérdés (tulajdonos 11-18)
  'Későbbi kijelentkezés egyedi elbírálás alapján, a foglaltságtól függően lehetséges; kérjük, előre jelezze.', // 7. kérdés (tulajdonos 11-18)
- 'Éjszaka is lehet horgászni.', // 12. kérdés (tulajdonos 11-18)
+ // 12. kérdés (éjszakai horgászat): tulajdonos 11-29 pontosítása a guest-facts.mjs-ben.
  'Horgászonként 2 bottal lehet horgászni.', // 13. kérdés (tulajdonos 11-18)
  'Csónakból nem lehet horgászni, de etetőhajóval (robothajóval) lehet etetni.', // 14. kérdés (tulajdonos 11-18)
  'Nem szállóvendégek is vehetnek napijegyet a horgászathoz.', // 18. kérdés (tulajdonos 11-18)
@@ -32,7 +32,7 @@ const OWNER_FACTS=Object.freeze([
  'A normál és a rekord tó a telepített halak méretében különbözik: a rekord tóba nagyobb méretű halakat telepítettünk.', // 16. kérdés (tulajdonos 11-18)
  'Horgászjegyet a recepción lehet venni.', // 15. kérdés (tulajdonos 11-18)
  'A helyszínen bankkártyával, készpénzzel és SZÉP-kártyával is lehet fizetni; az előleget (foglalót) csak banki átutalással lehet küldeni.', // 8. kérdés (tulajdonos 11-18; SZÉP a 2027-es hivatalos árlistában is)
- 'Macska is hozható (a háziállatra vonatkozó díjjal).', // 24. kérdés (tulajdonos 11-18)
+ // 24. kérdés (macska): a guest-facts.mjs kisállat-mondata (minden állat, korlátozás nélkül).
  'Hétvégén halászlé- és lángossütés van; kifejezetten a vendégeknek szervezett programok nincsenek.', // 23. kérdés (tulajdonos 11-18)
  // 10. és 9. kérdés: 2027-es árlista + a legutóbbi tulajdonosi gyerekár-szabály (2026-11-09, az árkalkulátor is így számol;
  // a 10-26-i „0–3 ingyenes” változatot felülírta – a tulajdonos 11-18-i „3 éves kortól fizet” válasza ezzel egyezik)
@@ -58,9 +58,6 @@ function extraFacts(){
  // may still rent a free tub at another house.
  L.push('Dézsa a következő háztípusoknál van, a ház mellett: '+kinds.join(', ')+'. Aki olyan házban lakik, amely mellett nincs dézsa (például az osztott apartmanok), egy másik háznál lévő szabad dézsát bérelhet; a szabad dézsát és időpontot munkatársunk egyezteti.');
  if(o.electricitySettlement==='metered_separate')L.push('Az áramot faházanként mérőóra alapján, a szállásdíjon felül számoljuk el (érkezéskor és távozáskor közösen leolvassuk); a korábbi évek alapján ez kb. 1000–1200 Ft/fő/éjszaka.');
- if(o.parking)L.push('Parkolási lehetőség van; nagyobb csoportnál előre egyeztetjük.');
- if(o.firewood)L.push('Tűzifa felár ellenében kérhető; az árát munkatársunk közli.');
- if(o.petAllowedForFee&&o.petFeeVerified)L.push('Háziállat hozható, díja '+n(o.petFeeHufPerPetPerDay)+' Ft/nap/állat.');
  L.push('Idegenforgalmi adó: '+n(p.tourismTaxAdultNightlyHuf)+' Ft/fő/éjszaka (felnőtt).');
  if(o.returningGuestDiscountPct)L.push('Visszatérő vendégeknek (2 éven belüli korábbi tartózkodás esetén) '+o.returningGuestDiscountPct+'% kedvezmény járhat a szállásdíjból és a dézsa árából; ezt munkatársunk ellenőrzi.');
  L.push('Lemondás: az érkezés előtt legalább '+b.cancellationDaysUnder15Guests+' nappal történő lemondásnál a foglaló nem vész el.');

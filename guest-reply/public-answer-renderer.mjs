@@ -1,4 +1,5 @@
 import {PUBLIC_REPLY_DATA as DATA} from './public-answer-data.mjs';
+import {guestFact} from '../business/sarberki/guest-facts.mjs';
 import {sanitizeGuestReplyPayload,assertGuestSafeOutput} from './public-answer-contract.mjs';
 
 const choose=(lang,obj)=>obj?.[lang]??obj?.hu??'';
@@ -89,8 +90,9 @@ export function composeGuestReply(raw={}){
     if(lines.length)blocks.push(lines.join('\n'));
   }
 
-  if(topics.includes('parking')&&DATA.operations.parkingAvailable)blocks.push({hu:'Parkolási lehetőség biztosított.',de:'Parkmöglichkeiten sind vorhanden.',en:'Parking is available.',si:'Parkiranje je zagotovljeno.'}[lang]);
-  if(topics.includes('pet'))blocks.push({hu:'Háziállat hozható; díja '+money(DATA.operations.petFeeHufPerPetPerDay)+'/állat/nap.',de:'Haustiere sind erlaubt; die Gebühr beträgt '+money(DATA.operations.petFeeHufPerPetPerDay)+' pro Tier und Tag.',en:'Pets are allowed; the fee is '+money(DATA.operations.petFeeHufPerPetPerDay)+' per pet per day.',si:'Hišni ljubljenčki so dovoljeni; pristojbina znaša '+money(DATA.operations.petFeeHufPerPetPerDay)+' na žival na dan.'}[lang]);
+  // Owner 2026-11-29: parking and pets from the central guest facts (business/sarberki/guest-facts.mjs).
+  if(topics.includes('parking')&&DATA.operations.parkingAvailable)blocks.push(guestFact('parking',lang));
+  if(topics.includes('pet'))blocks.push(guestFact('pets',lang));
   if(topics.includes('arrival_departure'))blocks.push({hu:'A szállás '+DATA.operations.checkinFrom+'-tól foglalható el, távozáskor '+DATA.operations.checkoutBy+'-ig kell elhagyni.',de:'Check-in ist ab '+DATA.operations.checkinFrom+' Uhr möglich; am Abreisetag ist die Unterkunft bis '+DATA.operations.checkoutBy+' Uhr zu verlassen.',en:'Check-in is available from '+DATA.operations.checkinFrom+'; on departure day the accommodation must be vacated by '+DATA.operations.checkoutBy+'.',si:'Prijava je mogoča od '+DATA.operations.checkinFrom+'; na dan odhoda je treba nastanitev zapustiti do '+DATA.operations.checkoutBy+'.'}[lang]);
 
   const qs=questions(model);

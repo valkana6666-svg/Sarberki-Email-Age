@@ -3,7 +3,7 @@
 // Business-specific values are supplied by configuration/adapters.
 // Pure functions: safe to test without Gmail or browser access.
 import {BUSINESS} from './business-config.mjs';
-import {GUEST_FACTS} from './business/sarberki/guest-facts.mjs';
+import {GUEST_FACTS,guestFact,guestFactAnswers} from './business/sarberki/guest-facts.mjs';
 // Central guest-fact sentences (Wi-Fi, AC, SPAR, buffet): additional information, not fishing.
 const GUEST_FACT_TEXTS=new Set(GUEST_FACTS.flatMap(f=>Object.values(f.text)));
 const MONTHS = {
@@ -886,12 +886,8 @@ function operationalTopicLines(language='hu',original='',rules=null,caseContext=
     const petFee=Number(rules.petFeeHufPerPetPerDay);
     const hasVerifiedPetFee=rules.petFeeVerified&&Number.isFinite(petFee)&&petFee>=0;
     const feeText=hasVerifiedPetFee?String(petFee).replace(/\B(?=(\d{3})+(?!\d))/g,' '):null;
-    lines.push({
-      hu:hasVerifiedPetFee?`Háziállat hozható, díja ${feeText} Ft/nap/állat.`:'Háziállat hozható térítés ellenében; a pontos díjat kezelői ellenőrzéssel kell megerősíteni.',
-      de:hasVerifiedPetFee?`Haustiere sind erlaubt; die Gebühr beträgt ${feeText} Ft pro Tag und Tier.`:'Haustiere sind gegen Aufpreis erlaubt; die genaue Gebühr muss vom Betreiber bestätigt werden.',
-      en:hasVerifiedPetFee?`Pets are allowed; the fee is ${feeText} Ft per pet per day.`:'Pets are allowed for an additional charge; the exact fee must be confirmed by the operator.',
-      si:hasVerifiedPetFee?`Hišni ljubljenčki so dovoljeni; pristojbina znaša ${feeText} Ft na žival na dan.`:'Hišni ljubljenčki so dovoljeni z doplačilom; natančno pristojbino mora potrditi upravljavec.'
-    }[lang]);
+    // Owner 2026-11-29: the central pet sentence (terms + 2026/2027 fee), the same in every channel.
+    lines.push(hasVerifiedPetFee?guestFact('pets',lang):{hu:'Háziállat hozható térítés ellenében; a pontos díjat kezelői ellenőrzéssel kell megerősíteni.',de:'Haustiere sind gegen Aufpreis erlaubt; die genaue Gebühr muss vom Betreiber bestätigt werden.',en:'Pets are allowed for an additional charge; the exact fee must be confirmed by the operator.',si:'Hišni ljubljenčki so dovoljeni z doplačilom; natančno pristojbino mora potrditi upravljavec.'}[lang]);
   }
   // The detailed console adds its own case-specific tub line (availability, approved fee); do not repeat it.
   const caseTubLine=caseContext?.extraLines?.some(line=>/(?:dézs|badefass|hot tub|masažn)/iu.test(line));
@@ -1126,7 +1122,7 @@ export function buildReplyDraft({language='hu',name=null,original='',arrival=nul
   // Verified knowledge lines come only from the fishing module, which already decided that the guest asked
   // (e.g. 'napijegy' without the word 'horgász'); they are kept even without a fishing keyword.
   const allKnowledge=Array.isArray(knowledgeLines)?knowledgeLines.filter(Boolean):[];
-  const fishingLines=allKnowledge.filter(l=>!GUEST_FACT_TEXTS.has(l)),guestFactLines=allKnowledge.filter(l=>GUEST_FACT_TEXTS.has(l));
+  const fishingLines=allKnowledge.filter(l=>!GUEST_FACT_TEXTS.has(l)),guestFactLines=[...new Set([...allKnowledge.filter(l=>GUEST_FACT_TEXTS.has(l)),...guestFactAnswers(original,lang)])]; // every draft path answers the central guest facts
   if(caseContext) pricingLines.push(...caseContext.priceLines);
   // The central reply context always carries a (possibly empty) case context; only case-specific booking
   // lines from the detailed console replace the approved general policy answers.
@@ -1156,7 +1152,7 @@ export function buildReplyDraft({language='hu',name=null,original='',arrival=nul
   const blocks=[];
   const add=(title,lines)=>{const clean=lines.filter(Boolean);if(clean.length)blocks.push([title,...clean].join('\n'));};
   add(titles.stay,stayLines);
-  add(titles.extras,[...operationalLines,...guestFactLines]);
+  add(titles.extras,[...new Set([...operationalLines,...guestFactLines])]);
   add(titles.price,pricingLines);
   add(titles.fishing,fishingLines);
   add(titles.booking,bookingLines);
