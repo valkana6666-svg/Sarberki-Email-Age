@@ -46,8 +46,9 @@ test('chat and ElevenLabs preview announce 20%, the free night and the same conf
  const {fetchImpl,saved}=fixture();
  const chat=createChatOfferHandler({env,fetchImpl});
  for(const [lang,loyal,free] of [['hu',/20 százalék/,/ingyenes/],['de',/20 Prozent/,/gratis/],['en',/20 percent/,/free/],['si',/20-odstotni/,/brezplač/]]){
-  const o=await chatQuote(chat,guest,lang);
+  const o=await chatQuote(chat,guest,lang,{...facts,hotTub:true});
   assert.equal(o.total,310100);assert.equal(o.weeklyFreeNights,1);
+  assert.match(o.text,/24 000/);assert.match(o.text,/3 200/);
   assert.match(o.text,loyal);assert.match(o.text,free);assert.match(o.text,/310 100/);
   assert.doesNotMatch(o.text,/töltse ki a nevét|Tragen Sie unten|enter your name|spodaj vpišite ime/);
   assert.doesNotMatch(JSON.stringify(o),/2025-10-12|matchedBy|lastStay/);

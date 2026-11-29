@@ -1,5 +1,6 @@
 import {createChatInquirySession} from './chat-session.mjs';
 import {renderChatbotIntent} from '../chatbot-v1.mjs';
+import {guestFactAnswers} from '../business/sarberki/guest-facts.mjs';
 import {REQUEST_TEXT,requestFacts} from './chat-request-client.mjs';
 import {nameFromText,replyQuestions,requestFlagsFromText} from '../sarberki-core.mjs';
 
@@ -183,10 +184,11 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
    renderRequest();
    const f=offerProvider&&box&&box.dataset.sent!=='1'?stayFacts():null; // hot tub wish included (owner 2026-11-24)
    const key=factsKey(f);
+   const checkedText=offer=>[offer.text,...guestFactAnswers(question,session.language)].join('\n');
    // Same stay, a booking reply again ("Mennyi lesz összesen?"): show the checked offer again, not a price-less draft.
    // Tricky test 2026-11-27: the cached offer only in its own language (after „answer in Slovene” a new one is fetched).
    if(f&&autoOffer&&autoOffer.key===key&&autoOffer.lang===session.language&&result.decision&&['AVAILABLE','UNAVAILABLE'].includes(autoOffer.offer?.status)){
-    log.lastElementChild?.remove();append('Sárberki',autoOffer.offer.text,session.language);
+    log.lastElementChild?.remove();append('Sárberki',checkedText(autoOffer.offer),session.language);
    }
    // Only a stay turn fetches an offer: a side question („how much is the fishing ticket?”) keeps its own answer last.
    if(f&&result.decision&&(!autoOffer||autoOffer.key!==key||autoOffer.lang!==session.language)){
@@ -195,7 +197,7 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
      if(session.turn!==turn||!offer||offer.status==='MISSING'&&offer.fixable)return; // the engine already asks for the missing detail
      autoOffer={key,offer,lang};
      // The checked answer replaces the generic "not yet verified" reply when nothing newer was said.
-     if(['AVAILABLE','UNAVAILABLE'].includes(offer.status)){if(log.lastElementChild===entry)entry.remove();append('Sárberki',offer.text,lang);}
+     if(['AVAILABLE','UNAVAILABLE'].includes(offer.status)){if(log.lastElementChild===entry)entry.remove();append('Sárberki',checkedText(offer),lang);}
      renderRequest();
     }).catch(()=>{});
    }

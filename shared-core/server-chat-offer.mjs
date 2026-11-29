@@ -26,9 +26,11 @@ const dot=d=>d.replaceAll('-','.')+'.';
 // Owner chat test 2026-11-24: a guest who asked for the hot tub sees its price in the offer (business-config rule),
 // Owner 2026-11-24: a house without its own tub (split apartments) may rent a free tub at another house. The free
 // tub, the days and the slot are arranged by the team.
-export function hotTubLine(language,cabin){
+export function hotTubLine(language,cabin,returningDiscountPct=0){
  const r=BUSINESS.hotTubRentalRules||{},houses=BUSINESS.accommodationTypes?.[cabin]?.physicalHouseNumbers||[];
- const ok=houses.some(h=>(r.houseNumbers||[]).includes(h)),p=huf(r.baseHufPer24Hours||0),n=r.includedPeople||6,x=huf(r.extraPersonHufPer24Hours||0);
+ const ok=houses.some(h=>(r.houseNumbers||[]).includes(h)),n=r.includedPeople||6;
+ const discounted=price=>price-Math.round(price*returningDiscountPct/100);
+ const p=huf(discounted(r.baseHufPer24Hours||0)),x=huf(discounted(r.extraPersonHufPer24Hours||0));
  const L={hu:ok?`Dézsa: ${p} Ft / 24 óra (legfeljebb ${n} főig, efölött +${x} Ft/fő). A napokat és a szabad időpontot munkatársunk egyezteti, a dézsa díját a visszaigazolásban adjuk hozzá.`:`Dézsa: ${p} Ft / 24 óra (legfeljebb ${n} főig, efölött +${x} Ft/fő). Ennél a háztípusnál nincs saját dézsa, de egy másik háznál lévő szabad dézsát bérelhet; ezt és az időpontot munkatársunk egyezteti, a díját a visszaigazolásban adjuk hozzá.`,
   de:ok?`Badezuber: ${p} Ft / 24 Stunden (bis ${n} Personen, darüber +${x} Ft/Person). Tage und freien Termin stimmen wir ab; der Preis kommt in die Bestätigung.`:`Badezuber: ${p} Ft / 24 Stunden (bis ${n} Personen, darüber +${x} Ft/Person). Dieser Haustyp hat keinen eigenen Badezuber, Sie können aber einen freien Badezuber bei einem anderen Haus mieten; das und den Termin stimmen wir ab, der Preis kommt in die Bestätigung.`,
   en:ok?`Hot tub: ${p} HUF / 24 hours (up to ${n} people, +${x} HUF per extra person). We arrange the days and a free slot; its price is added in the confirmation.`:`Hot tub: ${p} HUF / 24 hours (up to ${n} people, +${x} HUF per extra person). This accommodation has no hot tub of its own, but you can rent a free one at another cabin; we arrange it and the time, and add the price in the confirmation.`,
@@ -151,6 +153,6 @@ export async function buildChatOffer({facts,language,capacityFn,quoteFn=fetchPub
  const text=[t.free(cabinName,dot(input.arrival),dot(input.departure),nights,t.party(input.adults,input.children.length)),
   (loyalty||t.price(huf(quote.total),huf(quote.accommodation),huf(quote.tourismTax)))+(quote.weeklyFree?.amount>0?' '+SEVEN[lang](quote.weeklyFree.freeNights,huf(quote.weeklyFree.amount)):''),t.deposit(policy.depositPct,huf(deposit)),t.cancel(cancellationDays),
   // With the hot tub line the first "extras are arranged separately" sentence would repeat it.
-  ...(facts?.hotTub===true?[hotTubLine(language,input.cabin),...(!loyalty?[t.extra.replace(/^[^.]+\.\s*/,'')]:[])]:!loyalty?[t.extra]:[]),contactProvided?CONFIRM_OFFER[lang]:t.confirm].join('\n');
+  ...(facts?.hotTub===true?[hotTubLine(language,input.cabin,returningDiscountPct),...(!loyalty?[t.extra.replace(/^[^.]+\.\s*/,'')]:[])]:!loyalty?[t.extra]:[]),contactProvided?CONFIRM_OFFER[lang]:t.confirm].join('\n');
  return {status:'AVAILABLE',text,cabin:input.cabin,arrival:input.arrival,departure:input.departure,total:quote.total,accommodation:quote.accommodation,tourismTax:quote.tourismTax,depositPct:policy.depositPct,deposit,...(returningDiscountPct?{returningDiscountPct}:{}),...(weeklyFreeNights?{weeklyFreeNights}:{}),checkedAt:now()};
 }
