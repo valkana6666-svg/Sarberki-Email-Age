@@ -17,7 +17,7 @@ const fact=(id,lang)=>GUEST_FACTS.find(f=>f.id===id).text[lang];
 test('the four facts: one source, four languages, nothing invented',()=>{
  assert.equal(GUEST_FACTS.length,4);for(const f of GUEST_FACTS)for(const l of ['hu','de','en','si'])assert.ok(f.text[l],f.id+l);
  assert.doesNotMatch(guestFactLines('hu').join(' '),/Ft|forint|díj|óráig|nyitva|fűtés/,'no fee, hours or heating');
- assert.match(chatAssistKnowledge(),/Van Wi-Fi\.[\s\S]*Áprilistól októberig a horgásztó területén melegkonyhás büfé működik\./,'the chat/phone model knows the same lines');
+ assert.match(chatAssistKnowledge(),/Van Wi-Fi\.[\s\S]*Áprilistól októberig a horgásztó területén melegkonyhás büfé működik; étterem nincs\./,'the chat/phone model knows the same lines');
  assert.doesNotMatch(chatAssistKnowledge(),/büfé és étterem/,'the older, unconfirmed „étterem” line is gone');
  assert.deepEqual(guestFactAnswers('Mikor érkezhetünk?','hu'),[]);
  assert.equal(speakable(fact('supermarket','hu'),700,'hu'),'A horgásztótól egy kilométeren belül SPAR szupermarket található.','phone says the distance in words');
