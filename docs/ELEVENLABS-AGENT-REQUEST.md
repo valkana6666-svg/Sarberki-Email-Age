@@ -25,3 +25,4 @@ update 2026-11-27g: conversation_id + conversation_history (system__conversation
 update 2026-11-28: a tárolt beállítás újra-feltöltése (tulajdonos: „mentődjenek el ezek a beállítások”)
 Request 2026-11-28 (owner: „aktualizáld az agentet”): update the TEST agent (prompt/tools), voice kept.
 Request 2026-11-28 (Nagy Sándor call fixes + ASR keyword sarberkito).
+Request 2026-11-29 (owner: „Jóvá hagyom”): update the existing ElevenLabs TEST agent prompt and accepted_total schema for the checked loyalty quote.

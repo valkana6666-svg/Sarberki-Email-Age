@@ -50,17 +50,32 @@ const body={name:NAME,tags:['sarberki-test'],conversation_config:{
  conversation:{max_duration_seconds:300},
  // Owner's call 2026-11-26: „horgászjegyeket” was heard as „horgászigényeket” – our own words for the speech recogniser.
  asr:{keywords:['sarberkito','horgászjegy','napijegy','napijegyet','horgászjegyet','rekord tó','normál tó','dézsa','dézsafürdő','Deluxe','VIP','Családi','faház','Sárberki','kukac','pont','foglaló']}}};
-const list=await fetch(API+'/v1/convai/agents?page_size=100&search='+encodeURIComponent('Sárberki TEST'),{headers:H}).then(r=>r.json()).catch(()=>({}));
+// The approved loyalty release updates the existing TEST agent only.
+const requestNote=readFileSync('docs/ELEVENLABS-AGENT-REQUEST.md','utf8').trimEnd().split('\n').at(-1);
+const loyaltyRelease=requestNote.includes('accepted_total schema');
+const listResult=await fetch(API+'/v1/convai/agents?page_size=100&search='+encodeURIComponent('Sárberki TEST'),{headers:H});
+if(!listResult.ok)throw new Error('TEST agent list failed: HTTP '+listResult.status);
+const list=await listResult.json();
 const found=(list.agents||[]).find(a=>a.name===NAME);
 // Owner 2026-11-28 (chose the voice in the ElevenLabs app): an update never touches the voice or its settings
 // (voice, TTS model, stability, speed, similarity) – the voice is only set when the agent is first created.
+if(loyaltyRelease&&!found)throw new Error('Existing TEST agent was not found');
 if(found)delete body.conversation_config.tts;
 const r=found?await fetch(API+'/v1/convai/agents/'+found.agent_id,{method:'PATCH',headers:H,body:JSON.stringify(body)})
  :await fetch(API+'/v1/convai/agents/create',{method:'POST',headers:H,body:JSON.stringify(body)});
 const j=await r.json().catch(()=>({}));
 const id=j.agent_id||found?.agent_id;
-console.log('AGENT',r.status,found?'updated':'created',id||'',r.ok?'':JSON.stringify(j).slice(0,400));
+if(!r.ok||!id)throw new Error('TEST agent update failed: HTTP '+r.status);
+console.log('AGENT',r.status,found?'updated':'created',id);
 if(id){const g=await fetch(API+'/v1/convai/agents/'+id,{headers:H}).then(x=>x.json());
  const c=g.conversation_config||{};const tools=c.agent?.prompt?.tools||[];
+ if(loyaltyRelease){
+  const requestTool=tools.find(tool=>tool.name==='sarberki_request');
+  const priceField=requestTool?.api_schema?.request_body_schema?.properties?.accepted_total;
+  if(g.name!==NAME||c.agent?.prompt?.prompt!==prompt||requestTool?.api_schema?.url!==REQUEST_URL||priceField?.type!=='number'){
+   throw new Error('TEST agent loyalty prompt or webhook schema could not be verified');
+  }
+  console.log('LOYALTY CHECK PASS: TEST prompt and accepted_total schema read back');
+ }
  console.log('CHECK',JSON.stringify({name:g.name,language:c.agent?.language,voice:c.tts?.voice_id,model:c.tts?.model_id,llm:c.agent?.prompt?.llm,
   tools:tools.map(t=>({name:t.name,type:t.type,url:t.api_schema?.url,hasHeader:!!t.api_schema?.request_headers})),promptStart:(c.agent?.prompt?.prompt||'').slice(0,60)}));}
