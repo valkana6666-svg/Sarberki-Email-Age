@@ -25,7 +25,7 @@ test('offer: hot tub price for a house that has one; "not available" for the spl
  const tub=await buildChatOffer({facts:{...facts,hotTub:true},language:'hu',capacityFn,quoteFn,cancellationDays:14,alternatives:false});
  assert.equal(plain.status,'AVAILABLE');assert.doesNotMatch(plain.text,/Dézsa: 30 000/);assert.match(tub.text,/Dézsa: 30 000 Ft \/ 24 óra/);
  assert.equal(tub.total,plain.total,'the stay total is unchanged; the tub is added in the confirmation');
- assert.doesNotMatch(tub.text,/A dézsát és más szolgáltatást külön egyeztetjük/,'no repeat');assert.match(tub.text,/törzsvendég-kedvezményt/);
+ assert.doesNotMatch(tub.text,/A dézsát és más szolgáltatást külön egyeztetjük/,'no repeat');assert.match(tub.text,/ellenőrzi, hogy jár-e a 20% törzsvendég-kedvezmény/);
  assert.match(plain.text,/A dézsát és más szolgáltatást külön egyeztetjük/);
 });
 

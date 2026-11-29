@@ -49,6 +49,7 @@ test('chat and ElevenLabs preview announce 20%, the free night and the same conf
   const o=await chatQuote(chat,guest,lang);
   assert.equal(o.total,310100);assert.equal(o.weeklyFreeNights,1);
   assert.match(o.text,loyal);assert.match(o.text,free);assert.match(o.text,/310 100/);
+  assert.doesNotMatch(o.text,/töltse ki a nevét|Tragen Sie unten|enter your name|spodaj vpišite ime/);
   assert.doesNotMatch(JSON.stringify(o),/2025-10-12|matchedBy|lastStay/);
   const v=await voiceBookingPreview({utterances:words,...guest,language:lang,offerFn:async()=>o});
   assert.equal(v.status,'CONFIRM_PRICE');assert.equal(v.acceptedTotal,o.total);
@@ -66,6 +67,7 @@ test('chat omits the loyalty discount with missing details, one match, expired h
   [previous({lastDay:'2025-10-11'}),guest,true],[null,guest,true]]){
   const {fetchImpl,calls}=fixture(history);
   const offer=await chatQuote(createChatOfferHandler({env,fetchImpl}),contact);
+  assert.match(offer.text,/ellenőrzi, hogy jár-e/);
   assert.equal(offer.total,385700);assert.equal(offer.returningDiscountPct,undefined);assert.equal(offer.weeklyFreeNights,1);
   assert.equal(calls.filter(p=>p.endsWith('/searchReservations')).length,Number(read));
  }

@@ -34,7 +34,7 @@ export function createChatOfferHandler({env=process.env,fetchImpl=fetch,now=()=>
   if(++count>perMinute)return json(429,{error:'TRY_LATER'});
   const price=returningOfferPricing({env,fetchImpl,guest:typeof input.contact?.email==='string'&&isTestGuestSender(input.contact.email)?input.contact:null});
   const quoteFn=async q=>(await price(q)).quote;
-  try{return json(200,{offer:await buildChatOffer({facts:input.facts,language:input.language,capacityFn,personalizedQuoteFn:input.contact?quoteFn:undefined,cancellationDays:BUSINESS.bookingRules.cancellationDaysUnder15Guests})});}
+  try{return json(200,{offer:await buildChatOffer({facts:input.facts,language:input.language,capacityFn,personalizedQuoteFn:input.contact?quoteFn:undefined,contactProvided:Boolean(input.contact),cancellationDays:BUSINESS.bookingRules.cancellationDaysUnder15Guests})});}
   catch{return json(200,{offer:null});}
  };
 }

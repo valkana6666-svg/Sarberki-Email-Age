@@ -59,7 +59,7 @@ const TEXT={
   price:(t,acc,tax)=>`Ár: ${t} Ft (szállásdíj ${acc} Ft + idegenforgalmi adó ${tax} Ft).`,
   deposit:(pct,amt)=>`Foglaló: a szállásdíj ${pct}%-a, ${amt} Ft, banki átutalással; a pontos határidőt a visszaigazolásban küldjük.`,
   cancel:d=>`Lemondás: az érkezés előtt legalább ${d} nappal díjmentes, a foglaló nem vész el.`,
-  extra:'A dézsát és más szolgáltatást külön egyeztetjük. Ha Ön visszatérő vendég (2 éven belül járt nálunk), a 20% törzsvendég-kedvezményt a visszaigazolásban érvényesítjük.',
+  extra:'A dézsát és más szolgáltatást külön egyeztetjük. Ha Ön visszatérő vendég (2 éven belül járt nálunk), munkatársunk ellenőrzi, hogy jár-e a 20% törzsvendég-kedvezmény.',
   confirm:'Ha az ajánlat megfelel: lent töltse ki a nevét, telefonszámát és e-mail-címét, pipálja be a hozzájárulást, majd nyomja meg a „Foglalás véglegesítése” gombot. Amint munkatársunk megerősítette a foglalást, a megadott elérhetőségek valamelyikén értesítjük Önt.',
   party:(a,c)=>`${a+c} fő: ${a} felnőtt${c?`, ${c} gyermek`:''}`,
   none:(c,a,d)=>`Sajnos ${a} – ${d} között a kért háztípusban (${c}) nincs szabad hely.`},
@@ -69,7 +69,7 @@ const TEXT={
   price:(t,acc,tax)=>`Preis: ${t} Ft (Unterkunft ${acc} Ft + Kurtaxe ${tax} Ft).`,
   deposit:(pct,amt)=>`Anzahlung: ${pct}% des Unterkunftspreises, ${amt} Ft, per Banküberweisung; die genaue Frist senden wir mit der Bestätigung.`,
   cancel:d=>`Stornierung: bis ${d} Tage vor Anreise kostenlos, die Anzahlung verfällt nicht.`,
-  extra:'Badezuber und weitere Leistungen stimmen wir gesondert ab. Wenn Sie in den letzten 2 Jahren bei uns waren, berücksichtigen wir den Stammgastrabatt von 20% in der Bestätigung.',
+  extra:'Badezuber und weitere Leistungen stimmen wir gesondert ab. Wenn Sie in den letzten 2 Jahren bei uns waren, prüft unser Team, ob Ihnen der Stammgastrabatt von 20% zusteht.',
   confirm:'Wenn das Angebot passt: Tragen Sie unten Name, Telefonnummer und E-Mail-Adresse ein, bestätigen Sie die Einwilligung und drücken Sie „Buchung verbindlich abschließen“. Sobald wir die Buchung bestätigt haben, informieren wir Sie über eine der angegebenen Kontaktmöglichkeiten.',
   party:(a,c)=>`${a+c} Personen: ${a} Erwachsene${c?`, ${c} Kinder`:''}`,
   none:(c,a,d)=>`Leider ist ${c} vom ${a} bis ${d} nicht frei.`},
@@ -79,7 +79,7 @@ const TEXT={
   price:(t,acc,tax)=>`Price: ${t} HUF (accommodation ${acc} HUF + tourist tax ${tax} HUF).`,
   deposit:(pct,amt)=>`Deposit: ${pct}% of the accommodation price, ${amt} HUF, by bank transfer; the exact deadline comes with the confirmation.`,
   cancel:d=>`Cancellation: free of charge up to ${d} days before arrival, the deposit is not lost.`,
-  extra:'The hot tub and other services are arranged separately. If you stayed with us within the last 2 years, the 20% returning-guest discount is applied in the confirmation.',
+  extra:'The hot tub and other services are arranged separately. If you stayed with us within the last 2 years, our team will check whether you qualify for the 20% returning-guest discount.',
   confirm:'If the offer suits you: enter your name, phone number and e-mail address below, tick the consent box and press „Confirm booking“. Once our team has confirmed the booking, we will notify you via one of the contact details you gave.',
   party:(a,c)=>`${a+c} guests: ${a} adults${c?`, ${c} children`:''}`,
   none:(c,a,d)=>`Unfortunately the ${c} is not free from ${a} to ${d}.`},
@@ -89,10 +89,17 @@ const TEXT={
   price:(t,acc,tax)=>`Cena: ${t} Ft (nastanitev ${acc} Ft + turistična taksa ${tax} Ft).`,
   deposit:(pct,amt)=>`Predplačilo: ${pct}% cene nastanitve, ${amt} Ft, z bančnim nakazilom; točen rok pošljemo s potrditvijo.`,
   cancel:d=>`Odpoved: brezplačno do ${d} dni pred prihodom, predplačilo ni izgubljeno.`,
-  extra:'Masažno kad in druge storitve uredimo posebej. Če ste bili pri nas v zadnjih 2 letih, 20% popust za stalne goste upoštevamo v potrditvi.',
+  extra:'Masažno kad in druge storitve uredimo posebej. Če ste bili pri nas v zadnjih 2 letih, bo naša ekipa preverila, ali ste upravičeni do 20% popusta za stalne goste.',
   confirm:'Če vam ponudba ustreza: spodaj vpišite ime, telefonsko številko in e-poštni naslov, označite soglasje in pritisnite „Dokončaj rezervacijo“. Ko bo naša ekipa rezervacijo potrdila, vas obvestimo prek enega od navedenih kontaktov.',
   party:(a,c)=>`${a+c} oseb: ${a} odraslih${c?`, ${c} otrok`:''}`,
   none:(c,a,d)=>`Žal ${c} od ${a} do ${d} ni prosta.`}
+};
+
+const CONFIRM_OFFER={
+ hu:'Ha az ajánlat megfelel, nyomja meg a „Foglalás véglegesítése” gombot. Munkatársunk a megadott elérhetőségek egyikén értesíti a visszaigazolásról.',
+ de:'Wenn das Angebot passt, drücken Sie „Buchung verbindlich abschließen“. Wir benachrichtigen Sie über die angegebenen Kontaktdaten, sobald die Buchung bestätigt ist.',
+ en:'If the offer suits you, press “Confirm booking”. We will notify you using the contact details you provided once our team has confirmed the booking.',
+ si:'Če vam ponudba ustreza, pritisnite »Dokončaj rezervacijo«. Ko bo naša ekipa rezervacijo potrdila, vas obvestimo prek navedenih kontaktov.'
 };
 
 // 7=6 (owner 2026-11-27): the free nights are named in the offer.
@@ -102,7 +109,7 @@ const SEVEN={hu:(n,a)=>`Benne van a 7=6 kedvezmény: ${n} éjszaka ingyenes (${a
 // MISSING tells the guest why the booking cannot be confirmed: fixable reasons (dates, ages, type, size) are answered
 // in the chat and the same button is pressed again; the others (several houses, unknown read/price) go to the team.
 const FIXABLE=['DATES','ADULTS','CHILD_AGES','CABIN','TOO_MANY'];
-export async function buildChatOffer({facts,language,capacityFn,quoteFn=fetchPublicPriceReference,personalizedQuoteFn=quoteFn,cancellationDays=14,now=()=>new Date().toISOString(),alternatives=true}={}){
+export async function buildChatOffer({facts,language,capacityFn,quoteFn=fetchPublicPriceReference,personalizedQuoteFn=quoteFn,cancellationDays=14,now=()=>new Date().toISOString(),alternatives=true,contactProvided=false}={}){
  const lang=TEXT[language]?language:'hu',t=TEXT[lang],check=offerCheck(facts);
  const missing=(reason,extra)=>({status:'MISSING',reason,fixable:FIXABLE.includes(reason),text:typeof t.missing[reason]==='function'?t.missing[reason](...extra):t.missing[reason]});
  if(!check)return missing('DATES');
@@ -144,6 +151,6 @@ export async function buildChatOffer({facts,language,capacityFn,quoteFn=fetchPub
  const text=[t.free(cabinName,dot(input.arrival),dot(input.departure),nights,t.party(input.adults,input.children.length)),
   (loyalty||t.price(huf(quote.total),huf(quote.accommodation),huf(quote.tourismTax)))+(quote.weeklyFree?.amount>0?' '+SEVEN[lang](quote.weeklyFree.freeNights,huf(quote.weeklyFree.amount)):''),t.deposit(policy.depositPct,huf(deposit)),t.cancel(cancellationDays),
   // With the hot tub line the first "extras are arranged separately" sentence would repeat it.
-  ...(facts?.hotTub===true?[hotTubLine(language,input.cabin),...(!loyalty?[t.extra.replace(/^[^.]+\.\s*/,'')]:[])]:!loyalty?[t.extra]:[]),t.confirm].join('\n');
+  ...(facts?.hotTub===true?[hotTubLine(language,input.cabin),...(!loyalty?[t.extra.replace(/^[^.]+\.\s*/,'')]:[])]:!loyalty?[t.extra]:[]),contactProvided?CONFIRM_OFFER[lang]:t.confirm].join('\n');
  return {status:'AVAILABLE',text,cabin:input.cabin,arrival:input.arrival,departure:input.departure,total:quote.total,accommodation:quote.accommodation,tourismTax:quote.tourismTax,depositPct:policy.depositPct,deposit,...(returningDiscountPct?{returningDiscountPct}:{}),...(weeklyFreeNights?{weeklyFreeNights}:{}),checkedAt:now()};
 }
