@@ -31,7 +31,7 @@ Forrás: kérdéssor 2026-11-15 (102 kérdés) és 2026-11-16 (+40 nehezebb kér
 18. ✅ **Nem szállóvendég is vehet napijegyet.** (tulajdonos 11-18)
 
 ## Környék, egyéb
-19. ✅ **Áprilistól októberig melegkonyhás büfé a horgásztó területén; étterem nincs.** (tulajdonos 11-28 és 11-29; a 11-18-i „étterem” téves volt) – `business/sarberki/guest-facts.mjs`
+19. ✅ **Áprilistól októberig melegkonyhás büfé-étterem a horgásztó területén (egy hely, büfének és étteremnek is mondható).** (tulajdonos 11-18, 11-28, 11-29) – `business/sarberki/guest-facts.mjs`
 20. ✅ **1 km-en belül bevásárlóközpont (Penny, SPAR).** (tulajdonos 11-18)
 21. ✅ **Játszótér van.** (tulajdonos 11-18)
 22. ✅ **A tóban nem lehet fürödni; 1 km-re városi strand és termálfürdő.** (tulajdonos 11-18)

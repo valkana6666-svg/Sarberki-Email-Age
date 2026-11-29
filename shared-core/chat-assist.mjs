@@ -25,7 +25,7 @@ const OWNER_FACTS=Object.freeze([
  'Horgászonként 2 bottal lehet horgászni.', // 13. kérdés (tulajdonos 11-18)
  'Csónakból nem lehet horgászni, de etetőhajóval (robothajóval) lehet etetni.', // 14. kérdés (tulajdonos 11-18)
  'Nem szállóvendégek is vehetnek napijegyet a horgászathoz.', // 18. kérdés (tulajdonos 11-18)
- // 19. kérdés (büfé): a tulajdonos 11-28-i pontosítása a guest-facts.mjs-ben (tulajdonos 11-29: étterem nincs).
+ // 19. kérdés (büfé): a tulajdonos 11-28-i pontosítása a guest-facts.mjs-ben (tulajdonos 11-29: egy hely, büfé-étterem).
  '1 km-en belül nagy bevásárlóközpont van (Penny és SPAR).', // 20. kérdés (tulajdonos 11-18)
  'Játszótér van.', // 21. kérdés (tulajdonos 11-18)
  'A tóban fürödni nem lehet; 1 km-re városi strand és termálfürdő van.', // 22. kérdés (tulajdonos 11-18)
