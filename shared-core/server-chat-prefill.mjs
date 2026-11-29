@@ -18,10 +18,9 @@ export const PREFILL_SWITCH='test-only';
 export const PREFILL_OPTION_HOURS=48;
 
 // Owner 2026-11-26 (PERM-20261126-VOICE-OPTION): the phone assistant uses the same pre-fill with channel 'phone' – own
-// switch VOICE_INTAKE=test-only, Previo source „telefon”, its own staff note, no returning-guest check (the phone asks
-// only for the e-mail; the name is a placeholder the staff replace).
+// switch VOICE_INTAKE=test-only, Previo source „telefon” and its own staff note.
 export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantId,caseId,facts,name,email,phone,channel='chat',mainNote=null,
- quoteFn=fetchPublicPriceReference,writer=undefined,unitCheckFn=undefined,historyFn=undefined,now=()=>Date.now()}={}){
+ quoteFn=fetchPublicPriceReference,writer=undefined,unitCheckFn=undefined,historyFn=undefined,pricing=null,now=()=>Date.now()}={}){
  if(!['chat','phone'].includes(channel))return {status:'off'};
  if((channel==='phone'?env?.VOICE_INTAKE:env?.CHAT_PREVIO_PREFILL)!==PREFILL_SWITCH)return {status:'off'};
  const w=writer===undefined?previoBookingWriter(env,fetchImpl):writer,check=unitCheckFn===undefined?previoUnitChecker(env,fetchImpl):unitCheckFn;
@@ -31,9 +30,9 @@ export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantI
  // #9 7005064928: the staff approve in Previo, so Previo gets the right price: a certain returning guest (name + e-mail
  // + phone, RETURNING_GUEST_CHECK on) pays 20% less; a partial match is left to the staff (note).
  const history=channel==='phone'?null:historyFn===undefined?previoGuestHistoryChecker(env,fetchImpl):historyFn;
- let returning=null;
- if(typeof history==='function'){try{returning=await history({guest:{name:contactName,email,phone},referenceDay:input.arrival});}catch{returning={status:'unknown'};}} // owner 2026-11-21: from the arrival
- let quote;try{quote=applyReturningDiscount(await quoteFn(input),returning);}catch{return {status:'failed',reason:'PRICE'};}
+ let returning=pricing?.decision??null;
+ if(!pricing&&typeof history==='function'){try{returning=await history({guest:{name:contactName,email,phone},referenceDay:input.arrival});}catch{returning={status:'unknown'};}} // owner 2026-11-21: from the arrival
+ let quote;try{quote=pricing?pricing.quote:applyReturningDiscount(await quoteFn(input),returning);}catch{return {status:'failed',reason:'PRICE'};}
  if(quote?.status!=='public_reference'||!Number.isSafeInteger(quote.accommodation)||quote.accommodation<=0||quote.cabin!==input.cabin)return {status:'failed',reason:'PRICE'};
  let unit=null;
  for(const u of unitsForCabin(input.cabin)){let r=null;try{r=await check({unit:u,arrival:input.arrival,departure:input.departure});}catch{}if(r?.status==='free'){unit=u;break;}}

@@ -29,6 +29,8 @@ import {previoFinanceReader,previoCaseLink} from '../../shared-core/server-previ
 import {paymentLinkLine} from '../../shared-core/server-previo-payment-link.mjs';
 import {previoGuestHistoryChecker} from '../../shared-core/server-previo-guest-history.mjs';
 import {readPrevioCaseStatus,previoCaseView,previoStatusLine} from '../../shared-core/server-previo-status.mjs';
+import {completeReturningContact} from '../../shared-core/server-returning-offer.mjs';
+import {isTestGuestSender} from '../../gmail-policy.mjs';
 import {applyReturningDiscount,returningGuestLine} from '../../shared-core/returning-guest.mjs';
 import {fetchPublicPriceReference} from '../../price-source/public-price-fallback.mjs';
 // Owner 2026-11-19 (prepared, switch RETURNING_GUEST_CHECK=test-only, default off): returning-guest check from Previo
@@ -36,6 +38,7 @@ import {fetchPublicPriceReference} from '../../price-source/public-price-fallbac
 async function returningGuestPricing(env,fetchImpl,record){
  const check=previoGuestHistoryChecker(env,fetchImpl);if(!check)return {decision:null,quoteFn:fetchPublicPriceReference};
  const v=record?.data?.state?.values||{};
+ if(['chat','phone'].includes(record?.data?.sourceReceipt?.provider)&&(!completeReturningContact(v)||!isTestGuestSender(v.email)))return {decision:null,quoteFn:fetchPublicPriceReference};
  let decision;try{decision=await check({guest:{email:v.email,phone:v.phone,name:v.name},referenceDay:v.arrival});}catch{decision={status:'unknown'};} // owner 2026-11-21: 730 days back from the arrival
  return {decision,quoteFn:input=>applyReturningDiscount(fetchPublicPriceReference(input),decision)};
 }

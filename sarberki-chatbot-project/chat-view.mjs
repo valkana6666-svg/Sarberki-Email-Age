@@ -71,13 +71,19 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
   const consent=document.createElement('label');const check=document.createElement('input');check.type='checkbox';consent.append(check,document.createTextNode(' '+t.consent));
   const known=autoOffer&&autoOffer.key===factsKey(facts)?autoOffer.offer:null;
   const send=document.createElement('button');send.type='button';send.textContent=known?.status==='AVAILABLE'?t.confirm:known?.status==='UNAVAILABLE'?t.toTeam:t.send;
+  const contactButton=()=>{
+   if(known?.status!=='AVAILABLE'||!offerProvider)return;
+   const ready=pname.value.trim()&&mailOk()&&phoneOk();
+   send.textContent=ready?({hu:'Végösszeg ellenőrzése',de:'Endpreis prüfen',en:'Check final price',si:'Preveri končno ceno'}[session.language]||t.send):t.confirm;
+   note.textContent=ready?'':t.confirmNote;
+  };
   const note=document.createElement('p');note.textContent=known?.status==='AVAILABLE'?t.confirmNote:known?.status==='UNAVAILABLE'?'':t.note;if(known?.status==='AVAILABLE')note.className='chat-hint';const result=document.createElement('p');result.setAttribute('role','status');
   const phoneOk=()=>/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(phone.value.trim()),mailVal=()=>mail.value.trim().replace(/[.,;]+$/u,''),mailOk=()=>/^[^\s@<>"(),;:]{1,64}@[^\s@<>"(),;:]{1,190}\.[A-Za-z]{2,}$/.test(mailVal());
   // Owner iPhone test 2026-11-15: iOS adds a trailing "." (double space) - it is dropped; a wrong address is explained.
   const hint=document.createElement('p');hint.className='chat-hint';hint.setAttribute('role','status');
   const explain=()=>{hint.textContent=mail.value.trim()&&!mailOk()?t.emailBad:phone.value.trim()&&!phoneOk()?t.phoneBad:'';};
   const valid=()=>check.checked&&(phoneOk()||mailOk())&&(!phone.value.trim()||phoneOk())&&(!mail.value.trim()||mailOk());
-  mail.addEventListener('blur',()=>{if(mailOk())mail.value=mailVal();explain();});for(const x of [phone,mail])x.addEventListener('input',explain);
+  mail.addEventListener('blur',()=>{if(mailOk())mail.value=mailVal();explain();});for(const x of [pname,phone,mail])x.addEventListener('input',()=>{explain();contactButton();});
   // Owner iPhone test 2026-11-15: a disabled button gave no reason (and iOS autofill fires no input event), so the
   // button stays tappable and a tap explains what is still missing.
   send.addEventListener('click',async()=>{
@@ -87,37 +93,49 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
    hint.textContent='';send.dataset.busy='1';send.disabled=true;
    const base={facts:stayFacts(),phone:phone.value.trim(),email:mailOk()?mailVal():mail.value.trim(),name:pname.value.trim(),language:session.language,transcript:said.slice(-12)};
    const lang=session.language;
+   const contact=base.name&&mailOk()&&phoneOk()?{name:base.name,email:base.email,phone:base.phone}:null;
+   const requestId=globalThis.crypto?.randomUUID?.();
    // One final button (step 2 or the team path): sends the request; on success the box shows its thank-you text.
    const finalStep=(label,extra,doneText)=>{
     const go=document.createElement('button');go.type='button';go.textContent=label;const res=document.createElement('p');res.setAttribute('role','status');
     go.addEventListener('click',async()=>{if(go.dataset.busy==='1')return;go.dataset.busy='1';go.disabled=true;
-     const ok=await requestSender({...base,...extra});
-     if(ok){box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:doneText}));append('Sárberki',doneText,lang);}
+     const ok=await requestSender({...base,...extra,requestId});
+     if(ok==='PRICE_CHANGED'&&offerProvider){
+      res.textContent=t.checking;
+      const next=await offerProvider({facts:base.facts,language:lang,...(contact?{contact}:{})});
+      if(next?.status==='AVAILABLE'){
+       append('Sárberki',next.text,lang);
+       box.replaceChildren(note,...finalStep(t.confirm,{acceptedTotal:next.total},doneText));
+       note.textContent=t.confirmNote;
+       return;
+      }
+     }
+     if(ok===true){box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:doneText}));append('Sárberki',doneText,lang);}
      else{res.textContent=t.fail;go.disabled=false;delete go.dataset.busy;}});
     return [go,res];
    };
    const known=autoOffer&&autoOffer.key===factsKey(base.facts)?autoOffer.offer:null;
-   if(known?.status==='AVAILABLE'){ // the offer is already in the chat: this button finalises it
-    const ok=await requestSender({...base,acceptedTotal:known.total});
-    if(ok){box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:t.confirmed}));append('Sárberki',t.confirmed,lang);}
+   if(known?.status==='AVAILABLE'&&!(contact&&offerProvider)){ // complete contact details need a personalized quote first
+    const ok=await requestSender({...base,acceptedTotal:known.total,requestId});
+    if(ok===true){box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:t.confirmed}));append('Sárberki',t.confirmed,lang);}
     else{result.textContent=t.fail;send.disabled=false;delete send.dataset.busy;}
     return;
    }
    if(known?.status==='UNAVAILABLE'){
-    const ok=await requestSender(base);
+    const ok=await requestSender({...base,requestId});
     if(ok){box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:t.sent}));}
     else{result.textContent=t.fail;send.disabled=false;delete send.dataset.busy;}
     return;
    }
    if(!offerProvider){ // no offer service: the request goes to the team at once (as before)
-    const ok=await requestSender(base);
+    const ok=await requestSender({...base,requestId});
     if(ok){box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:t.sent}));}
     else{result.textContent=t.fail;send.disabled=false;delete send.dataset.busy;}
     return;
    }
    // Owner 2026-11-19, step 1: the chat answers with the checked free cabin and price; step 2 is a separate button.
    result.textContent=t.checking;
-   const offer=await offerProvider({facts:base.facts,language:lang});
+   const offer=await offerProvider({facts:base.facts,language:lang,...(contact?{contact}:{})});
    // Owner 2026-11-19: say exactly what is missing; a fixable gap keeps the form – the guest answers, presses again.
    if(offer?.status==='MISSING'&&offer.fixable){append('Sárberki',offer.text,lang);result.textContent=offer.text;send.disabled=false;delete send.dataset.busy;return;}
    box.dataset.sent='1'; // the form is done; changing the facts later starts a new request
@@ -131,6 +149,7 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
    }
   });
   if(kept.name)pname.value=kept.name;if(kept.phone)phone.value=kept.phone;if(kept.mail)mail.value=kept.mail;if(kept.consent)check.checked=true;
+  contactButton();
   box.replaceChildren(title,nlabel,label,elabel,hint,consent,send,note,result);
  }
  if(box){box.className='chat-request';box.hidden=true;log.after(box);}

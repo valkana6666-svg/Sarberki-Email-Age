@@ -1,7 +1,7 @@
 // V3-3 (owner-approved V3 plan 2026-11-12): the chatbot sends a booking REQUEST to the operator. Public, same-origin
 // page, so: OFF by default (INTAKE_ENABLED=test-only AND INTAKE_CHAT_ENABLED=test-only), consent + a phone number
 // required, at most 3 requests per visitor and 30 in total per hour (enforced by sc_intake_create), the IP never
-// stored (only a keyed one-way fingerprint in the id), no Previo read from this path. Owner 2026-11-19: the price shown
+// stored (only a keyed one-way fingerprint in the id), only a read-only TEST history check for personalized pricing. Owner 2026-11-19: the price shown
 // in the chat (server-chat-offer.mjs) may come with the request as acceptedTotal; it is re-computed here, not trusted.
 // The case is created by the dedicated intake account, exactly as the phone path (shared-core/server-intake.mjs).
 import {randomBytes,createHmac} from 'node:crypto';
@@ -10,7 +10,8 @@ import {createSupabaseTransport} from '../../shared-core/supabase-case-repositor
 import {notifyOperator} from './intake.mjs';
 import {offerInput} from '../../shared-core/server-chat-offer.mjs';
 import {prefillChatBooking} from '../../shared-core/server-chat-prefill.mjs';
-import {fetchPublicPriceReference} from '../../price-source/public-price-fallback.mjs';
+import {completeReturningContact,returningOfferPricing} from '../../shared-core/server-returning-offer.mjs';
+import {isTestGuestSender} from '../../gmail-policy.mjs';
 
 const ORIGIN='https://leafy-chimera-2403e5.netlify.app',TEST_PROJECT='https://mojnqizbcaczstguikpv.supabase.co',TENANT='sarberki-test';
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
@@ -40,7 +41,7 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   if(request.headers.get('origin')!==ORIGIN||request.headers.get('sec-fetch-site')!=='same-origin'||request.headers.get('content-type')?.split(';')[0]!=='application/json')return json(403,{error:'FORBIDDEN'});
   const raw=await request.text();if(raw.length>12000)return json(413,{error:'TOO_LARGE'});
   let input;try{input=JSON.parse(raw);}catch{return json(400,{error:'INVALID_INPUT'});}
-  if(!input||typeof input!=='object'||Array.isArray(input)||!KEY_SETS.includes(Object.keys(input).sort().join(',')))return json(400,{error:'INVALID_INPUT'});
+  if(!input||typeof input!=='object'||Array.isArray(input)||!KEY_SETS.includes(Object.keys(input).filter(k=>k!=='requestId').sort().join(',')))return json(400,{error:'INVALID_INPUT'});
   if(input.consent!==true)return json(400,{error:'CONSENT_REQUIRED'});
   // Owner 2026-11-14: phone and/or e-mail - at least one valid contact (the e-mail receives the confirmation + voucher).
   const phoneOk=typeof input.phone==='string'&&/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(input.phone.trim()),email=typeof input.email==='string'?input.email.trim().replace(/[.,;]+$/u,''):''; // iOS trailing '.' (owner test 2026-11-15)
@@ -53,16 +54,26 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   // Visitor fingerprint: keyed hash of the client IP (Netlify header); the IP itself is not kept anywhere.
   const ip=request.headers.get('x-nf-client-connection-ip')||'unknown';
   const visitor=createHmac('sha256',Buffer.from(env.INTAKE_HMAC_KEY,'hex')).update('chat-visitor:'+ip).digest('hex').slice(0,16);
-  const externalId=`chat_${visitor}_${random()}`;
+  if(input.requestId!==undefined&&(typeof input.requestId!=='string'||!/^[-a-f0-9]{36}$/.test(input.requestId)))return json(400,{error:'INVALID_INPUT'});
+  const nonce=input.requestId===undefined?random():createHmac('sha256',Buffer.from(env.INTAKE_HMAC_KEY,'hex')).update('chat-request:'+input.requestId).digest('hex').slice(0,16);
+  const externalId=`chat_${visitor}_${nonce}`;
   if(input.acceptedTotal!==undefined&&!(Number.isSafeInteger(input.acceptedTotal)&&input.acceptedTotal>0&&input.acceptedTotal<100000000))return json(400,{error:'INVALID_INPUT'});
   // The accepted price is re-computed here (never trusted from the page); the operator's one click reads Previo again.
-  let accepted='';
+  let accepted='',pricing=null;
   if(input.acceptedTotal!==undefined){
-   let now=null;try{const q=offerInput(input.facts);now=q?(await fetchPublicPriceReference(q))?.total:null;}catch{}
+   const guest={name:input.facts.name,email,phone:phoneOk?input.phone.trim():''};
+   const checkGuest=env.RETURNING_GUEST_CHECK==='test-only'&&completeReturningContact(guest)&&isTestGuestSender(email);
+   let now=null;
+   try{
+    const q=offerInput(input.facts);
+    if(q){pricing=await returningOfferPricing({env,fetchImpl,guest:checkGuest?guest:null})(q);now=pricing.quote?.total;}
+   }catch{}
+   if(checkGuest&&now!==input.acceptedTotal)return json(409,{error:'PRICE_CHANGED'});
    accepted='✅ A vendég a chatben VÉGLEGESÍTETTE a foglalási igényét a felajánlott áron: '+hufText(input.acceptedTotal)+' Ft'+
     (now===input.acceptedTotal?' (árlista szerint egyezik).':Number.isSafeInteger(now)?' – FIGYELEM: az árlista most '+hufText(now)+' Ft, ellenőrizd.':' – az ár újraszámítása nem sikerült, ellenőrizd.')+'\n\n';
   }
-  const summary=accepted+'A vendég üzenetei a chatben (kezelői összefoglaló):\n'+input.transcript.map(t=>'– '+t.trim().replace(/\s+/g,' ')).join('\n');
+  const review=pricing?.decision?.status==='possible'||pricing?.decision?.status==='unknown'?'A törzsvendég-kedvezményhez kezelői ellenőrzés szükséges.\n\n':'';
+  const summary=accepted+review+'A vendég üzenetei a chatben (kezelői összefoglaló):\n'+input.transcript.map(t=>'– '+t.trim().replace(/\s+/g,' ')).join('\n');
   const login=await intakeAccountToken(env,fetchImpl);if(login.stage)return json(503,{error:'TRY_LATER',stage:login.stage});
   const token=login.token;
   try{
@@ -72,7 +83,7 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
    // Owner 2026-11-19 (PERM-20261119-CHAT-PREFILL): a confirmed chat booking is pre-filled in Previo TEST as an option.
    let prefill={status:'off'};
    if(input.acceptedTotal!==undefined&&created?.caseId){
-    try{prefill=await prefillChatBooking({env,fetchImpl,tenantId:TENANT,caseId:created.caseId,facts:input.facts,name:input.facts?.name,email,phone:phoneOk?input.phone.trim():''});}catch{prefill={status:'failed'};}
+    try{prefill=await prefillChatBooking({env,fetchImpl,tenantId:TENANT,caseId:created.caseId,facts:input.facts,name:input.facts?.name,email,phone:phoneOk?input.phone.trim():'',pricing});}catch{prefill={status:'failed'};}
    }
    await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.status==='created'?'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.':'A vendég véglegesítette – jóváhagyás a napi kezelőben.');
    return json(200,{status:'sent'});

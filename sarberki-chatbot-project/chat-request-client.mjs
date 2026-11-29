@@ -19,20 +19,21 @@ export function requestFacts(snapshot={}){
 }
 // Step 1 of the two-step chat booking (owner 2026-11-19): free cabin + price from the server, or null (team path).
 export function createChatOfferProvider({request=fetch}={}){
- return async({facts,language})=>{
+ return async({facts,language,contact})=>{
   try{
    const r=await request('/.netlify/functions/chat-offer',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({facts,language})});
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({facts,language,...(contact?{contact}:{})})});
    if(!r.ok)return null;const b=await r.json();const o=b?.offer;
    return o&&['AVAILABLE','UNAVAILABLE','MISSING'].includes(o.status)&&typeof o.text==='string'&&(o.status!=='AVAILABLE'||Number.isSafeInteger(o.total))?o:null;
   }catch{return null;}
  };
 }
 export function createChatRequestSender({request=fetch}={}){
- return async({facts,phone,email='',name='',language,transcript,acceptedTotal})=>{
+ return async({facts,phone,email='',name='',language,transcript,acceptedTotal,requestId})=>{
   try{
    const r=await request('/.netlify/functions/chat-intake',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:true,facts:{...facts,...(name?{name}:{})},language,phone,transcript,...(email?{email}:{}),...(Number.isSafeInteger(acceptedTotal)?{acceptedTotal}:{})})});
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:true,facts:{...facts,...(name?{name}:{})},language,phone,transcript,...(requestId?{requestId}:{}),...(email?{email}:{}),...(Number.isSafeInteger(acceptedTotal)?{acceptedTotal}:{})})});
+   if(r.status===409){const b=await r.json();if(b?.error==='PRICE_CHANGED')return 'PRICE_CHANGED';}
    return r.ok;
   }catch{return false;}
  };

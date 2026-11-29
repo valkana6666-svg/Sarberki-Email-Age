@@ -5,6 +5,8 @@
 // Any failure → {offer:null}: the page sends the request to the team as before.
 import {buildChatOffer} from '../../shared-core/server-chat-offer.mjs';
 import {readPrevioFreeCapacity} from '../../shared-core/server-previo-rest-read.mjs';
+import {returningOfferPricing} from '../../shared-core/server-returning-offer.mjs';
+import {isTestGuestSender} from '../../gmail-policy.mjs';
 import {BUSINESS} from '../../business-config.mjs';
 
 const ORIGIN='https://leafy-chimera-2403e5.netlify.app';
@@ -27,10 +29,12 @@ export function createChatOfferHandler({env=process.env,fetchImpl=fetch,now=()=>
   if(request.headers.get('origin')!==ORIGIN||request.headers.get('sec-fetch-site')!=='same-origin'||request.headers.get('content-type')?.split(';')[0]!=='application/json')return json(403,{error:'FORBIDDEN'});
   const raw=await request.text();if(raw.length>2000)return json(413,{error:'TOO_LARGE'});
   let input;try{input=JSON.parse(raw);}catch{return json(400,{error:'INVALID_INPUT'});}
-  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).sort().join(',')!=='facts,language'||!['hu','de','en','si'].includes(input.language))return json(400,{error:'INVALID_INPUT'});
+  if(!input||typeof input!=='object'||Array.isArray(input)||!['facts,language','contact,facts,language'].includes(Object.keys(input).sort().join(','))||!['hu','de','en','si'].includes(input.language))return json(400,{error:'INVALID_INPUT'});
   const t=now();if(t-windowStart>60000){windowStart=t;count=0;}
   if(++count>perMinute)return json(429,{error:'TRY_LATER'});
-  try{return json(200,{offer:await buildChatOffer({facts:input.facts,language:input.language,capacityFn,cancellationDays:BUSINESS.bookingRules.cancellationDaysUnder15Guests})});}
+  const price=returningOfferPricing({env,fetchImpl,guest:typeof input.contact?.email==='string'&&isTestGuestSender(input.contact.email)?input.contact:null});
+  const quoteFn=async q=>(await price(q)).quote;
+  try{return json(200,{offer:await buildChatOffer({facts:input.facts,language:input.language,capacityFn,personalizedQuoteFn:input.contact?quoteFn:undefined,cancellationDays:BUSINESS.bookingRules.cancellationDaysUnder15Guests})});}
   catch{return json(200,{offer:null});}
  };
 }

@@ -13,7 +13,7 @@ export const normEmail=x=>{const e=String(x||'').trim().toLowerCase().replace(/[
 export const normPhone=x=>{let d=String(x||'').replace(/[^0-9+]/g,'');if(d.startsWith('+'))d=d.slice(1);else if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('06'))d='36'+d.slice(2);
  return /^[0-9]{8,15}$/.test(d)?d:null;};
 // Accents, case, spacing and word order do not matter ("Kovács Péter" = "Peter Kovacs").
-const normName=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z\s-]/g,' ').split(/\s+/).filter(Boolean).sort().join(' ')||null;
+export const normName=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z\s-]/g,' ').split(/\s+/).filter(Boolean).sort().join(' ')||null;
 
 // stays: [{email, phone, name, lastDay:'YYYY-MM-DD'}] – checked-out stays only (the caller filters the status).
 // → {status:'eligible'|'possible'|'none', matchedBy:[...], lastStay, pct} – no personal data in the result.

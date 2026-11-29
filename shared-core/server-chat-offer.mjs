@@ -4,6 +4,7 @@
 // existing read and switch) and the price-list price (the same calculator as the daily view). Nothing is stored,
 // booked or sent here. Unknown/failed read → no offer (the request goes to the team as before); a free count is a
 // snapshot, the operator's one-click step reads Previo again before writing.
+import {discountOfferText} from './server-returning-offer.mjs';
 import {fetchPublicPriceReference} from '../price-source/public-price-fallback.mjs';
 import {capacityDecision} from './server-previo-rest-read.mjs';
 import {CABIN_NAMES} from './price-insert-sentence.mjs';
@@ -101,7 +102,7 @@ const SEVEN={hu:(n,a)=>`Benne van a 7=6 kedvezmény: ${n} éjszaka ingyenes (${a
 // MISSING tells the guest why the booking cannot be confirmed: fixable reasons (dates, ages, type, size) are answered
 // in the chat and the same button is pressed again; the others (several houses, unknown read/price) go to the team.
 const FIXABLE=['DATES','ADULTS','CHILD_AGES','CABIN','TOO_MANY'];
-export async function buildChatOffer({facts,language,capacityFn,quoteFn=fetchPublicPriceReference,cancellationDays=14,now=()=>new Date().toISOString(),alternatives=true}={}){
+export async function buildChatOffer({facts,language,capacityFn,quoteFn=fetchPublicPriceReference,personalizedQuoteFn=quoteFn,cancellationDays=14,now=()=>new Date().toISOString(),alternatives=true}={}){
  const lang=TEXT[language]?language:'hu',t=TEXT[lang],check=offerCheck(facts);
  const missing=(reason,extra)=>({status:'MISSING',reason,fixable:FIXABLE.includes(reason),text:typeof t.missing[reason]==='function'?t.missing[reason](...extra):t.missing[reason]});
  if(!check)return missing('DATES');
@@ -131,16 +132,18 @@ export async function buildChatOffer({facts,language,capacityFn,quoteFn=fetchPub
   return {status:'UNAVAILABLE',text,alternatives:top};
  }
  if(decision!=='AVAILABLE')return missing('UNKNOWN');
- let quote;try{quote=await quoteFn(input);}catch{return missing('UNKNOWN');}
+ let quote;try{quote=await personalizedQuoteFn(input);}catch{return missing('UNKNOWN');}
  if(quote?.status!=='public_reference'||!Number.isSafeInteger(quote.total)||!Number.isSafeInteger(quote.accommodation)||!Number.isSafeInteger(quote.tourismTax)||quote.cabin!==input.cabin)return missing('UNKNOWN');
  const guests=input.adults+input.children.length;
  const policy=depositReceiptDeadline({guestCount:guests,bookingAt:now(),arrivalDate:input.arrival});
  if(policy?.status!=='calculated')return missing('UNKNOWN');
  const deposit=Math.round(quote.accommodation*policy.depositPct/100);
  const nights=Math.round((Date.parse(input.departure)-Date.parse(input.arrival))/86400000);
+ const returningDiscountPct=quote.returningDiscount?.pct||0,weeklyFreeNights=quote.weeklyFree?.freeNights||0;
+ const loyalty=returningDiscountPct?discountOfferText({language:lang,returningDiscountPct,total:quote.total}):'';
  const text=[t.free(cabinName,dot(input.arrival),dot(input.departure),nights,t.party(input.adults,input.children.length)),
-  t.price(huf(quote.total),huf(quote.accommodation),huf(quote.tourismTax))+(quote.weeklyFree?.amount>0?' '+SEVEN[lang](quote.weeklyFree.freeNights,huf(quote.weeklyFree.amount)):''),t.deposit(policy.depositPct,huf(deposit)),t.cancel(cancellationDays),
+  (loyalty||t.price(huf(quote.total),huf(quote.accommodation),huf(quote.tourismTax)))+(quote.weeklyFree?.amount>0?' '+SEVEN[lang](quote.weeklyFree.freeNights,huf(quote.weeklyFree.amount)):''),t.deposit(policy.depositPct,huf(deposit)),t.cancel(cancellationDays),
   // With the hot tub line the first "extras are arranged separately" sentence would repeat it.
-  ...(facts?.hotTub===true?[hotTubLine(language,input.cabin),t.extra.replace(/^[^.]+\.\s*/,'')]:[t.extra]),t.confirm].join('\n');
- return {status:'AVAILABLE',text,cabin:input.cabin,arrival:input.arrival,departure:input.departure,total:quote.total,accommodation:quote.accommodation,tourismTax:quote.tourismTax,depositPct:policy.depositPct,deposit,checkedAt:now()};
+  ...(facts?.hotTub===true?[hotTubLine(language,input.cabin),...(!loyalty?[t.extra.replace(/^[^.]+\.\s*/,'')]:[])]:!loyalty?[t.extra]:[]),t.confirm].join('\n');
+ return {status:'AVAILABLE',text,cabin:input.cabin,arrival:input.arrival,departure:input.departure,total:quote.total,accommodation:quote.accommodation,tourismTax:quote.tourismTax,depositPct:policy.depositPct,deposit,...(returningDiscountPct?{returningDiscountPct}:{}),...(weeklyFreeNights?{weeklyFreeNights}:{}),checkedAt:now()};
 }

@@ -9,6 +9,7 @@ import {createHash} from 'node:crypto';
 import {voiceFacts,ACCEPT,speakable} from './voice-turn.mjs';
 import {isTubTurn,tubTexts,parseTubRequest,tubNoteLines,tubReply,tubPricePer24h} from './voice-tub.mjs';
 import {hotTubWished} from '../sarberki-chatbot-project/chat-view.mjs';
+import {completeReturningContact,discountOfferText} from './server-returning-offer.mjs';
 import {normalizeSpoken,huNumberWords} from './voice-normalize.mjs';
 
 export const VOICE_INTAKE_SWITCH='test-only';
@@ -212,31 +213,58 @@ export function voiceConfirm({email,name,language='hu',callerId=null,phone=null}
  // callerNumber: whether the line's caller number reached us (true/false only – the number itself is never echoed).
  return {ok:false,status:'CONFIRM',email:address,callerNumber:!!c.line,phoneSource:c.source,reply:CONFIRM[lang](spokenName(name),speakEmail(address,lang)+tail)};
 }
+export async function voiceBookingPreview({utterances,email,name,phone,callerId,language,clock,offerFn}){
+ const confirmation=voiceConfirm({email,name,phone,callerId,language});
+ if(confirmation.status!=='CONFIRM'||!offerFn)return confirmation;
+ const guest={name:spokenName(name),email:confirmation.email,phone:contactPhone({phone,callerId}).phone};
+ if(!completeReturningContact(guest))return confirmation;
+ const stay=stayUtterances(utterances.filter((u,i)=>!isTubTurn(utterances,i)));
+ const {facts,language:lang}=voiceFacts(stay.length?stay:utterances,{language,clock});
+ if(!facts)return confirmation;
+ let offer;try{offer=await offerFn({facts,language:lang,guest});}catch{return confirmation;}
+ return offer?.status==='AVAILABLE'?voicePriceConfirmation(confirmation,offer,lang):confirmation;
+}
+
+function voicePriceConfirmation(confirmation,offer,language){
+ const discount=discountOfferText({language,...offer});
+ if(!discount)return confirmation;
+ return {...confirmation,status:'CONFIRM_PRICE',acceptedTotal:offer.total,
+  reply:speakable(discount,450,language)+' '+confirmation.reply};
+}
+
 export async function voiceRequest({utterances,email,name=null,phone:spokenNumber=null,consent,conversationId,callerId=null,language='auto',clock=()=>new Date(),
- offerFn,createFn,prefillFn=null,notifyFn=null}){
+ offerFn,createFn,prefillFn=null,notifyFn=null,acceptedTotal}){
  const stay=stayUtterances(utterances.filter((u,i)=>!isTubTurn(utterances,i)));
  const {facts,language:lang}=voiceFacts(stay.length?stay:utterances,{language,clock});
  const address=normalizeSpokenEmail(email);
  if(!address)return {ok:false,status:'EMAIL_INVALID',reply:say('email',lang)};
  if(consent!==true)return {ok:false,status:'CONSENT_REQUIRED',reply:say('consent',lang)};
  if(!facts)return {ok:false,status:'FACTS_INCOMPLETE',reply:say('stay',lang)};
- let offer=null;try{offer=await offerFn({facts,language:lang});}catch{offer=null;}
+ const c=contactPhone({phone:spokenNumber,callerId}),phone=c.phone,guest=spokenName(name);
+ let offer=null;try{offer=await offerFn({facts,language:lang,guest:{name:guest,email:address,phone}});}catch{offer=null;}
  if(offer?.status==='UNAVAILABLE')return {ok:false,status:'NOT_FREE',reply:say('full',lang)};
  if(offer?.status!=='AVAILABLE'||!Number.isSafeInteger(offer.total))return {ok:false,status:'CHECK_FAILED',reply:say('failed',lang)};
- const c=contactPhone({phone:spokenNumber,callerId}),phone=c.phone;
+ if((offer.returningDiscountPct||acceptedTotal!==undefined)&&acceptedTotal!==offer.total){
+  const confirmation=voiceConfirm({email,name,phone:spokenNumber,callerId,language:lang});
+  const discounted=voicePriceConfirmation(confirmation,offer,lang);
+  const price={hu:'A jelenlegi végösszeg',de:'Der aktuelle Gesamtpreis',en:'The current total',si:'Trenutni skupni znesek'}[lang];
+  return discounted.status==='CONFIRM_PRICE'?discounted:{...confirmation,status:'CONFIRM_PRICE',acceptedTotal:offer.total,
+   reply:speakable(price+' '+String(offer.total)+' forint.',450,lang)+' '+confirmation.reply};
+ }
  const tubLines=stayTubLines(utterances,facts);
- const externalId=voiceExternalId(conversationId,stay,address),guest=spokenName(name);
+ const externalId=voiceExternalId(conversationId,stay,address);
  const summary='✅ A hívó telefonon elfogadta az ajánlatot és kérte a foglalást. A rendszer újraellenőrzött ára: '+String(offer.total).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' Ft.\n'+
   (c.source==='guest'?'A hívó által megadott telefonszám (visszaolvasva, megerősítve): '+phone+(c.line&&c.line!==phone?' · a hívás a(z) '+c.line+' számról jött':'')+'. A többi adatot e-mailben kérd el, és töltsd ki a Previóban.\n\n'
    :phone?'A hívó száma a telefonvonalról: '+phone+'. Telefonon csak a nevet és az e-mail-címet kértük el: a többi adatot e-mailben kérd el, és töltsd ki a Previóban.\n\n'
    :'Telefonon csak a nevet és az e-mail-címet kértük el (a hívószám nem érkezett meg): a telefonszámot és a többi adatot e-mailben kérd el, és töltsd ki a Previóban.\n\n')+
+  (offer.pricing?.decision?.status==='possible'||offer.pricing?.decision?.status==='unknown'?'A törzsvendég-kedvezményhez kezelői ellenőrzés szükséges.\n\n':'')+
   (tubLines.length?'Dézsaigény (telefonon, a Previo-megjegyzésbe is beírva):\n'+tubLines.map(l=>'– '+l).join('\n')+'\n\n':'')+
   'A hívó mondatai (kezelői összefoglaló):\n'+stay.map(t=>'– '+String(t).trim().replace(/\s+/g,' ').slice(0,500)).join('\n');
  let created;
  try{created=await createFn({externalId,facts:{...facts,email:address,...(phone?{phone}:{}),...(guest?{name:guest}:{}),language:lang},summary});}catch{created=null;}
  if(!created?.caseId)return {ok:false,status:'SAVE_FAILED',reply:say('failed',lang)};
  let option={status:'off'};
- if(prefillFn){try{option=await prefillFn({caseId:created.caseId,facts,email:address,phone:phone||'',name:guest,...(tubLines.length?{mainNote:tubLines.join(' | ')}:{})});}catch{option={status:'failed'};}}
+ if(prefillFn){try{option=await prefillFn({caseId:created.caseId,facts,email:address,phone:phone||'',name:guest,pricing:offer.pricing,...(tubLines.length?{mainNote:tubLines.join(' | ')}:{})});}catch{option={status:'failed'};}}
  const opt=option?.status==='created';
  if(notifyFn){try{await notifyFn(opt?'Csak e-mail-cím; a Previo-tesztben 48 órás opcióként előre kitöltve ('+option.unit+'. egység) – ellenőrizd, a többi adatot kérd el e-mailben.':'Csak e-mail-cím – a Previo-opció nem jött létre, kezeld a napi kezelőben.');}catch{}}
  return {ok:true,status:opt?'OPTION_CREATED':'REQUEST_SAVED',caseId:created.caseId,option:opt?{unit:option.unit}:null,callerNumber:!!c.line,phoneSource:c.source,

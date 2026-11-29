@@ -38,6 +38,7 @@ const body={name:NAME,tags:['sarberki-test'],conversation_config:{
      phone:{type:'string',description:'Csak ha a rendszer telefonszámot kért, vagy a hívó másik számot ad meg: a szám úgy, ahogy elhangzott (pl. „plusz harminchat húsz egy kettő…”). Ha nem akar számot adni: „nincs”. Egyébként hagyd üresen.'},
      action:{type:'string',description:'Csak a foglalás rögzítése után, ha a hívó dézsát kér (napokra, főre): add_hot_tub. Egyébként hagyd üresen.',enum:['add_hot_tub']},
      preview:{type:'boolean',description:'true: csak visszaolvasás, semmi nem rögzül (a név és a cím első megadása után). false: rögzítés a hívó igenje után.'},
+     accepted_total:{type:'number',description:'Csak ha a hívó a CONFIRM_PRICE válasz után igent mondott: az ott kapott acceptedTotal szám, pontosan, változtatás nélkül.'},
      consent:{type:'boolean',description:'true, ha a hívó igent mondott a rögzítésre ezzel a címmel; visszaolvasáskor false.'},
      conversation_id:{type:'string',description:'',dynamic_variable:'system__conversation_id'},
      // Real phone line only: the caller's number (owner 2026-11-26: no need to ask for it).
