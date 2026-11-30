@@ -13,6 +13,7 @@ import {previoUnitLine} from './server-previo-unit-check.mjs';
 import {V2_REFERENCE} from './server-previo-booking-sync.mjs';
 import {voucherFor} from './server-previo-reservation-write.mjs';
 import {senderAddress,isTestGuestSender} from '../gmail-policy.mjs';
+import {returningSentence} from './returning-guest.mjs';
 
 export const CONFIRM_SCOPE='test-mailbox-confirm-v1';
 const fail=code=>{const error=Error(code);error.code=code;throw error;};
@@ -159,7 +160,8 @@ export async function confirmTestMailboxBooking({record,previoReference,previoRe
   previoCreated=await previoWriter.createOption({tenantId:record.tenantId,caseId:record.caseId,values,cabin,unit,
    ...(list.length>1?{units:list,parties:quote.unitBreakdown.map(b=>({adults:b.adults,children:b.children}))}:{}),
    contactName:String(values.name||'').trim(),contact,totalHuf:previoAccommodationHuf(quote),optionExpiresUtc:deadline,
-   channel:['chat','phone'].includes(record.data?.sourceReceipt?.provider)?record.data.sourceReceipt.provider:'email'});
+   channel:['chat','phone'].includes(record.data?.sourceReceipt?.provider)?record.data.sourceReceipt.provider:'email',
+   ...(quote.returningDiscount?.amount>0?{note:'A napi kezelőből érkezett.'+returningSentence({status:'eligible',pct:quote.returningDiscount.pct},quote)}:{})});
   previoReference='V2-'+previoCreated.resId;
  }
  const recordedAt=clock();

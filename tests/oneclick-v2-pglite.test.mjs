@@ -185,3 +185,21 @@ test('owner 2026-11-13: automatic unit choice skips units taken here or in Previ
   assert.equal(two.length,2);assert.ok(two.every(u=>/\/[AB]$/.test(u)),'2 x 2 guests -> two A/B units');
  }finally{await db.close();}
 });
+
+test('one-click: returning discount reaches the Previo note with the already discounted gross price',async()=>{
+ const {applyReturningDiscount}=await import('../shared-core/returning-guest.mjs');
+ const {fetchPublicPriceReference}=await import('../price-source/public-price-fallback.mjs');
+ const {db,transportFor,newCase}=await fixture();
+ try{
+  await db.exec(await read('deployment/test-mailbox/oneclick-approver-write.sql'));
+  const record=await newCase('call_returning_note_0001'),t=transportFor('operator');
+  const quoteFn=input=>applyReturningDiscount(fetchPublicPriceReference(input),{status:'eligible',pct:20,lastStay:'2026-10-13'});
+  const preview=await previewTestMailboxBooking({record,unit:'11',transport:t,quoteFn,unitCheckFn:free,priceCheckFn:async()=>({status:'not_comparable'}),previoWriterOn:true});
+  const w=fakeWriter();
+  await oneClickTestMailboxBooking({record,unit:'11',previewHash:preview.previewHash,oneClickConfirmed:true,previoWriter:w,attestationKey:KEY,transport:t,unitCheckFn:free,quoteFn});
+  const written=w.calls.find(c=>c[0]==='create')[1];
+  assert.match(written.note,/Visszatérő vendég\. 20 százalék törzsvendég kedvezmény jár neki\./);
+  assert.match(written.note,/Az árból a 20 százalék már le lett vonva \(37800 Ft\)/);
+  assert.equal(written.totalHuf,154500,'the discount is applied once; IFA remains unchanged');
+ }finally{await db.close();}
+});

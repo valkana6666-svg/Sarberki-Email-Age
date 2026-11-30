@@ -61,3 +61,10 @@ export function returningGuestLine(decision){
  if(decision?.status==='unknown')return 'Törzsvendég-ellenőrzés most nem sikerült – ha a vendég visszatérő, ellenőrizd kézzel.';
  return null;
 }
+
+// Staff note shared by chat, phone and the operator booking path.
+export function returningSentence(returning,quote){
+ if(returning?.status!=='eligible')return '';
+ const amt=quote?.returningDiscount?.amount;
+ return ` Visszatérő vendég. ${returning.pct} százalék törzsvendég kedvezmény jár neki. Az árból a ${returning.pct} százalék már le lett vonva${Number.isFinite(amt)?` (${amt} Ft)`:''}.`;
+}

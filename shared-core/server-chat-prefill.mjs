@@ -12,7 +12,7 @@ import {unitsForCabin} from './server-test-mailbox-confirm.mjs';
 import {fetchPublicPriceReference} from '../price-source/public-price-fallback.mjs';
 import {isTestGuestSender} from '../gmail-policy.mjs';
 import {previoGuestHistoryChecker} from './server-previo-guest-history.mjs';
-import {applyReturningDiscount} from './returning-guest.mjs';
+import {applyReturningDiscount,returningSentence} from './returning-guest.mjs';
 
 export const PREFILL_SWITCH='test-only';
 export const PREFILL_OPTION_HOURS=48;
@@ -56,11 +56,8 @@ export const PHONE_NOTE='Telefonról érkezett. A hívó elfogadta az ajánlatot
 const weeklyNote=quote=>quote?.weeklyFree?.amount>0?` Hetedik éjszaka ingyen kedvezmény ${quote.weeklyFree.freeNights} éjszaka (${quote.weeklyFree.amount} Ft) beszámítva.`:'';
 // Owner 2026-11-28 (wording): short and plain – the guest is due 20% as a returning guest, and it is already taken off the
 // price. Previo drops „%” „:” „,” – words and brackets only.
-export function returningSentence(returning,quote){
- if(returning?.status!=='eligible')return '';
- const amt=quote?.returningDiscount?.amount;
- return ` Visszatérő vendég. ${returning.pct} százalék törzsvendég kedvezmény jár neki. Az árból a ${returning.pct} százalék már le lett vonva${Number.isFinite(amt)?` (${amt} Ft)`:''}.`;
-}
+export {returningSentence} from './returning-guest.mjs';
+
 export function prefillNote(returning,quote){return prefillNoteBase(returning,quote)+weeklyNote(quote);}
 function prefillNoteBase(returning,quote){
  // Previo keeps letters, digits, dots and brackets but drops commas, colons and dashes (live TEST 2026-11-21): short
