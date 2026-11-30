@@ -50,6 +50,40 @@ test('failed consent allows manual retry without claiming successful reading',as
  assert.equal(h.reads,0);assert.equal(h.e['read-email'].disabled,false);assert.match(h.e['email-status'].textContent,/engedélyt nem adta/);
 });
 
+test('read failures distinguish missing mail, account, network and HTTP errors without exposing arbitrary exceptions',async()=>{
+ const cases=[
+  ['Nem található a tesztfeltételnek megfelelő beérkezett levél.',/Nem található/],
+  ['Csak a sarberkiprojecttest@gmail.com tesztfiók olvasható. Válaszd ezt a Google-fiókot.',/Csak a sarberkiprojecttest/],
+  ['A Gmail-olvasás hálózati vagy válaszfeldolgozási hibával leállt; indítsa újra kézzel.',/hálózati/],
+  ['A Gmail-olvasás időkorlátja lejárt; indítsa újra kézzel. Automatikus újrapróbálkozás nem történt.',/időkorlátja/],
+  ['A Gmail tesztfiók nem ellenőrizhető (401).',/HTTP 401/],
+  ['Gmail-keresési hiba (403). Ellenőrizze a fiókot és a jogosultságot.',/HTTP 403/],
+  ['Gmail-olvasási hiba (503).',/HTTP 503/],
+  ['Gmail-olvasási hiba (429).',/HTTP 429/],
+  ['Bearer PRIVATE_TOKEN guest@private.invalid 429',/pontos ok nem azonosítható/]
+ ];
+ for(const [message,expected] of cases){
+  const h=setup();h.reader.setEnabled(true);await Promise.resolve();await h.e['read-email'].click();
+  h.delay(Promise.reject(Error(message)));
+  await h.callback({access_token:'SYNTHETIC_TOKEN'});
+  assert.match(h.e['email-status'].textContent,expected);
+  assert.doesNotMatch(h.e['email-status'].textContent,/PRIVATE_TOKEN|guest@private|SYNTHETIC_TOKEN/);
+  assert.equal(h.e['email-list'].children.length,0);assert.equal(h.e['read-email'].disabled,false);
+  assert.equal(h.reads,1);h.logout();
+ }
+});
+
+test('OAuth errors are named only from an allowlist; no mailbox read, provider description or token is exposed',async()=>{
+ for(const code of ['invalid_client','unauthorized_client','invalid_scope','interaction_required','login_required','consent_required','constructor','unknown_private_code']){
+  const h=setup();h.reader.setEnabled(true);await Promise.resolve();await h.e['read-email'].click();
+  await h.callback({error:code,error_description:'PRIVATE_DESCRIPTION',access_token:undefined});
+  assert.equal(h.reads,0);assert.equal(h.e['read-email'].disabled,false);
+  if(['constructor','unknown_private_code'].includes(code))assert.match(h.e['email-status'].textContent,/pontos ok nem azonosítható/);
+  else assert.ok(h.e['email-status'].textContent.includes(code));
+  assert.doesNotMatch(h.e['email-status'].textContent,/PRIVATE_DESCRIPTION|unknown_private_code/);h.logout();
+ }
+});
+
 test('Google consent survives popup visibility change but waits for restored operator authentication',async()=>{
  const h=setup();h.reader.setEnabled(true);await Promise.resolve();await h.e['read-email'].click();
  h.hideForConsent();assert.equal(h.e['email-list'].children.length,0);

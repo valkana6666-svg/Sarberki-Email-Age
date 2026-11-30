@@ -1,9 +1,9 @@
 # Sárberki – aktuális állapot (legfeljebb 40 sor; minden feladat a saját commitjában frissíti)
-Frissítve: 2026-11-29. Teljes előzmény, minden engedély és eredmény szó szerint: [`V1-ALLAPOT-NAPLO-2026-11.md`](V1-ALLAPOT-NAPLO-2026-11.md) (archívum, ne bővítsd). Tiltások: AGENTS.md.
+Frissítve: 2026-11-30. Teljes előzmény, minden engedély és eredmény szó szerint: [`V1-ALLAPOT-NAPLO-2026-11.md`](V1-ALLAPOT-NAPLO-2026-11.md) (archívum, ne bővítsd). Tiltások: AGENTS.md.
 ## Hol tartunk (TEST: leafy-chimera-2403e5, Previo 73521, tesztpostafiók)
 | Terület | Állapot | Bizonyíték |
 |---|---|---|
-| E-mail: Gmail → közös AI → napi kezelő → jóváhagyás → küldés (tesztpár) | ÉLŐ PASS | archívum: TEST-MAIL-SEND, ONECLICK-V2 |
+| E-mail: Gmail → közös AI → napi kezelő → jóváhagyás → küldés (tesztpár) | Korábbi ÉLŐ PASS; **11-30 friss Gmail-beolvasás FAIL**, kezelői belépés/ügylista PASS (Work böngésző + tulajdonosi iPhone-képek). Gyökérok NEM IGAZOLT. Meglévő olvasó megtartva; minimális hibakijelzés-javítás: rögzített OAuth-/HTTP-/fiók-/hálózati-/üreslista-hibák elkülönítve, nyers kivétel/titok nem jelenik meg. | archívum: TEST-MAIL-SEND, ONECLICK-V2; `tests/napi-email.test.mjs` + policy/scoped/rate-limit: **47 PASS, 0 FAIL, 0 SKIP** (szintetikus). TEST-kiadás és új élő Gmail → AI → jóváhagyás próba hátra; kapcsolati javítás még NEM IGAZOLT. |
 | Chat: azonnali ajánlat (ár, szabad ház, alternatívák drágábbal elöl) → véglegesítés → Pushover → Previo-opció 48 h | ÉLŐ PASS | Teszt Anna 11-22, Teszt Gábor 11-22 |
 | Személyzet megerősít a Previóban → „Visszaigazoló levél küldése” (egy kattintás) | ÉLŐ PASS | levelek 11-22 12:25, 12:57 |
 | Ütközés A/B/C (tulajdonos, chat, 11-22/23) | **PASS** | A: Gábor → 3-as ház; B: Hanna VIP okt. 1–3. opció (1-es ház, lejár 11-25 21:52, szándékosan nem megerősítve → időzítős lemondás próbája), Iván ugyanarra: „nincs szabad”, alternatívák drágábbal elöl; C: Deluxe jún. 10–13. foglalt (4 tesztfoglalás), VIP/Családi/Osztott C |

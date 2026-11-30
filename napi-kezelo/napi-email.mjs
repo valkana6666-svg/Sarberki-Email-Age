@@ -147,7 +147,30 @@ export function createDailyEmailReader({canRead,restoreSession,loadGoogleImpl=lo
  function fail(error){
   const code=error?.type||error?.error||error?.message;
   const messages={popup_failed_to_open:'A Google-belépési ablak nem nyílt meg. Nyissa meg ezt az oldalt Safariban, majd próbálja újra.',popup_closed:'A Google-belépési ablak bezárult. Nyomja meg újra az E-mailek beolvasása gombot.',access_denied:'A Google-olvasási engedélyt nem adta meg. A levelek nem kerültek beolvasásra.',AUTH_REQUIRED:'A kezelői bejelentkezés lejárt. Jelentkezzen be újra.',GOOGLE_UNAVAILABLE:'A Google belépési szolgáltatása nem érhető el. Nyissa meg az oldalt Safariban, majd próbálja újra.',CONSENT_TIMEOUT:'A Google-engedélyezés nem fejeződött be. Indítsa újra az E-mailek beolvasása gombbal.'};
-  el('email-status').textContent=messages[code]||(String(code).includes('429')?'A Gmail átmenetileg korlátozta az olvasást. Várjon néhány percet, majd próbálja újra.':'Az e-mail-beolvasás nem sikerült. Válassza a sarberkiprojecttest@gmail.com fiókot, és ellenőrizze a Google olvasási engedélyét.');
+  // Only fixed, application-owned messages and allowlisted OAuth codes are displayed.
+  // Provider descriptions, tokens and arbitrary exception text must never reach the UI.
+  Object.assign(messages,{
+   invalid_client:'A Google az alkalmazás OAuth-azonosítóját elutasította (invalid_client). A fejlesztőnek kell ellenőriznie a beállítást.',
+   unauthorized_client:'A Google nem engedélyezi ezt az OAuth-alkalmazást (unauthorized_client). A fejlesztőnek kell ellenőriznie a beállítást.',
+   invalid_scope:'A Google a kért olvasási jogosultságot elutasította (invalid_scope). A fejlesztőnek kell ellenőriznie a beállítást.',
+   interaction_required:'A Google további bejelentkezést vagy fiókválasztást kér (interaction_required).',
+   login_required:'A Google-fiókba újra be kell jelentkezni (login_required).',
+   consent_required:'A Google az olvasási engedély újbóli jóváhagyását kéri (consent_required).'
+  });
+  const knownReadMessages=[
+   `Csak a ${TEST_GMAIL_ACCOUNT} tesztfiók olvasható. Válaszd ezt a Google-fiókot.`,
+   'A Gmail-olvasás időkorlátja lejárt; indítsa újra kézzel. Automatikus újrapróbálkozás nem történt.',
+   'A Gmail-olvasás hálózati vagy válaszfeldolgozási hibával leállt; indítsa újra kézzel.',
+   'Nem található a tesztfeltételnek megfelelő beérkezett levél.',
+   '2026.09.25. után nem található beérkezett Gmail-üzenet a tesztfiók inboxában.'
+  ];
+  const httpStatus=typeof code==='string'?/^(?:A Gmail tesztfiók nem ellenőrizhető|A kijelölt szintetikus Gmail-levél nem olvasható|Gmail-keresési hiba|Gmail-olvasási hiba) \(([1-5]\d{2})\)\.(?: Ellenőrizze a fiókot és a jogosultságot\.)?$/.exec(code)?.[1]:null;
+  const httpMessages={401:'A Gmail az olvasási engedélyt nem fogadta el (HTTP 401). Új Google-engedélyezés szükséges.',403:'A Gmail megtagadta az olvasást (HTTP 403). A jogosultság vagy az alkalmazás beállítása ellenőrizendő.',429:'A Gmail átmenetileg korlátozta az olvasást (HTTP 429). Várjon néhány percet, majd próbálja újra.'};
+  el('email-status').textContent=(Object.hasOwn(messages,code)?messages[code]:null)||
+   (knownReadMessages.includes(code)?code:null)||
+   (httpStatus?(httpMessages[httpStatus]||`A Gmail-olvasás sikertelen (HTTP ${httpStatus}).`):null)||
+   (code==='A Gmail átmenetileg korlátozta az olvasást (429). Várjon néhány percet, majd indítsa újra kézzel. Automatikus újrapróbálkozás és felhős mentés nem történt.'?httpMessages[429]:null)||
+   'Az e-mail-beolvasás nem sikerült. A pontos ok nem azonosítható; fejlesztői ellenőrzés szükséges.';
   finish();
  }
  async function processConsent(){
