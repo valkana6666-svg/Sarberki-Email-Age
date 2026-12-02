@@ -34,18 +34,30 @@ export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantI
  if(!pricing&&typeof history==='function'){try{returning=await history({guest:{name:contactName,email,phone},referenceDay:input.arrival});}catch{returning={status:'unknown'};}} // owner 2026-11-21: from the arrival
  let quote;try{quote=pricing?pricing.quote:applyReturningDiscount(await quoteFn(input),returning);}catch{return {status:'failed',reason:'PRICE'};}
  if(quote?.status!=='public_reference'||!Number.isSafeInteger(quote.accommodation)||quote.accommodation<=0||quote.cabin!==input.cabin)return {status:'failed',reason:'PRICE'};
- let unit=null;
- for(const u of unitsForCabin(input.cabin)){let r=null;try{r=await check({unit:u,arrival:input.arrival,departure:input.departure});}catch{}if(r?.status==='free'){unit=u;break;}}
- if(!unit)return {status:'skipped',reason:'NO_FREE_UNIT'};
  const mail=String(email||'').trim().toLowerCase(),tel=String(phone||'').trim();
  // Contact data to Previo: TEST test-pair senders only (AGENTS: no real guest data on TEST).
  const contact=isTestGuestSender(mail)?{email:mail,phone:/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(tel)?tel:null}:null;
  const values={arrival:input.arrival,departure:input.departure,adults:String(input.adults),children:String(input.children.length),child_ages:input.children.join(',')};
- try{
-  const r=await w.createOption({tenantId,caseId,values,cabin:input.cabin,unit,contactName,contact,totalHuf:previoTotalHuf(quote), // owner 2026-11-27: Previo's price is gross (stay + tourist tax),
-   optionExpiresUtc:new Date(now()+PREFILL_OPTION_HOURS*3600000).toISOString(),channel,note:channel==='phone'?PHONE_NOTE.replace('Telefonról érkezett.','Telefonról érkezett.'+returningSentence(returning,quote))+weeklyNote(quote):prefillNote(returning,quote),...(mainNote?{mainNote}:{})});
-  return {status:'created',unit,resId:r.resId,created:r.created,returning:returning?.status??null};
- }catch(error){return {status:'failed',reason:typeof error?.code==='string'?error.code:'WRITE'};}
+ const note=channel==='phone'?PHONE_NOTE.replace('Telefonról érkezett.','Telefonról érkezett.'+returningSentence(returning,quote))+weeklyNote(quote):prefillNote(returning,quote);
+ // P0 collision safety (owner 2026-12-01): each unit is checked fresh just before the write. If Previo still refuses the
+ // unit (another request or an outside booking took it in between: 1001 → UNIT_TAKEN), the next free unit of the SAME
+ // type is tried; nothing else is retried, and success is reported only after Previo's own answer.
+ let found=false,lastError=null;
+ for(const unit of unitsForCabin(input.cabin)){
+  let r=null;try{r=await check({unit,arrival:input.arrival,departure:input.departure});}catch{}
+  if(r?.status!=='free')continue;
+  found=true;
+  try{
+   const o=await w.createOption({tenantId,caseId,values,cabin:input.cabin,unit,contactName,contact,totalHuf:previoTotalHuf(quote), // owner 2026-11-27: Previo's price is gross (stay + tourist tax),
+    optionExpiresUtc:new Date(now()+PREFILL_OPTION_HOURS*3600000).toISOString(),channel,note,...(mainNote?{mainNote}:{})});
+   return {status:'created',unit,resId:o.resId,created:o.created,returning:returning?.status??null};
+  }catch(error){
+   lastError=typeof error?.code==='string'?error.code:'WRITE';
+   if(lastError!=='UNIT_TAKEN')return {status:'failed',reason:lastError};
+  }
+ }
+ if(!found)return {status:'skipped',reason:'NO_FREE_UNIT'};
+ return {status:'failed',reason:lastError||'UNIT_TAKEN'};
 }
 
 // Phone note: no comma/colon/dash (Previo drops them). Not „Chatből” – the chat's expiry auto-cancel does not apply.
