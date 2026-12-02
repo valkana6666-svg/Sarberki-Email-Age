@@ -79,3 +79,13 @@ test('the chat pre-fill note carries the „Chatből” marker the auto-cancel r
  const {prefillNote}=await import('../shared-core/server-chat-prefill.mjs');
  for(const r of [null,{status:'eligible',lastStay:'2025-08-13',pct:20},{status:'possible',lastStay:'2025-08-13',pct:20}])assert.match(prefillNote(r,{returningDiscount:{amount:1}}),/^Chatből/);
 });
+
+// Owner 2026-12-02 (PERM-20261202-PHONE-EXPIRY-CANCEL): „A 48 órás lemondási opció telefonos foglalásra is legyen igaz.”
+test('phone assistant options expire the same way; the e-mail/one-click and hand-made ones never',()=>{
+ const t=xml([
+  res(21,OWN,1,'2026-11-21 10:00:00','Systém - Telefonról érkezett. A hívó elfogadta az ajánlatot.'), // phone → due
+  res(22,OWN,1,'2026-11-21 10:00:00','A napi kezelőből érkezett. Árbontás.'),                           // e-mail path → never
+  res(23,OWN,2,'2026-11-21 10:00:00','Systém - Telefonról érkezett.'),                                  // confirmed → never
+  res(24,'20260011',1,'2026-11-21 10:00:00','Telefonról érkezett.')]);                                  // hand-made → never
+ assert.deepEqual(expiredOwnOptions(t,NOW).map(r=>r.resId),[21]);
+});

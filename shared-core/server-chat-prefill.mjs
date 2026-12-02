@@ -60,7 +60,7 @@ export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantI
  return {status:'failed',reason:lastError||'UNIT_TAKEN'};
 }
 
-// Phone note: no comma/colon/dash (Previo drops them). Not „Chatből” – the chat's expiry auto-cancel does not apply.
+// Phone note: no comma/colon/dash (Previo drops them). „Telefonról érkezett” also marks it for the 48-hour expiry cancel (owner 2026-12-02).
 export const PHONE_NOTE='Telefonról érkezett. A hívó elfogadta az ajánlatot. Nevet és email címet adott. A többi adatot kérd el emailben és töltsd ki. Ellenőrizd és ha rendben van állítsd megerősítettre.';
 // Staff note in Previo (no guest contact data): where the booking came from and what was checked.
 // 7=6 (owner 2026-11-27): the free nights are written for the staff too (short sentence, Previo drops punctuation).
