@@ -55,9 +55,10 @@ const greetingWords=value=>value.trim().split(/\s+/).some(w=>NOT_A_NAME.test(w)|
 export function nameFromText(text=''){
   const current=activeMessageText(text);
   const word='[A-ZÁÉÍÓÖŐÚÜŰČŠŽÄÖÜ][\\p{L}-]+';
-  const fullName='('+word+'[ \\t]+'+word+')';
+  // Owner test 2026-12-02: Hungarian names often have three parts ("Kovácsné Kiss Anna", "Teszt Törzs Anna").
+  const fullName='('+word+'(?:[ \\t]+'+word+'){1,2})';
   // After an explicit sign-off a single given name ("Üdv: Péter") is a name as well.
-  const signedName='('+word+'(?:[ \\t]+'+word+')?)';
+  const signedName='('+word+'(?:[ \\t]+'+word+'){0,2})';
   const patterns=[
     new RegExp('(?:^|\\n)\\s*(?:üdv(?:özlettel|özlet)?|tisztelettel|köszönettel|köszönöm|köszi)(?!\\p{L})\\s*\\.?\\s*[:,-]?\\s*'+signedName+'\\s*$','imu'),
     new RegExp('(?:^|\\n)\\s*(?:mit\\s+freundlichen\\s+grüßen|viele\\s+grüße|freundliche\\s+grüße|liebe\\s+grüße|grüße|gruesse|vielen\\s+dank|danke)(?!\\p{L})\\s*[,.:;-]?\\s*'+signedName+'\\s*$','imu'),

@@ -392,7 +392,8 @@ el('price-insert').addEventListener('click',async()=>{
   if(result?.caseId!==target.caseId||result.revision!==target.revision+1||result.approval!=='pending')throw Error('INVALID_DATA');
   rows=[];listLoaded=false;updateCounts();el('case-list').replaceChildren();
   const previoNote=result.previo?.decision==='AVAILABLE'?' Previo: '+result.previo.free+' szabad (pillanatfelvétel).':result.previo?' Previo: nem adott biztos eredményt, a kézi ellenőrzés érvényes.':'';
-  await openTestMailboxCase(target.caseId,turn,'Ár jóváhagyva és beillesztve ('+huf(result.total)+' Ft).'+previoNote+' A tervezet jóváhagyásra vár.');
+  const rgNote=typeof result.returningGuest==='string'&&result.returningGuest?' '+result.returningGuest:'';
+  await openTestMailboxCase(target.caseId,turn,'Ár jóváhagyva és beillesztve ('+huf(result.total)+' Ft).'+rgNote+previoNote+' A tervezet jóváhagyásra vár.');
  }catch(error){
   if(!current(turn))return;
   if(error?.message==='AUTH_REQUIRED')failed(error);
@@ -889,7 +890,8 @@ el('next-go').addEventListener('click',()=>{
    const t=el('price-result').textContent;if(!t||t==='Ár számítása…')return;
    clearInterval(nextTimer);nextTimer=null;el('next-go').disabled=false;el('next-result').textContent='';
    if(el('price-available').disabled){el('next-result').textContent=t;return;}
-   nextAsk(t+'\n\nSzabad erre az időszakra a választott ház (a Previóban ellenőrizted)? Ha igen, beillesztem az árat a válaszba.','Igen, beillesztem');
+   nextAsk(t+'\n\nA törzsvendég-kedvezményt és a Previo-teszt szabad helyét a beillesztéskor a szerver is ellenőrzi; a beillesztett ár ezért eltérhet a fentitől.'+
+    '\n\nSzabad erre az időszakra a választott ház (a Previóban ellenőrizted)? Ha igen, beillesztem az árat a válaszba.','Igen, beillesztem');
   },300);
   return;
  }

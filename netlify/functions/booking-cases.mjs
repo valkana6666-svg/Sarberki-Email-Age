@@ -600,11 +600,13 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
       const record=row&&{tenantId:row.tenant_id,caseId:row.case_id,revision:Number(row.revision),data:row.data};
       if(!record||!isTestMailboxCase(record,TENANT))return cookieResponse(404,{error:'NOT_FOUND'});
       if(record.revision!==input.expectedRevision)return cookieResponse(409,{error:'CASE_CONFLICT'});
-      const {saved,quote,previo}=await priceTestMailboxCase({record,cabin:input.cabin,availabilityConfirmed:input.availabilityConfirmed,
+      // Owner test 2026-12-02: the e-mail price uses the same returning-guest check as chat, phone and the booking step.
+      const rg=await returningGuestPricing(env,fetchImpl,record);
+      const {saved,quote,previo}=await priceTestMailboxCase({record,cabin:input.cabin,availabilityConfirmed:input.availabilityConfirmed,quoteFn:rg.quoteFn,returningLine:returningGuestLine(rg.decision),
        attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,transport:cookieSession.transport,fxFn:()=>fetchMnbEurRate(fetchImpl),capacityFn:live?null:previoCapacityReader(env,fetchImpl),
        priceCheckFn:live?null:previoPriceChecker(env,fetchImpl)});
       if(!saved)return cookieResponse(409,{error:'CASE_CONFLICT'});
-      return cookieResponse(200,{result:{caseId:saved.case_id,revision:Number(saved.revision),approval:saved.data?.state?.approval,total:quote.total,...(previo?{previo:{decision:previo.decision,free:previo.free}}:{})}});
+      return cookieResponse(200,{result:{caseId:saved.case_id,revision:Number(saved.revision),approval:saved.data?.state?.approval,total:quote.total,...(returningGuestLine(rg.decision)?{returningGuest:returningGuestLine(rg.decision)}:{}),...(previo?{previo:{decision:previo.decision,free:previo.free}}:{})}});
      }catch(error){
       if(error?.code==='FORBIDDEN')return cookieResponse(403,{error:'FORBIDDEN'});
       const code=TEST_MAILBOX_ERRORS[error?.code]?error.code:'TEST_MAILBOX_REJECTED';

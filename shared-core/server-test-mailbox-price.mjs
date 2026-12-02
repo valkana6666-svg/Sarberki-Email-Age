@@ -6,6 +6,7 @@
 import {previoPriceLine} from './server-previo-price-check.mjs';
 import {createHash,createHmac} from 'node:crypto';
 import {fetchPublicPriceReference} from '../price-source/public-price-fallback.mjs';
+import {priceBreakdownNote} from './returning-guest.mjs';
 import {PRICE_LINE,priceSentence,priceExplanation,pricedCabinNote} from './price-insert-sentence.mjs';
 import {replyQuestions} from '../sarberki-core.mjs';
 import {capacityDecision} from './server-previo-rest-read.mjs';
@@ -82,7 +83,7 @@ export function attestPrice({key,tenantId,caseId,expectedRevision,draft,checkedA
 // (server-previo-rest-read.mjs). A complete "no free unit" stops the price step BEFORE any price is computed;
 // an unknown/failed read leaves today's manual Previo check (checkbox) in force. Off unless the server wires it.
 export async function priceTestMailboxCase({record,cabin,availabilityConfirmed,attestationKey,transport,
- quoteFn=fetchPublicPriceReference,fxFn=null,capacityFn=null,priceCheckFn=null,clock=()=>new Date().toISOString()}={}){
+ quoteFn=fetchPublicPriceReference,returningLine=null,fxFn=null,capacityFn=null,priceCheckFn=null,clock=()=>new Date().toISOString()}={}){
  if(availabilityConfirmed!==true)fail('AVAILABILITY_NOT_CONFIRMED');
  if(typeof transport!=='function')fail('SETUP_REQUIRED');
  const values=record?.data?.state?.values||{},latest=record?.data?.drafts?.at?.(-1);
@@ -106,6 +107,9 @@ export async function priceTestMailboxCase({record,cabin,availabilityConfirmed,a
  if(previo?.decision==='AVAILABLE')draft.operatorReviewText=draft.operatorReviewText.replace('Szabad hely: a rendszer NEM ellenőrizte.','Szabad hely: Previo-teszt (csak olvasó), lásd lent.');
  if(previo)draft.operatorReviewText+='\n'+(previo.decision==='AVAILABLE'?`Previo (csak olvasó): ${previo.free} szabad egység, ellenőrizve ${previo.checkedAt}. Pillanatfelvétel, nem foglalás.`
   :'Previo (csak olvasó): az ellenőrzés nem adott biztos eredményt – a kézi Previo-ellenőrzés érvényes.');
+ // Operator-only: the returning-guest result and the deduction check (same breakdown as the Previo note).
+ if(typeof returningLine==='string'&&returningLine)draft.operatorReviewText+='\n'+returningLine;
+ if(full.returningDiscount?.amount>0||full.weeklyFree?.amount>0)draft.operatorReviewText+='\n'+priceBreakdownNote(full).trim();
  // Operator-only cross-check against the Previo price (read-only; the guest text is unchanged).
  if(typeof priceCheckFn==='function'){let check=null;try{check=await priceCheckFn({values,cabin});}catch{}draft.operatorReviewText+='\n'+previoPriceLine(check,quote.total);}
  const proof=attestPrice({key:attestationKey,tenantId:record.tenantId,caseId:record.caseId,expectedRevision:record.revision,draft,checkedAt:clock()});
