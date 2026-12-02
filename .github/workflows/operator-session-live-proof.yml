@@ -1,0 +1,28 @@
+name: Operator session live proof (Claude, read-only, approver test account)
+# Owner 2026-12-02: check the daily-view 30-minute sign-in. Sign-in/restore/logout only; credentials are repository secrets.
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [docs/SESSION-PROOF-REQUEST.md]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Proof
+        env:
+          SARBERKI_TEST_APPROVER_EMAIL: ${{ secrets.SARBERKI_TEST_APPROVER_EMAIL }}
+          SARBERKI_TEST_APPROVER_PASSWORD: ${{ secrets.SARBERKI_TEST_APPROVER_PASSWORD }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/gmail-test-subject-allowlist"
+          node scripts/operator-session-live-proof.mjs

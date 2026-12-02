@@ -1,0 +1,1 @@
+- 2026-12-02: napi kezelő 30 perces belépés élő ellenőrzése (tulajdonosi kérés).
