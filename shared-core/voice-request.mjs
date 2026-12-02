@@ -5,7 +5,7 @@
 // through the existing intake path (channel „phone”, one case per call) and a 48-hour Previo TEST option is
 // pre-filled (same writer and locks as the chat). The agent may say „rögzítettük” ONLY when this returns ok:true.
 // The rest of the guest data (name, phone, address) the staff ask by e-mail and fill in Previo by hand.
-import {createHash} from 'node:crypto';
+import {createHash,createHmac} from 'node:crypto';
 import {voiceFacts,ACCEPT,speakable} from './voice-turn.mjs';
 import {isTubTurn,tubTexts,parseTubRequest,tubNoteLines,tubReply,tubPricePer24h} from './voice-tub.mjs';
 import {hotTubWished} from '../sarberki-chatbot-project/chat-view.mjs';
@@ -143,6 +143,15 @@ export async function voiceAddTub({utterances,email,conversationId,language='aut
 // Pure orchestration (all I/O injected): returns {ok, reply, status, caseId?, option?}. ok:true only after a saved case.
 // The caller's number from the phone line (ElevenLabs system__caller_id on a real phone call; owner 2026-11-26: „a
 // telefonszámot nem kell elkérni”). A web/app test call or a hidden number gives none – then only the e-mail.
+// Owner 2026-12-02: at most 3 phone booking requests per caller number per hour (the database counts the requests by
+// this suffix). Keyed one-way fingerprint of the caller number; the number itself is never stored. A hidden number
+// gets one shared fingerprint (it counts as one caller).
+export function callerFingerprint(callerId,hmacKeyHex){
+ if(!/^[a-f0-9]{64}$/.test(hmacKeyHex||''))return null;
+ const p=callerPhone(callerId);
+ return createHmac('sha256',Buffer.from(hmacKeyHex,'hex')).update('phone-caller:'+(p?digits(p):'hidden')).digest('hex').slice(0,16);
+}
+export function limitedExternalId(externalId,fp){return /^[a-f0-9]{16}$/.test(fp||'')?externalId+'.c'+fp:externalId;}
 export function callerPhone(value){
  const t=String(value??'').trim();
  return /^\+?[0-9]{6,15}$/.test(t.replace(/[ ()\/-]/g,''))&&/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(t)?t:null;

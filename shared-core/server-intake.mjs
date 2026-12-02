@@ -89,12 +89,15 @@ export function attestIntake({key,tenantId,provider,externalId,receivedAt,bodyTe
 
 // Tool 2 (voice agent "create_booking_request" / chat "send request"): one pending case for the operator.
 export async function createIntakeRequest({channel,externalId,facts,summary,transport,attestationKey,availabilitySource=null,
- clock=()=>new Date().toISOString(),tenantId='sarberki-test',transcript=null}={}){
+ clock=()=>new Date().toISOString(),tenantId='sarberki-test',transcript=null,caseKey=null}={}){
  if(typeof transport!=='function')fail('SETUP_REQUIRED');
  if(!CHANNELS.includes(channel)||typeof externalId!=='string'||!/^[A-Za-z0-9_.:-]{6,128}$/.test(externalId))fail('INVALID_INPUT');
  if(typeof summary!=='string'||!summary.trim()||summary.length>8000)fail('INVALID_INPUT');
  const v=intakeValues(facts);
- const at=clock(),caseId='tm-'+sha(channel+':'+externalId).slice(0,24);
+ // caseKey (owner 2026-12-02): the phone request id carries the caller fingerprint („.c…”) for the per-caller limit,
+ // while the case id stays the call's own (the transcript and post-call updates find the case by the call).
+ if(caseKey!==null&&(typeof caseKey!=='string'||!/^[A-Za-z0-9_.:-]{6,128}$/.test(caseKey)))fail('INVALID_INPUT');
+ const at=clock(),caseId='tm-'+sha(channel+':'+(caseKey??externalId)).slice(0,24);
  // The operator reads what was said (summary) and the structured facts; no recording is stored (owner 2026-11-12).
  const label={phone:'Telefonos foglalási igény (AI-recepciós)',chat:'Chates foglalási igény'}[channel];
  // A reply-quote header ("… ezt írta:", "… wrote:") would make the engine drop everything after it as an old quoted

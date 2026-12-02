@@ -4,7 +4,7 @@
 // (shared-core/server-intake.mjs, channel „phone”, one case per call); the 48-hour Previo TEST option uses the chat's
 // pre-fill writer and locks (shared-core/server-chat-prefill.mjs, channel „phone”). Nothing is sent to the caller.
 import {voiceAuthorized,callerUtterances} from '../../shared-core/voice-turn.mjs';
-import {voiceRequest,voiceAddTub,voiceBookingPreview,VOICE_INTAKE_SWITCH,PHONE_CONTACT_NAME,callerAllowed,TEST_LINE} from '../../shared-core/voice-request.mjs';
+import {voiceRequest,voiceAddTub,voiceBookingPreview,VOICE_INTAKE_SWITCH,PHONE_CONTACT_NAME,callerAllowed,TEST_LINE,callerFingerprint,limitedExternalId} from '../../shared-core/voice-request.mjs';
 import {createIntakeRequest} from '../../shared-core/server-intake.mjs';
 import {createSupabaseTransport} from '../../shared-core/supabase-case-repository.mjs';
 import {prefillChatBooking} from '../../shared-core/server-chat-prefill.mjs';
@@ -84,7 +84,7 @@ export function createVoiceRequestHandler({env=process.env,fetchImpl=fetch,now=(
   const createFn=async({externalId,facts,summary})=>{
    const login=await intakeAccountToken(env,fetchImpl);if(!login.token)return null;
    const transport=createSupabaseTransport({url:TEST_PROJECT+'/',publishableKey:env.SUPABASE_PUBLISHABLE_KEY,token:login.token,fetchImpl});
-   return createIntakeRequest({channel:'phone',externalId,facts,summary,transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:TENANT,transcript:callTranscript(args.conversation_history)});
+   return createIntakeRequest({channel:'phone',externalId:limitedExternalId(externalId,callerFingerprint(args.caller_id,env.INTAKE_HMAC_KEY)),caseKey:externalId,facts,summary,transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:TENANT,transcript:callTranscript(args.conversation_history)});
   };
   const prefillFn=({caseId,facts,email,phone,name,mainNote,pricing})=>prefillChatBooking({env,fetchImpl,tenantId:TENANT,caseId,facts,name:name||PHONE_CONTACT_NAME,email,phone,channel:'phone',mainNote,pricing});
   const notifyFn=extra=>notifyOperator(env,fetchImpl,'phone',extra);
