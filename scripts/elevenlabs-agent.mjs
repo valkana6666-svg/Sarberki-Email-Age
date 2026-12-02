@@ -14,7 +14,7 @@ const H={'xi-api-key':key,'Content-Type':'application/json',Accept:'application/
 const body={name:NAME,tags:['sarberki-test'],conversation_config:{
  agent:{first_message:'Üdvözlöm! A Sárberki Horgásztó automatikus asszisztense vagyok. Miben segíthetek?',language:'hu',
   prompt:{prompt,llm:'gemini-2.5-flash',temperature:0,
-   built_in_tools:{language_detection:{type:'system',name:'language_detection',description:'',params:{system_tool_type:'language_detection'}}},tools:[{type:'webhook',name:'sarberki_reply',
+   built_in_tools:{language_detection:{type:'system',name:'language_detection',description:'',params:{system_tool_type:'language_detection'}}},tools:[{type:'system',name:'language_detection',description:'',params:{system_tool_type:'language_detection'}},{type:'webhook',name:'sarberki_reply',
    description:'A Sárberki saját rendszerének válasza. Minden hívói megszólalás után kötelező meghívni; a válasz reply mezőjét szó szerint kell elmondani.',
    response_timeout_secs:8,
    api_schema:{url:URL,method:'POST',request_headers:{'x-sarberki-voice-key':voiceKey},
@@ -83,6 +83,6 @@ if(id){const g=await fetch(API+'/v1/convai/agents/'+id,{headers:H}).then(x=>x.js
   }
   console.log('LOYALTY CHECK PASS: TEST prompt and accepted_total schema read back');
  }
- console.log('LANGS',JSON.stringify(Object.keys(c.language_presets||{})),'DETECTION',!!c.agent?.prompt?.built_in_tools?.language_detection,'TTS',c.tts?.model_id);
+ console.log('LANGS',JSON.stringify(Object.keys(c.language_presets||{})),'DETECTION',JSON.stringify({builtIn:!!c.agent?.prompt?.built_in_tools?.language_detection,inTools:tools.some(t=>t.name==='language_detection'),toolIds:(c.agent?.prompt?.tool_ids||[]).length}),'TTS',c.tts?.model_id);
  console.log('CHECK',JSON.stringify({name:g.name,language:c.agent?.language,voice:c.tts?.voice_id,model:c.tts?.model_id,llm:c.agent?.prompt?.llm,
   tools:tools.map(t=>({name:t.name,type:t.type,url:t.api_schema?.url,hasHeader:!!t.api_schema?.request_headers})),promptStart:(c.agent?.prompt?.prompt||'').slice(0,60)}));}
