@@ -15,9 +15,9 @@
 | Követelmény | Megvalósítás | Ellenőrzés |
 |---|---|---|
 | Valódi opcióírás (chat, telefon, e-mail) | `server-previo-booking-sync.mjs`, `server-chat-prefill.mjs` | TEST-ben korábbi engedélyekkel létrejött; folyamatos ismétlés: lent |
-| **Siker csak friss visszaolvasás után.** Ugyanaz a resId, aktív állapot, voucher szerint, rövid újrapróbálással | `writePrevioReservation` (2026-12-02) | unit PASS (hiány, eltérő resId, lemondott, dupla, hibás keresés, késleltetett index); **élő: NEM IGAZOLT** |
-| Idempotencia: egy ügy = egy foglalási szám (SC-…), ismételt kérésre nincs második foglalás | keresés az írás előtt | unit PASS |
-| Ütközésvédelem: egyidejű és ismételt kérés, külső foglalás az ellenőrzés és az írás között | friss egységellenőrzés; UNIT_TAKEN → a következő azonos típusú egység | unit PASS (`tests/collision-safety-20261202.test.mjs`); **élő: NEM IGAZOLT** |
+| **Siker csak friss visszaolvasás után.** Ugyanaz a resId, aktív állapot, voucher szerint, rövid újrapróbálással | `writePrevioReservation` (2026-12-02) | unit PASS (hiány, eltérő resId, lemondott, dupla, hibás keresés, késleltetett index); **élő chat-út PASS 12-02** (build `2fcc876`) |
+| Idempotencia: egy ügy = egy foglalási szám (SC-…), ismételt kérésre nincs második foglalás | keresés az írás előtt | unit PASS; élő 12-02: ismételt kérés → nincs második foglalás |
+| Ütközésvédelem: egyidejű és ismételt kérés, külső foglalás az ellenőrzés és az írás között | friss egységellenőrzés; UNIT_TAKEN → a következő azonos típusú egység | unit PASS (`tests/collision-safety-20261202.test.mjs`); **élő chat-út PASS 12-02:** két egyidejű kérés → két külön egység |
 | Bizonytalan Previo-válasz → azonnali megállás, sikert nem közlünk | `PREVIO_WRITE_UNCERTAIN`, újraküldés nincs | unit PASS |
 | Lejárt rendszer-opció lemondása és visszaolvasása | `OPTION_EXPIRY_CANCEL=test-only` | engedély: PERM-20261122 |
 | Kíméletes API-használat: csak szükséges lekérdezés, nincs ismételt élő lekérdezési lánc | AGENTS.md lekérdezési sorrend | szabály |
@@ -33,3 +33,12 @@
    - takarítás: minden próbaopció lemondása és visszaolvasása.
 
    Kitalált adatokkal, a tesztpár címeivel. A sorozat többször megismételhető.
+
+## Élő eredmény – PERM-20261202-TEST-LIVE-SERIES (2026-12-02, chat-út, TEST 73521)
+| Lépés | Eredmény |
+|---|---|
+| (1) 2027-09-13–16 family, 2 fő | 1 opció, ár 168 300 Ft, 48 órás lejárat – **PASS** (megmarad) |
+| (2) 2027-09-20–23 deluxe, 2 fő | 1 opció, ár 192 300 Ft – **PASS**, majd lemondva, visszaolvasva (7) |
+| (3) ugyanaz a kérés ismételten | második opció nem jött létre – **PASS**; a vendég „próbálja később” választ kap (javítható: „már megkaptuk”) |
+| (4) két egyidejű kérés, 2027-09-27–30 family | két külön egység – **PASS**; az egyik lemondva, visszaolvasva (7), a másik megmarad |
+A megmaradt két opciót 48 óra után az `OPTION_EXPIRY_CANCEL` mondja le. Telefon- és e-mail-út: NEM IGAZOLT (tulajdonosi hívás / kezelői kattintás kell).
