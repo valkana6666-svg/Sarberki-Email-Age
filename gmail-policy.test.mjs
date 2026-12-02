@@ -20,7 +20,7 @@ test('wrong OAuth account stops before inbox reads',()=>{
 
 test('inbox predicate accepts any sender and any subject',()=>{
   assert.equal(isTestInquiry(message()),true);
-  assert.equal(isTestInquiry(message('istvan.kovacs.k.i@gmail.com','Foglalás')),true);
+  assert.equal(isTestInquiry(message('istvan.kovacs.k.i@example.invalid','Foglalás')),true);
   assert.equal(isTestInquiry(message('guest@example.com','Bármi lehet a tárgy')),true);
   assert.equal(isTestInquiry(message('another@example.com','')),true);
 });
