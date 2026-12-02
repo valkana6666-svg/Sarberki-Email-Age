@@ -5,3 +5,4 @@
 {"voucher":"SC-8F65A04D94AB1A5A","arrival":"2027-09-03","departure":"2027-09-06"}
 {"priceActions":true}
 {"bank":true}
+{"bank":true}
