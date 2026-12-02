@@ -3,10 +3,13 @@ import {applyReturningDiscount,normEmail,normName,normPhone} from './returning-g
 import {previoGuestHistoryChecker} from './server-previo-guest-history.mjs';
 import {fetchPublicPriceReference} from '../price-source/public-price-fallback.mjs';
 
+// Owner rule (2026-11-28): two matching fields of name / e-mail / phone are enough. Name and e-mail are needed for the
+// check (the chat does not require a phone number); a phone, when given, must be a valid number and then counts too.
 export function completeReturningContact(guest){
+ const phoneGiven=typeof guest?.phone==='string'&&guest.phone.trim()!=='';
  return Boolean(typeof guest?.name==='string'&&guest.name.length<=80&&normName(guest.name)
   &&typeof guest.email==='string'&&guest.email.length<=254&&normEmail(guest.email)
-  &&typeof guest.phone==='string'&&/^\+?[0-9][0-9 ()/-]{5,22}$/.test(guest.phone)&&normPhone(guest.phone));
+  &&(!phoneGiven||/^\+?[0-9][0-9 ()/-]{5,22}$/.test(guest.phone)&&normPhone(guest.phone)));
 }
 
 export function returningOfferPricing({env,fetchImpl,guest,history=previoGuestHistoryChecker(env,fetchImpl),quoteFn=fetchPublicPriceReference}={}){

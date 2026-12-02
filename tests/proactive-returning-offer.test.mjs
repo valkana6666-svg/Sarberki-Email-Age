@@ -64,7 +64,7 @@ test('chat and ElevenLabs preview announce 20%, the free night and the same conf
 });
 
 test('chat omits the loyalty discount with missing details, one match, expired history or provider failure',async()=>{
- for(const [history,contact,read] of [[previous(),{...guest,phone:''},false],[previous({name:'Other Guest',phone:'+36 30 000 0100'}),guest,true],
+ for(const [history,contact,read] of [[previous(),{...guest,email:''},false],[previous({name:'Other Guest',phone:'+36 30 000 0100'}),guest,true],
   [previous({lastDay:'2025-10-11'}),guest,true],[null,guest,true]]){
   const {fetchImpl,calls}=fixture(history);
   const offer=await chatQuote(createChatOfferHandler({env,fetchImpl}),contact);
@@ -77,7 +77,8 @@ test('chat omits the loyalty discount with missing details, one match, expired h
  const shorter={...facts,departure:'2027-10-15'};
  const loyalty=await chatQuote(chat,guest,'hu',shorter);
  assert.equal(loyalty.total,154500);assert.equal(loyalty.weeklyFreeNights,undefined);
- assert.equal((await chatQuote(chat,{...guest,phone:''},'hu',shorter)).total,192300);
+ // Owner rule 2026-11-28: two matching fields are enough – name + e-mail without a phone number gets the discount too.
+ assert.equal((await chatQuote(chat,{...guest,phone:''},'hu',shorter)).total,154500);
 });
 
 test('chat confirms the refreshed price before saving and keeps a single intake identity on retry',async()=>{
