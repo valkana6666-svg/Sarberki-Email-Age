@@ -111,7 +111,9 @@ export async function priceTestMailboxCase({record,cabin,availabilityConfirmed,a
  if(typeof returningLine==='string'&&returningLine)draft.operatorReviewText+='\n'+returningLine;
  if(full.returningDiscount?.amount>0||full.weeklyFree?.amount>0)draft.operatorReviewText+='\n'+priceBreakdownNote(full).trim();
  // Operator-only cross-check against the Previo price (read-only; the guest text is unchanged).
- if(typeof priceCheckFn==='function'){let check=null;try{check=await priceCheckFn({values,cabin});}catch{}draft.operatorReviewText+='\n'+previoPriceLine(check,quote.total);}
+ if(typeof priceCheckFn==='function'){let check=null;try{check=await priceCheckFn({values,cabin});}catch{}// Previo quotes the list price: compare before our own discounts (same as the booking step, owner test 2026-12-02).
+  const listTotal=quote.total+(Number.isSafeInteger(full.returningDiscount?.amount)?full.returningDiscount.amount:0)+(Number.isSafeInteger(full.weeklyFree?.amount)?full.weeklyFree.amount:0);
+  draft.operatorReviewText+='\n'+previoPriceLine(check,listTotal);}
  const proof=attestPrice({key:attestationKey,tenantId:record.tenantId,caseId:record.caseId,expectedRevision:record.revision,draft,checkedAt:clock()});
  const saved=await transport('/rest/v1/rpc/sc_tm_price_redraft',{method:'POST',body:{p_tenant:record.tenantId,p_case:record.caseId,p_expected:record.revision,p_draft:draft,p_proof:proof}});
  return {saved,quote:full,previo};

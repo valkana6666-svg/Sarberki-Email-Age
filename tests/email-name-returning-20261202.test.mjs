@@ -35,3 +35,11 @@ test('e-mail price: possible / no returning guest → list price with 7=6 only, 
  assert.equal(p.r.quote.total,337700);assert.match(p.draft.operatorReviewText,/Lehetséges törzsvendég/);assert.doesNotMatch(p.draft.operatorReviewText,/20 százalék levonva/);
  const n=await run(null);assert.equal(n.r.quote.total,337700);assert.doesNotMatch(n.draft.operatorReviewText,/Törzsvendég/);
 });
+
+test('e-mail price: the Previo list price is compared before our own discounts (no false „ELTÉR”)',async()=>{
+ const decision={status:'eligible',pct:20,matchedBy:['name','email'],lastStay:'2026-11-02'};const saved=[];
+ await priceTestMailboxCase({record:record(),cabin:'family',availabilityConfirmed:true,attestationKey:'e5'.repeat(32),
+  transport:async(p,{body})=>{saved.push(body);return {case_id:body.p_case,revision:3};},quoteFn:i=>applyReturningDiscount(fetchPublicPriceReference(i),decision),
+  priceCheckFn:async()=>({status:'read',total:392700}),clock:()=>'2026-12-02T16:00:00Z'});
+ assert.match(saved[0].p_draft.operatorReviewText,/392 700 Ft – egyezik/);assert.doesNotMatch(saved[0].p_draft.operatorReviewText,/ELTÉR/);
+});
