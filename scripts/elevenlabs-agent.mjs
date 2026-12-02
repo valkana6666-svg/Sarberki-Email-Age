@@ -51,7 +51,10 @@ const body={name:NAME,tags:['sarberki-test'],conversation_config:{
  // detection. Slovenian is not offered by the chosen voice model (eleven_flash_v2_5 has no „sl”) – owner's decision.
  language_presets:{
   de:{overrides:{agent:{first_message:'Grüß Gott! Ich bin der automatische Assistent des Sárberki Angelsees. Wie kann ich Ihnen helfen?',language:'de'}}},
-  en:{overrides:{agent:{first_message:'Hello! I am the automatic assistant of Sárberki Fishing Lake. How can I help you?',language:'en'}}}},
+  en:{overrides:{agent:{first_message:'Hello! I am the automatic assistant of Sárberki Fishing Lake. How can I help you?',language:'en'}}},
+  // Owner 2026-12-02: „Ha szlovén nem szerepel, állítsd horvátra” – Slovenian callers are heard and answered with the
+  // Croatian speech setting (closest language the voice model has); our engine still writes the reply in Slovenian.
+  hr:{overrides:{agent:{first_message:'Pozdravljeni! Sem samodejni asistent ribnika Sárberki. Kako vam lahko pomagam?',language:'hr'}}}},
  // Owner 2026-11-26: a call lasts at most 5 minutes (prepaid number + agent minutes).
  conversation:{max_duration_seconds:300},
  // Owner's call 2026-11-26: „horgászjegyeket” was heard as „horgászigényeket” – our own words for the speech recogniser.
