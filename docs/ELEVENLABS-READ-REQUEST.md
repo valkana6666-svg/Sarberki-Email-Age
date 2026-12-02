@@ -18,3 +18,4 @@
 {"last":1}      
 {"last":1}       
 {"last":2}
+{"langInspect":true}

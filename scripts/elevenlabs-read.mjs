@@ -51,3 +51,15 @@ if(req.inventory){
   console.log('PROBE voice-request (invalid e-mail, no write)',q.status,JSON.stringify(q.j));
  }else console.log('PROBE skipped: no voice key');
 }
+
+// Owner 2026-12-02 („kapcsold be a nyelveket”): read-only – the TEST agent's language settings and which languages the
+// TTS models support (is Slovenian there?), before the language presets are switched on. Nothing is changed.
+if(req.langInspect){
+ const g=await fetch(API+'/v1/convai/agents/'+AGENT,{headers:H}).then(r=>r.json());const c=g.conversation_config||{};
+ console.log('CC_KEYS',JSON.stringify(Object.keys(c)));console.log('AGENT_KEYS',JSON.stringify(Object.keys(c.agent||{})),'PROMPT_KEYS',JSON.stringify(Object.keys(c.agent?.prompt||{})));
+ console.log('LANG',c.agent?.language,'TTS',c.tts?.model_id,'ASR',JSON.stringify({...c.asr,keywords:undefined}));
+ console.log('PRESETS',cut(c.language_presets,1500));console.log('BUILTIN',cut(c.agent?.prompt?.built_in_tools,1500));
+ const models=await fetch(API+'/v1/models',{headers:H}).then(r=>r.json()).catch(()=>[]);
+ for(const m of Array.isArray(models)?models:[])if(/flash_v2_5|turbo_v2_5|multilingual_v2|v3/.test(m.model_id))
+  console.log('MODEL',m.model_id,(m.languages||[]).map(l=>l.language_id).join(','));
+}
