@@ -128,5 +128,8 @@ export async function createIntakeRequest({channel,externalId,facts,summary,tran
  try{
   const record=await transport('/rest/v1/rpc/sc_intake_create',{method:'POST',body:{p_tenant:tenantId,p_case:caseId,p_data:data,p_proof:proof}});
   return {caseId,revision:record?.revision??1};
- }catch(error){fail(error?.code==='FORBIDDEN'?'FORBIDDEN':'STORAGE_FAILURE');}
+ }catch(error){
+  // Owner 2026-12-02: the same request again (same id → the database says „already recorded”, HTTP 409) is not a failure.
+  if(error?.httpStatus===409)fail('ALREADY_RECORDED');
+  fail(error?.code==='FORBIDDEN'?'FORBIDDEN':'STORAGE_FAILURE');}
 }

@@ -119,6 +119,8 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
    await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.status==='created'?'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.':'A vendég véglegesítette – jóváhagyás a napi kezelőben.');
    return json(200,{status:'sent'});
   }catch(error){
+   // Owner 2026-12-02: a repeated press of the button (same requestId) – the request is already in; say so, nothing new.
+   if(error?.code==='ALREADY_RECORDED')return json(200,{status:'sent',duplicate:true});
    // A limit hit and a storage failure look the same to the visitor: "try later" (no detail leaks).
    return json(error?.code==='INVALID_INPUT'?400:503,{error:error?.code==='INVALID_INPUT'?'INVALID_INPUT':'TRY_LATER',stage:'store-'+(['FORBIDDEN','STORAGE_FAILURE','SETUP_REQUIRED','INVALID_EVIDENCE'].includes(error?.code)?error.code:'other')});
   }

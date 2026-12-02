@@ -62,3 +62,21 @@ test('chat transcript shape: roles mapped, long lines cut, invalid log → none'
  assert.equal(chatTranscript([{role:'bot',text:'x'.repeat(3000)}])[0].text.length,1500);
  assert.equal(chatTranscript([{role:'nobody',text:'x'}]),null);assert.equal(chatTranscript(undefined),null);
 });
+
+// Owner 2026-12-02: a repeated press (same requestId → the database answers 409 „already recorded”) is no failure.
+test('repeated chat request: "sent" (duplicate), no second case, no Previo; a real storage failure still says "try later"',async()=>{
+ const env={INTAKE_ENABLED:'test-only',INTAKE_CHAT_ENABLED:'test-only',SUPABASE_URL:'https://mojnqizbcaczstguikpv.supabase.co',INTAKE_HMAC_KEY:'ab'.repeat(32),
+  SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',INTAKE_ACCOUNT_EMAIL:'intake@example.test',INTAKE_ACCOUNT_PASSWORD:'not-a-real-secret',ISOLATED_APPROVAL_ATTESTATION_KEY:'e5'.repeat(32),CHAT_PREVIO_PREFILL:'test-only'};
+ const body={consent:true,facts:{arrival:'2027-07-12',departure:'2027-07-15',adults:2,children:0,cabin:'deluxe'},language:'hu',phone:'+36 30 000 0000',transcript:['Deluxe kérnénk.'],requestId:'0b9a4c2e-1111-4222-8333-944455556666'};
+ const req=()=>new Request('https://leafy-chimera-2403e5.netlify.app/.netlify/functions/chat-intake',{method:'POST',body:JSON.stringify(body),
+  headers:{origin:'https://leafy-chimera-2403e5.netlify.app','sec-fetch-site':'same-origin','content-type':'application/json'}});
+ for(const [status,expect] of [[409,{http:200,body:{status:'sent',duplicate:true}}],[500,{http:503}]]){
+  const urls=[];const fetchImpl=async url=>{urls.push(String(url));
+   if(String(url).includes('/auth/v1/token'))return new Response(JSON.stringify({access_token:'jwt'}));
+   if(String(url).includes('sc_intake_create'))return new Response('{"code":"23505"}',{status});
+   return new Response('{}');};
+  const r=await createChatIntakeHandler({env,fetchImpl})(req());
+  assert.equal(r.status,expect.http);if(expect.body)assert.deepEqual(await r.json(),expect.body);
+  assert.ok(!urls.some(u=>u.includes('previo')),'no Previo call');
+ }
+});

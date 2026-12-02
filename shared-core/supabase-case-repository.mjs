@@ -13,7 +13,8 @@ export function createSupabaseTransport({ url, publishableKey, token, fetchImpl 
   let response;
   try { response = await fetchImpl(base.origin + path, { method, redirect:'error', signal:AbortSignal.timeout(10000), headers:{apikey:publishableKey,Authorization:`Bearer ${token}`,'Content-Type':'application/json'}, ...(body !== undefined ? {body:JSON.stringify(body)} : {}) }); }
   catch { fail('STORAGE_FAILURE'); }
-  if (!response.ok) fail(response.status === 401 || response.status === 403 ? 'FORBIDDEN' : 'STORAGE_FAILURE');
+  // The HTTP status rides along (same code as before): 409 = a unique row already exists (e.g. a repeated intake).
+  if (!response.ok) { const code = response.status === 401 || response.status === 403 ? 'FORBIDDEN' : 'STORAGE_FAILURE', error = new CaseServiceError(code, code); error.httpStatus = response.status; throw error; }
   try { return await response.json(); } catch { fail('STORAGE_FAILURE'); }
  };
 }
