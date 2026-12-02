@@ -2,7 +2,10 @@
 
 **Tulajdonos (2026-12-02, Claude-munkamenet):** „Írd meg ezt a partnerségi dolgot, hogy ne küldjünk el nekik semmit. Fontos nekünk az, hogy jól működjünk, és a preview ezt lássa … tényleg mélyen használjuk a preview-t, ne csak felszínesen, hanem tényleg hozzunk létre foglalásokat, ütközésvédelem … ezeket valósítsuk meg, ellenőrizzük le többször.”
 
+**Tulajdonos, pontosítás (2026-12-02):** „a preview-nak addig nem kell semmit írni, ameddig jól nem működik a saját rendszerünk … nem álmokat … meg ígéreteket akarunk majd eladni, hanem valós tényekre … működő tényekre … nem akarom őket meggyőzni … először teljesíteni kell, és utána lehet majd esetleg partneri kapcsolatról beszélni.”
+
 ## Elv
+- **Sorrend: előbb teljesítünk, csak utána beszélünk.** A Previónak a partnerségről semmit nem írunk, amíg a saját rendszerünk igazoltan jól nem működik. Nem győzködünk és nem ígérünk: az a cél, hogy ők lássák a működést a saját rendszerükben. Partnerségről csak ezután, a tulajdonos döntésére lehet szó.
 - **A Previónak most nem küldünk semmit** a partnerségről: nincs ajánlat, kérés vagy bemutató. A partnerségre alapot a munkánk minősége ad. A Previo a saját rendszerében látja, hogyan használjuk az API-ját.
 - **Mélyen használjuk a Previót.** Nem csak lekérdezünk: valódi opciót írunk, visszaolvassuk, a lejárt opciót lemondjuk, megerősítünk és módosítunk. Mindezt csak az engedélyezett körben (TEST 73521; éles írás nincs).
 - **Pozíció, ha egyszer szóba kerül:** a Previót erősítjük, nem helyettesítjük; mi több foglalást viszünk a Previóba.
