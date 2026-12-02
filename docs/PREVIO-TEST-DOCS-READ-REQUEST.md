@@ -6,3 +6,4 @@
 {"priceActions":true}
 {"bank":true}
 {"bank":true}
+{"bank":true}
