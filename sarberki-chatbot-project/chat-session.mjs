@@ -77,7 +77,7 @@ export function createChatInquirySession({language='auto',clock=()=>new Date()}=
   get languageMode(){return languageMode;},
   setLanguage(value){languageMode=mode(value);if(languageMode!=='auto')language=languageMode;},
   reset(){facts={};early={};bookingContext=false;turns=0;lastDecision=null;lastTurn=null;pendingArrival=null;language=languageMode==='auto'?'hu':languageMode;},
-  reply(message,{language:nextLanguage}={}){
+  reply(message,{language:nextLanguage,question=false}={}){
    if(typeof message!=='string'||message.length>1000||++turns>100)throw Error('CHAT_INPUT_LIMIT');
    // Owner's calls 2026-11-27/28: „május 15-étől 20-áig”, „1-jétől”, „3-ától” = „15-től 20-ig” (chat and phone alike).
    message=message.replace(/(?<![\d.])(\d{1,2})\s*-\s*(?:j?[eé]|j?[aá])(t[óőo]l|ig)(?!\p{L})/giu,(m,d,suf)=>d+'-'+suf);
@@ -123,8 +123,16 @@ export function createChatInquirySession({language='auto',clock=()=>new Date()}=
    // is answered, not taken as the cabin choice; no facts change (business/sarberki/cabin-question.mjs).
    if(message.trim()){const p1=normalizeInquiryInput({sourceChannel:'web_form',rawText:message,now}).normalized;
     const stay=!!p1.dates||Number.isInteger(p1.adults)||Number.isInteger(p1.guests)||Number.isInteger(p1.children);
-    const cq=cabinQuestionAnswer(message,language,{hasStayFacts:stay});
-    if(cq)return {response:{...faq,reply:cq.text},text:cq.text,operatorReviewText:cabinQuestionAnswer(message,'hu',{hasStayFacts:stay})?.text||cq.text,decision:null,noAssist:true,cabinInfo:cq.kind};}
+    const cq=cabinQuestionAnswer(message,language,{hasStayFacts:stay,asked:question});
+    if(cq)return {response:{...faq,reply:cq.text},text:cq.text,operatorReviewText:cabinQuestionAnswer(message,'hu',{hasStayFacts:stay,asked:question})?.text||cq.text,decision:null,noAssist:true,cabinInfo:cq.kind};
+    // Owner 2026-12-02 („a nyelvi modellnek értelmeznie kell előtte, hogy miről van szó”): when the language model read
+    // this message as a pure question (shared-core/intent-classify.mjs), it never changes the stay: a known topic gets
+    // its approved answer, anything else goes to the fact-bound model. A message with dates or a party size, or an
+    // availability question, still goes the booking way (the model's label only routes, it never sets a fact).
+    if(question&&!stay&&faq.intent!=='availability'){
+     lastDecision=null;const known=faq.intent!=='unknown'&&faq.intent!=='booking'&&faq.intent!=='welcome';
+     const intent=known?faq.intent:'unknown',text=known?faq.reply:renderChatbotIntent('unknown',language);
+     return {response:{...faq,intent,reply:text},text,operatorReviewText:renderChatbotIntent(intent,'hu'),decision:null,noAssist:known&&FIXED_FACT_INTENTS.has(intent),routedBy:'intent'};}}
    // A stay request usually starts with dates and the party, not with "is there a free place?" (owner demo check
    // 2026-11-11): stay dates together with a party size also open the booking conversation; FAQ questions do not.
    if(faq.intent==='availability')bookingContext=true;

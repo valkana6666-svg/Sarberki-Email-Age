@@ -71,7 +71,7 @@ export function quickRepliesFor(decision,language){
  return [];
 }
 
-export function mountChatView(root,{audience='guest',language='auto',clock,capacityProvider=null,requestSender=null,assistProvider=null,offerProvider=null}={}){
+export function mountChatView(root,{audience='guest',language='auto',clock,capacityProvider=null,requestSender=null,assistProvider=null,offerProvider=null,intentProvider=null}={}){
  const operator=audience==='operator',session=createChatInquirySession({language,clock});
  const log=root.querySelector('[data-chat-log]'),input=root.querySelector('[data-chat-input]');
  const form=root.querySelector('[data-chat-form]'),reset=root.querySelector('[data-chat-reset]');
@@ -214,10 +214,18 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
   log.replaceChildren();append('Sárberki',renderChatbotIntent('welcome',session.language),session.language,renderChatbotIntent('welcome','hu'));updateStatus();
   showChips(QUICK_REPLIES.start[session.language]||QUICK_REPLIES.start.hu);
  }
+ // Owner 2026-12-02: the language model first reads what the message is (question / booking details / …); a pure
+ // question never changes the stay. Without the model (or after 4 s) the rules answer alone, as before.
+ let asking=0;
  function submit(event){
-  event.preventDefault();const question=input.value.trim();if(!question)return;
+  event.preventDefault();const question=input.value.trim();if(!question||input.readOnly)return;
+  if(!intentProvider)return answer(question,null);
+  const my=++asking;input.readOnly=true;
+  intentProvider({messages:[...said,question]}).catch(()=>null).then(label=>{if(my!==asking)return;input.readOnly=false;answer(question,label);});
+ }
+ function answer(question,label){
   try{
-   const result=session.reply(question);
+   const result=session.reply(question,{question:label==='question'});
    // Replace only the untouched greeting; history is never translated or erased.
    if(messages===0)greeting();
    append('Vendég / Guest',question,session.language);
@@ -267,7 +275,7 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
    }
   }catch{input.setCustomValidity('Új beszélgetés szükséges / Please start a new chat.');input.reportValidity();}
  }
- function newChat(){session.reset();messages=0;said=[];autoOffer=null;if(box){delete box.dataset.sent;renderRequest();}input.value='';input.setCustomValidity('');greeting();}
+ function newChat(){asking++;input.readOnly=false;session.reset();messages=0;said=[];autoOffer=null;if(box){delete box.dataset.sent;renderRequest();}input.value='';input.setCustomValidity('');greeting();}
  function changeLanguage(){session.setLanguage(select.value);if(messages===0)greeting();else updateStatus();}
  form.addEventListener('submit',submit);reset.addEventListener('click',newChat);
  select?.addEventListener('change',changeLanguage);greeting();

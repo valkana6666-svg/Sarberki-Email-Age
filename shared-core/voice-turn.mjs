@@ -173,22 +173,32 @@ export const ASK_EMAIL={hu:'A foglaláshoz kérem, mondja meg a nevét, majd las
 const ACCEPT_TUB_INTAKE={hu:'A dézsát is felírom, a szabad időpontot munkatársunk egyezteti.',de:'Den Badezuber notiere ich, den freien Termin stimmt unser Team ab.',
  en:"I'll note the hot tub; our team will arrange the free slot.",si:'Masažno kad si zabeležim, prost termin bo uskladila naša ekipa.'};
 export {ACCEPT};
+// The caller's sentences labelled "question" by the language model (empty set without a model or on any failure).
+export async function callerQuestions(utterances,classifyFn){
+ if(!classifyFn)return new Set();
+ let labels=null;try{labels=await classifyFn({messages:utterances.map(String)});}catch{labels=null;}
+ return new Set(Array.isArray(labels)?utterances.map(String).filter((u,i)=>labels[i]==='question'):[]);
+}
 // The stay as the caller said it (same replay as a turn): facts, language and the hot-tub wish.
-export function voiceFacts(utterances,{language='auto',clock=()=>new Date()}={}){
+// questions: the caller's sentences the language model read as pure questions (intent-classify.mjs) – they never change
+// the stay, the same in the turn and in the booking request.
+export function voiceFacts(utterances,{language='auto',clock=()=>new Date(),questions=null}={}){
  const s=createChatInquirySession({language,clock});
- for(const u of utterances)s.reply(normalizeSpoken(u));
+ for(const u of utterances)s.reply(normalizeSpoken(u),{question:!!questions?.has(String(u))});
  const facts=requestFacts(s.snapshot());
  return {facts,language:s.language,hotTub:!!facts&&hotTubWished(utterances)};
 }
-export async function voiceTurn({utterances,language='auto',clock=()=>new Date(),offerFn=null,assistFn=null,intake=false,booked=false}){
+export async function voiceTurn({utterances,language='auto',clock=()=>new Date(),offerFn=null,assistFn=null,classifyFn=null,intake=false,booked=false}){
  if(!Array.isArray(utterances)||!utterances.length)return {reply:null,reason:'NO_UTTERANCE'};
+ // Owner 2026-12-02: the language model first reads what each sentence is (question / booking details / …).
+ const questions=await callerQuestions(utterances,classifyFn);
  const s=createChatInquirySession({language,clock});let r=null,before=null;
  // Owner 2026-11-27: a hot tub wish („dézsát is március 5-re és 6-ra, öt főre”) is a TUB request, never a new stay –
  // those sentences are kept out of the stay replay, so the thread (dates, guests, cabin) is not lost.
  const lastTub=isTubTurn(utterances,utterances.length-1),replay=utterances.filter((u,i)=>!isTubTurn(utterances,i));
  const seq=replay.length?replay:utterances;
  // Spoken numbers → digits (voice only); the session's own language detection decides the reply language.
- seq.forEach((u,i)=>{if(i===seq.length-1)before=JSON.stringify(requestFacts(s.snapshot()));r=s.reply(normalizeSpoken(u));});
+ seq.forEach((u,i)=>{if(i===seq.length-1)before=JSON.stringify(requestFacts(s.snapshot()));r=s.reply(normalizeSpoken(u),{question:questions.has(String(u))});});
  if(lastTub){
   const sn=s.snapshot(),f=requestFacts(sn),lang0=s.language;
   const guests=Number.isInteger(sn.adults)?sn.adults+(Number.isInteger(sn.children)?sn.children:0):null;

@@ -51,11 +51,11 @@ function capacity(ks,lang){
 
 // The answer to a cabin question without stay facts, or null (then the message goes on as before).
 // hasStayFacts: the message itself carries dates or a party size (then it is a booking update, not a question).
-export function cabinQuestionAnswer(message,language='hu',{hasStayFacts=false,short=false}={}){
+export function cabinQuestionAnswer(message,language='hu',{hasStayFacts=false,short=false,asked=false}={}){
  const lang=NAME[language]?language:'hu',t=fold(message);
  if(hasStayFacts||TUB.test(t))return null;
  const asks=/\?|(^|[^a-z])(hany|mennyi|mennyibe|milyen|miert|hogy|van|wie|was|welche|warum|how|what|which|why|koliko|kaksn|zakaj|ali)([^a-z]|$)/.test(t);
- if(!asks)return null;
+ if(!asks&&!asked)return null;
  const ks=cabinOf(t),k=ks.length===1?ks[0]:null;
  if(!ks.length&&!CABIN_WORD.test(message))return null;
  if(LAYOUT.test(t)&&(k==='split'||ks.includes('split')||/osztott|geteilt|split|deljen/.test(t)))return {kind:'layout',text:layout(lang,short)};

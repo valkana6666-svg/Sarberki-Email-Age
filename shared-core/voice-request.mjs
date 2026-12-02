@@ -123,9 +123,9 @@ export function stayTubLines(utterances,facts){
  return [...new Set(lines)];
 }
 // After the booking is saved (owner 2026-11-27): a hot tub request goes into the same case's Previo option note.
-export async function voiceAddTub({utterances,email,conversationId,language='auto',clock=()=>new Date(),noteFn,notifyFn=null}){
+export async function voiceAddTub({utterances,questions=null,email,conversationId,language='auto',clock=()=>new Date(),noteFn,notifyFn=null}){
  const stay=stayUtterances(utterances.filter((u,i)=>!isTubTurn(utterances,i)));
- const {facts,language:lang}=voiceFacts(stay.length?stay:utterances,{language,clock});
+ const {facts,language:lang}=voiceFacts(stay.length?stay:utterances,{language,clock,questions});
  const last=tubTexts(utterances).at(-1);
  const address=normalizeSpokenEmail(email);
  const stayG={arrival:facts?.arrival,departure:facts?.departure,guests:facts?(facts.adults||0)+(facts.children||0)||null:null};
@@ -222,13 +222,13 @@ export function voiceConfirm({email,name,language='hu',callerId=null,phone=null}
  // callerNumber: whether the line's caller number reached us (true/false only – the number itself is never echoed).
  return {ok:false,status:'CONFIRM',email:address,callerNumber:!!c.line,phoneSource:c.source,reply:CONFIRM[lang](spokenName(name),speakEmail(address,lang)+tail)};
 }
-export async function voiceBookingPreview({utterances,email,name,phone,callerId,language,clock,offerFn}){
+export async function voiceBookingPreview({utterances,questions=null,email,name,phone,callerId,language,clock,offerFn}){
  const confirmation=voiceConfirm({email,name,phone,callerId,language});
  if(confirmation.status!=='CONFIRM'||!offerFn)return confirmation;
  const guest={name:spokenName(name),email:confirmation.email,phone:contactPhone({phone,callerId}).phone};
  if(!completeReturningContact(guest))return confirmation;
  const stay=stayUtterances(utterances.filter((u,i)=>!isTubTurn(utterances,i)));
- const {facts,language:lang}=voiceFacts(stay.length?stay:utterances,{language,clock});
+ const {facts,language:lang}=voiceFacts(stay.length?stay:utterances,{language,clock,questions});
  if(!facts)return confirmation;
  let offer;try{offer=await offerFn({facts,language:lang,guest});}catch{return confirmation;}
  return offer?.status==='AVAILABLE'?voicePriceConfirmation(confirmation,offer,lang):confirmation;
@@ -241,10 +241,10 @@ function voicePriceConfirmation(confirmation,offer,language){
   reply:speakable(discount,450,language)+' '+confirmation.reply};
 }
 
-export async function voiceRequest({utterances,email,name=null,phone:spokenNumber=null,consent,conversationId,callerId=null,language='auto',clock=()=>new Date(),
+export async function voiceRequest({utterances,questions=null,email,name=null,phone:spokenNumber=null,consent,conversationId,callerId=null,language='auto',clock=()=>new Date(),
  offerFn,createFn,prefillFn=null,notifyFn=null,acceptedTotal}){
  const stay=stayUtterances(utterances.filter((u,i)=>!isTubTurn(utterances,i)));
- const {facts,language:lang}=voiceFacts(stay.length?stay:utterances,{language,clock});
+ const {facts,language:lang}=voiceFacts(stay.length?stay:utterances,{language,clock,questions});
  const address=normalizeSpokenEmail(email);
  if(!address)return {ok:false,status:'EMAIL_INVALID',reply:say('email',lang)};
  if(consent!==true)return {ok:false,status:'CONSENT_REQUIRED',reply:say('consent',lang)};
