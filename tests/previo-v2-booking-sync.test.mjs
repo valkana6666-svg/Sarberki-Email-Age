@@ -225,13 +225,13 @@ test('modify refusals and safety: no change, manual booking, multi-unit, Previo 
  assert.deepEqual(p3.state,{from:'2027-06-15',to:'2027-06-17',objId:2392199},'Previo set back to the previous dates/unit');
 });
 
-test('owner 2026-12-02 („Az e-maileknél is 48 óra”): the e-mail option expires within 48 hours; chat/phone keep the deposit deadline',async()=>{
+test('owner 2026-12-02 („Minden opcionális foglalás 48 óráig legyen érvényes”): every new option expires within 48 hours, any channel',async()=>{
  const seen=[],writer=sendContact=>({sendContact,createOption:async a=>{seen.push(a);return {resId:5001,voucher:'SC-0123456789ABCDEF',status:1};}});
  const at='2026-12-02T17:00:00.000Z',clock=()=>at;
  const r=await confirmTestMailboxBooking({record:record(),previoAuto:true,previoWriter:writer(false),unit:'12',attestationKey:KEY,transport:db().transport,clock});
  assert.equal(seen[0].optionExpiresUtc,'2026-12-04T17:00:00.000Z');
  const chat=record();chat.data.sourceReceipt={provider:'chat'};chat.data.state.values.email='sarberkito@gmail.com';
  await confirmTestMailboxBooking({record:chat,previoAuto:true,previoWriter:writer(false),unit:'12',attestationKey:KEY,transport:db().transport,clock});
- assert.ok(Date.parse(seen[1].optionExpiresUtc)>Date.parse('2026-12-04T17:00:00.000Z'),'chat/phone: deposit deadline (7 days for a far arrival)');
+ assert.equal(seen[1].optionExpiresUtc,'2026-12-04T17:00:00.000Z','chat/phone too');
  void r;
 });

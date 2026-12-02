@@ -12,6 +12,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const list1=units=>!Array.isArray(units)||units.length<=1;
 
 // null = V2 writing is off (the V1 manual Previo step applies).
+// Hotel-local Previo time ("YYYY-MM-DD HH:MM[:SS]") → UTC ISO (Budapest, CET/CEST); null if not a valid time.
+export function utcOfHotelLocal(local){
+ const m=String(local||'').match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::(\d{2}))?/);if(!m)return null;
+ const guess=Date.parse(m[1]+'T'+m[2]+':'+(m[3]||'00')+'Z');if(Number.isNaN(guess))return null;
+ for(const off of [60,120]){const iso=new Date(guess-off*60000).toISOString();if(hotelLocal(iso).slice(0,16)===(m[1]+' '+m[2]))return iso;}
+ return null;
+}
 export function previoBookingWriter(env,fetchImpl=globalThis.fetch,{pauseMs=5000}={}){
  if(env?.PREVIO_WRITE_ENABLED!==WRITE_SWITCH_VALUE||String(env?.PREVIO_HOTEL_ID)!=='73521')return null;
  const permissionId=env.PREVIO_WRITE_PERMISSION_ID;
@@ -59,6 +66,10 @@ export function previoBookingWriter(env,fetchImpl=globalThis.fetch,{pauseMs=5000
     return [...text.matchAll(/<reservation>([\s\S]*?)<\/reservation>/g)].map(m=>m[1]).filter(b=>b.includes(`<voucher>${voucher}</voucher>`)&&b.includes(`<resId>${resId}</resId>`))
      .map(b=>({comId:Number(b.match(/<comId>(\d+)<\/comId>/)?.[1]),expiry:b.match(/<optionExpiration>([^<]*)<\/optionExpiration>/)?.[1]??null}));};
    const before=await find();if(before.length!==1||!before[0].comId)return false;
+   // Owner 2026-12-02 („Minden opcionális foglalás 48 óráig legyen érvényes”): the existing option's expiry is never
+   // moved later – the earlier of the two stays.
+   const keep=utcOfHotelLocal(before[0].expiry);
+   if(keep&&Date.parse(keep)<Date.parse(optionExpiresUtc))optionExpiresUtc=keep;
    const result=parseReservationResponse(await post('/x1/hotel/reservation',buildModifyXml({resId,comId:before[0].comId,cabin,unit,values,totalHuf,optionExpiresUtc}).xml));
    if(!result.ok)return false;
    const after=await find();

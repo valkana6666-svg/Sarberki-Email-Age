@@ -154,10 +154,10 @@ export async function confirmTestMailboxBooking({record,previoReference,previoRe
  if(previoAuto===true){
   // Option expiry = the deposit deadline of this very confirmation (pure; computed before the write).
   const depositDeadline=buildBookingConfirmation({values,quote,previo:{reference:'V2-0',recordedAt:clock()},language}).deposit.receiptDeadlineUtc;
-  // Owner 2026-12-02 („Az e-maileknél is 48 óra”): an e-mail option lives at most 48 hours, like chat and phone; if the
-  // staff have not confirmed it in Previo by then, the expiry job cancels it (note „A napi kezelőből érkezett”).
-  const emailPath=!['chat','phone'].includes(record.data?.sourceReceipt?.provider);
-  const deadline=emailPath?new Date(Math.min(Date.parse(depositDeadline),Date.parse(clock())+EMAIL_OPTION_HOURS*3600000)).toISOString():depositDeadline;
+  // Owner 2026-12-02 („Az e-maileknél is 48 óra”, „Minden opcionális foglalás 48 óráig legyen érvényes”): every
+  // option lives at most 48 hours (earlier if the deposit is due earlier); an existing chat/phone option is never
+  // extended. Not confirmed in Previo by then → the expiry job cancels it.
+  const deadline=new Date(Math.min(Date.parse(depositDeadline),Date.parse(clock())+EMAIL_OPTION_HOURS*3600000)).toISOString();
   // Contact data only from the fictional test-pair sender (AGENTS: no real guest data on TEST); phone if extracted.
   // Chat/phone requests (owner 2026-11-14): the e-mail the guest gave in the request; TEST: test pair only.
   const email=['chat','phone'].includes(record.data?.sourceReceipt?.provider)?String(values.email||'').toLowerCase():senderAddress(record.data?.sender);
@@ -178,8 +178,8 @@ export async function confirmTestMailboxBooking({record,previoReference,previoRe
  draft.operatorReviewText+='\n'+(list.length>1?'Egységek: '+list.join(', '):'Egység: '+unit)+' (csak kezelői adat, a vendéglevélben nem szerepel).';
  if(previoUnit&&!previoCreated)draft.operatorReviewText+='\n'+previoUnitLine(previoUnit,unit,previoReference);
  if(previoUnit&&previoCreated)draft.operatorReviewText+='\nPrevio (csak olvasó, létrehozás előtt): a(z) '+unit+' egységen nem volt más foglalás erre az időszakra.';
- if(previoCreated?.expiryUpdated===false)draft.operatorReviewText+='\nFIGYELEM: a chatből előre kitöltött Previo-opció lejárata (48 óra) nem frissült automatikusan – a Previóban állítsd át a foglaló határidejére.';
- if(previoCreated&&!['chat','phone'].includes(record.data?.sourceReceipt?.provider))draft.operatorReviewText+='\nAz opció 48 óra múlva lejár: ha addig nem erősíted meg a Previóban, a rendszer automatikusan lemondja.';
+ if(previoCreated?.expiryUpdated===false)draft.operatorReviewText+='\nFIGYELEM: a chatből/telefonról előre kitöltött Previo-opció adatai (ár, egység) nem frissültek automatikusan – ellenőrizd a Previóban.';
+ if(previoCreated)draft.operatorReviewText+='\nAz opció legfeljebb 48 óráig érvényes: ha addig nem erősíted meg a Previóban, a rendszer automatikusan lemondja.';
  if(previoCreated)draft.operatorReviewText+=`\nPrevio (V2, automatikus): opció létrehozva a Previo-tesztben – azonosító ${previoCreated.resId}, ${list.length>1?'egységek '+list.join(', '):'egység '+unit}, lejár a foglalói határidővel${previoWriter.sendContact&&sentContact?'; kapcsolattartó: név, e-mail'+(sentContact.phone?', telefon':''):'; kapcsolattartó: csak név'}. A foglaló beérkezésekor a rendszer megerősíti.`;
  const proof=attestConfirmation({key:attestationKey,tenantId:record.tenantId,caseId:record.caseId,expectedRevision:record.revision,draft,booking,checkedAt:clock()});
  let saved;

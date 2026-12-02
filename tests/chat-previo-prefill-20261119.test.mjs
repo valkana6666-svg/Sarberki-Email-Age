@@ -45,20 +45,21 @@ test('own Previo booking: found by booking number over a wide window, with its (
  assert.equal(unitDecision([{objId:9,statusId:1,from:'2027-05-14',to:'2027-05-17',voucher:'SC-1111111111111111'}],{objId:9,arrival:'2027-05-14',departure:'2027-05-17',previoReference:v}).status,'taken');
 });
 
-test('approval of a pre-filled option: the expiry moves to the deposit deadline (modify + read-back); unverified → false',async()=>{
+test('approval of a pre-filled option: the expiry is never moved later (owner 2026-12-02: every option max 48 h); earlier → modify + read-back; unverified → false',async()=>{
  const x=buildModifyXml({resId:5,comId:6,cabin:'family',unit:'3',values:{arrival:'2027-05-14',departure:'2027-05-17'},totalHuf:180000,optionExpiresUtc:'2026-11-26T07:00:00.000Z'}).xml;
  assert.match(x,/<optionExpiration>2026-11-26 08:00:00<\/optionExpiration>/,'hotel-local time');
  assert.doesNotMatch(buildModifyXml({resId:5,comId:6,cabin:'family',unit:'3',values:{arrival:'2027-05-14',departure:'2027-05-17'},totalHuf:180000}).xml,/optionExpiration/);
  const env={PREVIO_WRITE_ENABLED:'sandbox-73521-only',PREVIO_HOTEL_ID:'73521',PREVIO_WRITE_PERMISSION_ID:'PERM-20261119-CHAT-PREFILL',PREVIO_API_KEY:'k'.repeat(20)};
  const tenantId='sarberki-test',caseId='tm-abcdefabcdefabcdefabcdef',voucher=voucherFor({tenantId,caseId});
- let expiry='2026-11-21 09:00:00';const posts=[];
+ let expiry='2026-11-28 09:00:00';const posts=[];
  const block=()=>`<reservations><reservation><resId>77</resId><comId>88</comId><voucher>${voucher}</voucher><optionExpiration>${expiry}</optionExpiration></reservation></reservations>`;
  const fetchImpl=async(u,o)=>{posts.push(String(u));if(String(u).endsWith('/reservation')){if(/<optionExpiration>/.test(o.body))expiry=o.body.match(/<optionExpiration>([^<]+)/)[1];return new Response('<reservations><reservation><resId>77</resId></reservation></reservations>');}return new Response(block());};
  const w=previoBookingWriter(env,fetchImpl);
  const args={tenantId,caseId,resId:77,values:{arrival:'2027-05-14',departure:'2027-05-17'},cabin:'family',unit:'3',totalHuf:180000,optionExpiresUtc:'2026-11-26T07:00:00.000Z'};
  assert.equal(await w.extendOption(args),true);assert.equal(expiry,'2026-11-26 08:00:00');
  const stubborn=previoBookingWriter(env,async(u,o)=>String(u).endsWith('/reservation')?new Response('<reservations><reservation><resId>77</resId></reservation></reservations>'):new Response(block()));
- expiry='2026-11-21 09:00:00';assert.equal(await stubborn.extendOption(args),false,'Previo kept the old expiry → the operator is told');
+ expiry='2026-11-28 09:00:00';assert.equal(await stubborn.extendOption(args),false,'Previo kept the old expiry → the operator is told');
+ expiry='2026-11-21 09:00:00';assert.equal(await w.extendOption(args),true);assert.equal(expiry,'2026-11-21 09:00:00','an earlier (48 h) expiry is kept, never extended');
 });
 
 test('#9 7005064928: the pre-fill writes the returning-guest price and a staff note into Previo',async()=>{
