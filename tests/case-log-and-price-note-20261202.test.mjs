@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {priceBreakdownNote} from '../shared-core/returning-guest.mjs';
-import {createChatIntakeHandler,chatSummary,validConversation} from '../netlify/functions/chat-intake.mjs';
+import {createChatIntakeHandler,chatSummary,validConversation,chatTranscript} from '../netlify/functions/chat-intake.mjs';
 import {prefillNote} from '../shared-core/server-chat-prefill.mjs';
 
 test('price note: no discount → list = paid, "Kedvezmény nincs", check passes',()=>{
@@ -52,7 +52,13 @@ test('chat-intake stores the whole chat in the case; a bad log is refused',async
  const calls=[];const fetchImpl=async(url,o={})=>{calls.push({url:String(url),body:o.body?JSON.parse(o.body):null});
   if(String(url).includes('/auth/v1/token'))return new Response(JSON.stringify({access_token:'jwt'}));return new Response(JSON.stringify({caseId:'tm-x',revision:1}));};
  const r=await createChatIntakeHandler({env,fetchImpl})(req(body));assert.equal(r.status,200);
- const text=JSON.stringify(calls.find(c=>c.url.endsWith('/rest/v1/rpc/sc_intake_create')).body);
- assert.match(text,/Teljes chat-beszélgetés/);assert.match(text,/🤖 Chatbot: Szabad, az ár 192 300 Ft\./);assert.match(text,/💬 Vendég: Deluxe faházat kérnénk\./);
+ const data=calls.find(c=>c.url.endsWith('/rest/v1/rpc/sc_intake_create')).body.p_data;
+ assert.deepEqual(data.callTranscript.lines,[{role:'agent',text:'Üdvözöljük!'},{role:'caller',text:'Deluxe faházat kérnénk.'},{role:'agent',text:'Szabad, az ár 192 300 Ft.'}]);
+ assert.doesNotMatch(data.messages[0].text,/Szabad, az ár/,'the engine still reads the guest lines only');
  assert.equal((await createChatIntakeHandler({env,fetchImpl})(req({...body,conversation:[{role:'x',text:'a'}]}))).status,400);
+});
+test('chat transcript shape: roles mapped, long lines cut, invalid log → none',()=>{
+ assert.deepEqual(chatTranscript([{role:'bot',text:'a  b'},{role:'guest',text:'c'}]),[{role:'agent',text:'a b'},{role:'caller',text:'c'}]);
+ assert.equal(chatTranscript([{role:'bot',text:'x'.repeat(3000)}])[0].text.length,1500);
+ assert.equal(chatTranscript([{role:'nobody',text:'x'}]),null);assert.equal(chatTranscript(undefined),null);
 });

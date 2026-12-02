@@ -19,6 +19,13 @@ const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'co
 export function validConversation(c){
  return Array.isArray(c)&&c.length>0&&c.length<=80&&c.every(x=>x&&typeof x==='object'&&['guest','bot'].includes(x.role)&&typeof x.text==='string'&&x.text.trim()&&x.text.length<=6000);
 }
+// The page's log → the stored transcript shape (agent = chatbot, caller = guest), within the transcript limits.
+export function chatTranscript(c){
+ if(!validConversation(c))return null;
+ const lines=[];let total=0;
+ for(const x of c.slice().reverse()){const t=x.text.trim().replace(/\s+/g,' ').slice(0,1500);if(total+t.length>60000)break;lines.unshift({role:x.role==='bot'?'agent':'caller',text:t});total+=t.length;}
+ return lines.length?lines:null;
+}
 export function chatSummary({head='',transcript=[],conversation,limit=7600}={}){
  const one=t=>String(t).trim().replace(/\s+/g,' ');
  if(!Array.isArray(conversation)||!conversation.length)
@@ -95,13 +102,15 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   const review=pricing?.decision?.status==='possible'||pricing?.decision?.status==='unknown'?'A törzsvendég-kedvezményhez kezelői ellenőrzés szükséges.\n\n':'';
   if(input.conversation!==undefined&&!validConversation(input.conversation))return json(400,{error:'INVALID_INPUT'});
   // Owner 2026-12-02 (quality and safety): the staff see the WHOLE chat – the guest's and the chatbot's lines – per case.
-  const summary=chatSummary({head:accepted+review,transcript:input.transcript,conversation:input.conversation});
+  // The engine reads the guest's own lines (as before); the full log is kept beside it (callTranscript, shown as chat).
+  const summary=chatSummary({head:accepted+review,transcript:input.transcript});
+  const chatLog=chatTranscript(input.conversation);
   const login=await intakeAccountToken(env,fetchImpl);if(login.stage)return json(503,{error:'TRY_LATER',stage:login.stage});
   const token=login.token;
   try{
    const transport=createSupabaseTransport({url:TEST_PROJECT+'/',publishableKey:env.SUPABASE_PUBLISHABLE_KEY,token,fetchImpl});
    const created=await createIntakeRequest({channel:'chat',externalId,facts:{...input.facts,...(phoneOk?{phone:input.phone.trim()}:{}),...(email?{email}:{}),language:input.language},summary,
-    transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:TENANT});
+    transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:TENANT,...(chatLog?{transcript:chatLog}:{})});
    // Owner 2026-11-19 (PERM-20261119-CHAT-PREFILL): a confirmed chat booking is pre-filled in Previo TEST as an option.
    let prefill={status:'off'};
    if(input.acceptedTotal!==undefined&&created?.caseId){

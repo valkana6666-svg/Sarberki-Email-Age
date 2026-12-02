@@ -113,7 +113,8 @@ export async function createIntakeRequest({channel,externalId,facts,summary,tran
  data.sender='intake:'+channel;
  data.sourceReceipt={provider:channel,external_id:externalId,received_at:at};
  // Owner 2026-11-27: the whole phone conversation so far (assistant + caller), shown in the daily view.
- if(channel==='phone'&&validTranscript(transcript))data.callTranscript={updatedAt:at,lines:transcript.map(l=>({role:l.role,text:l.text}))};
+ // Owner 2026-12-02: the whole chat (chatbot + guest) too, same shape; the daily view labels it by channel.
+ if(['phone','chat'].includes(channel)&&validTranscript(transcript))data.callTranscript={updatedAt:at,lines:transcript.map(l=>({role:l.role,text:l.text}))};
  data.state.values={...data.state.values,...v};
  const plan=await emailDraftWithCapacity({...serverInquiryOptions({tenantId,caseId,data},new Date(at)),message:summary},availabilitySource,{clock:()=>Date.parse(clock())});
  if(typeof plan.text!=='string'||!plan.text.trim())fail('INVALID_DRAFT');

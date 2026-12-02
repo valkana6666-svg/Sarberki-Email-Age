@@ -291,9 +291,10 @@ async function openTestMailboxCase(caseId,turn,status){
  }
  // Owner 2026-11-27: the whole phone conversation – the staff see everything that was said, also after the booking.
  if(record.callTranscript&&Array.isArray(record.callTranscript.lines)&&record.callTranscript.lines.length){
-  const head=document.createElement('h4');head.textContent='Teljes telefonos beszélgetés'+(record.callTranscript.updatedAt?' (frissítve: '+localTime(record.callTranscript.updatedAt)+')':'');
+  const chat=record.channel==='chat';
+  const head=document.createElement('h4');head.textContent=(chat?'Teljes chat-beszélgetés':'Teljes telefonos beszélgetés')+(record.callTranscript.updatedAt?' (frissítve: '+localTime(record.callTranscript.updatedAt)+')':'');
   const body=document.createElement('p');body.className='readout transcript';
-  body.textContent=record.callTranscript.lines.map(l=>(l.role==='agent'?'🤖 Asszisztens: ':'📞 Hívó: ')+l.text).join('\n\n');
+  body.textContent=record.callTranscript.lines.map(l=>(l.role==='agent'?(chat?'🤖 Chatbot: ':'🤖 Asszisztens: '):(chat?'💬 Vendég: ':'📞 Hívó: '))+l.text).join('\n\n');
   messages.append(head,body);
  }
  const values=record.values||{};
