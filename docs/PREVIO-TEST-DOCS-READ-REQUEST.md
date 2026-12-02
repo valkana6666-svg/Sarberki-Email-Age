@@ -9,3 +9,4 @@
 {"bank":true}
 {"list":true,"detail":true,"arrival":"2026-12-01","departure":"2028-01-31"}
 {"list":true,"detail":true,"arrival":"2027-09-01","departure":"2027-10-31"}
+{"list":true,"detail":true,"arrival":"2027-09-02","departure":"2027-10-30"}
