@@ -15,6 +15,26 @@ import {isTestGuestSender} from '../../gmail-policy.mjs';
 
 const ORIGIN='https://leafy-chimera-2403e5.netlify.app',TEST_PROJECT='https://mojnqizbcaczstguikpv.supabase.co',TENANT='sarberki-test';
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
+// Chat log sent by the page: [{role:'guest'|'bot',text}] (≤80 lines). Kept in the case summary (≤8000 chars together).
+export function validConversation(c){
+ return Array.isArray(c)&&c.length>0&&c.length<=80&&c.every(x=>x&&typeof x==='object'&&['guest','bot'].includes(x.role)&&typeof x.text==='string'&&x.text.trim()&&x.text.length<=6000);
+}
+export function chatSummary({head='',transcript=[],conversation,limit=7600}={}){
+ const one=t=>String(t).trim().replace(/\s+/g,' ');
+ if(!Array.isArray(conversation)||!conversation.length)
+  return head+'A vendég üzenetei a chatben (kezelői összefoglaló):\n'+transcript.map(t=>'– '+one(t)).join('\n');
+ const title='Teljes chat-beszélgetés (kezelői napló):\n';
+ for(const botMax of [1200,600,300,150]){
+  const lines=conversation.map(x=>x.role==='guest'?'💬 Vendég: '+one(x.text):'🤖 Chatbot: '+(one(x.text).length>botMax?one(x.text).slice(0,botMax-1)+'…':one(x.text)));
+  const text=head+title+lines.join('\n');
+  if(text.length<=limit)return text;
+  if(botMax===150){ // still too long: keep the newest lines
+   const keep=[];let size=head.length+title.length+40;
+   for(const l of lines.slice().reverse()){if(size+l.length+1>limit)break;keep.unshift(l);size+=l.length+1;}
+   return head+title+'(a beszélgetés eleje rövidítve)\n'+keep.join('\n');
+  }
+ }
+}
 const KEYS='consent,facts,language,phone,transcript',KEYS_EMAIL='consent,email,facts,language,phone,transcript';
 // Owner 2026-11-19 (two-step chat): acceptedTotal = the price the guest accepted with „Foglalás véglegesítése”.
 const KEY_SETS=[KEYS,KEYS_EMAIL,'acceptedTotal,'+KEYS,'acceptedTotal,consent,email,facts,language,phone,transcript'];
@@ -39,9 +59,9 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   if(env.INTAKE_ENABLED!=='test-only'||env.INTAKE_CHAT_ENABLED!=='test-only'||env.SUPABASE_URL!==TEST_PROJECT)return json(503,{error:'INTAKE_DISABLED'});
   if(request.method!=='POST')return json(405,{error:'METHOD_NOT_ALLOWED'});
   if(request.headers.get('origin')!==ORIGIN||request.headers.get('sec-fetch-site')!=='same-origin'||request.headers.get('content-type')?.split(';')[0]!=='application/json')return json(403,{error:'FORBIDDEN'});
-  const raw=await request.text();if(raw.length>12000)return json(413,{error:'TOO_LARGE'});
+  const raw=await request.text();if(raw.length>64000)return json(413,{error:'TOO_LARGE'});
   let input;try{input=JSON.parse(raw);}catch{return json(400,{error:'INVALID_INPUT'});}
-  if(!input||typeof input!=='object'||Array.isArray(input)||!KEY_SETS.includes(Object.keys(input).filter(k=>k!=='requestId').sort().join(',')))return json(400,{error:'INVALID_INPUT'});
+  if(!input||typeof input!=='object'||Array.isArray(input)||!KEY_SETS.includes(Object.keys(input).filter(k=>k!=='requestId'&&k!=='conversation').sort().join(',')))return json(400,{error:'INVALID_INPUT'});
   if(input.consent!==true)return json(400,{error:'CONSENT_REQUIRED'});
   // Owner 2026-11-14: phone and/or e-mail - at least one valid contact (the e-mail receives the confirmation + voucher).
   const phoneOk=typeof input.phone==='string'&&/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(input.phone.trim()),email=typeof input.email==='string'?input.email.trim().replace(/[.,;]+$/u,''):''; // iOS trailing '.' (owner test 2026-11-15)
@@ -73,7 +93,9 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
     (now===input.acceptedTotal?' (árlista szerint egyezik).':Number.isSafeInteger(now)?' – FIGYELEM: az árlista most '+hufText(now)+' Ft, ellenőrizd.':' – az ár újraszámítása nem sikerült, ellenőrizd.')+'\n\n';
   }
   const review=pricing?.decision?.status==='possible'||pricing?.decision?.status==='unknown'?'A törzsvendég-kedvezményhez kezelői ellenőrzés szükséges.\n\n':'';
-  const summary=accepted+review+'A vendég üzenetei a chatben (kezelői összefoglaló):\n'+input.transcript.map(t=>'– '+t.trim().replace(/\s+/g,' ')).join('\n');
+  if(input.conversation!==undefined&&!validConversation(input.conversation))return json(400,{error:'INVALID_INPUT'});
+  // Owner 2026-12-02 (quality and safety): the staff see the WHOLE chat – the guest's and the chatbot's lines – per case.
+  const summary=chatSummary({head:accepted+review,transcript:input.transcript,conversation:input.conversation});
   const login=await intakeAccountToken(env,fetchImpl);if(login.stage)return json(503,{error:'TRY_LATER',stage:login.stage});
   const token=login.token;
   try{

@@ -68,3 +68,20 @@ export function returningSentence(returning,quote){
  const amt=quote?.returningDiscount?.amount;
  return ` Visszatérő vendég. ${returning.pct} százalék törzsvendég kedvezmény jár neki. Az árból a ${returning.pct} százalék már le lett vonva${Number.isFinite(amt)?` (${amt} Ft)`:''}.`;
 }
+
+// Owner 2026-12-02: every discount with its percent and amount in the Previo note, and a check that it was deducted,
+// so the staff see it plainly. Previo drops „%” „:” „,” „-” „=” → words, digits, dots and brackets only.
+export function priceBreakdownNote(quote){
+ const n=v=>Number.isSafeInteger(v)?v:null,acc=n(quote?.accommodation),tax=n(quote?.tourismTax)??0;
+ if(acc===null||acc<=0)return '';
+ const list=n(quote.listAccommodation)??n(quote.accommodationBeforeDiscount)??acc;
+ const ret=n(quote.returningDiscount?.amount)??0,week=n(quote.weeklyFree?.amount)??0,pct=Number(quote.returningDiscount?.pct);
+ const total=n(quote.total)&&quote.total>=acc?quote.total:acc;
+ const parts=[` Árbontás. Listaár szállás ${list} Ft.`];
+ if(ret>0)parts.push(` Törzsvendég kedvezmény ${Number.isFinite(pct)?pct+' százalék ':''}levonva ${ret} Ft.`);
+ if(week>0)parts.push(` Hetedik éjszaka ingyen ${quote.weeklyFree.freeNights??''} éjszaka levonva ${week} Ft.`.replace('ingyen  éjszaka','ingyen'));
+ if(!ret&&!week)parts.push(' Kedvezmény nincs.');
+ parts.push(` Szállásdíj ${acc} Ft. IFA ${tax} Ft. Összesen ${total} Ft.`);
+ parts.push(list-ret-week===acc?' Levonás ellenőrizve.':' Levonás nem egyezik. Ellenőrizd az árat.');
+ return parts.join('');
+}

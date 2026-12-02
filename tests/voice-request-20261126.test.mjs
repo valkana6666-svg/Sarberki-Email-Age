@@ -93,7 +93,7 @@ test('Previo pre-fill, phone: its own switch, phone source, phone note (no „Ch
  assert.equal((await prefillChatBooking({...base,env:{CHAT_PREVIO_PREFILL:'test-only'}})).status,'off','the chat switch does not open the phone');
  assert.equal((await prefillChatBooking({...base,channel:'sms',env:{VOICE_INTAKE:'test-only'}})).status,'off');
  const r=await prefillChatBooking({...base,env:{VOICE_INTAKE:'test-only'}});
- assert.equal(r.status,'created');assert.equal(calls[0].channel,'phone');assert.equal(calls[0].note,PHONE_NOTE);assert.doesNotMatch(PHONE_NOTE,/Chatből|[,:-]/);
+ assert.equal(r.status,'created');assert.equal(calls[0].channel,'phone');assert.ok(calls[0].note.startsWith(PHONE_NOTE+' Árbontás.'),calls[0].note);assert.match(calls[0].note,/Levonás ellenőrizve\.$/); // owner 2026-12-02: price breakdownassert.doesNotMatch(PHONE_NOTE,/Chatből|[,:-]/);
  assert.equal(calls[0].contactName,'Telefonos foglalás');assert.equal(calls[0].totalHuf,252000);assert.equal(history,0);
  assert.equal(calls[0].optionExpiresUtc,new Date(NOW+PREFILL_OPTION_HOURS*3600000).toISOString());
  assert.equal(calls[0].contact,null,'not a test-pair address: no contact data to Previo');

@@ -92,7 +92,7 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
    if(mailOk())mail.value=mailVal();
    if(!valid()){explain();if(!hint.textContent)hint.textContent=!check.checked?t.needConsent:t.needContact;return;}
    hint.textContent='';send.dataset.busy='1';send.disabled=true;
-   const base={facts:stayFacts(),phone:phone.value.trim(),email:mailOk()?mailVal():mail.value.trim(),name:pname.value.trim(),language:session.language,transcript:said.slice(-12)};
+   const base={facts:stayFacts(),phone:phone.value.trim(),email:mailOk()?mailVal():mail.value.trim(),name:pname.value.trim(),language:session.language,transcript:said.slice(-12),conversation:conversationLog()};
    const lang=session.language;
    const contact=base.name&&mailOk()&&phoneOk()?{name:base.name,email:base.email,phone:base.phone}:null;
    const requestId=globalThis.crypto?.randomUUID?.();
@@ -100,7 +100,7 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
    const finalStep=(label,extra,doneText)=>{
     const go=document.createElement('button');go.type='button';go.textContent=label;const res=document.createElement('p');res.setAttribute('role','status');
     go.addEventListener('click',async()=>{if(go.dataset.busy==='1')return;go.dataset.busy='1';go.disabled=true;
-     const ok=await requestSender({...base,...extra,requestId});
+     const ok=await requestSender({...base,conversation:conversationLog(),...extra,requestId});
      if(ok==='PRICE_CHANGED'&&offerProvider){
       res.textContent=t.checking;
       const next=await offerProvider({facts:base.facts,language:lang,...(contact?{contact}:{})});
@@ -117,19 +117,19 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
    };
    const known=autoOffer&&autoOffer.key===factsKey(base.facts)?autoOffer.offer:null;
    if(known?.status==='AVAILABLE'&&!(contact&&offerProvider)){ // complete contact details need a personalized quote first
-    const ok=await requestSender({...base,acceptedTotal:known.total,requestId});
+    const ok=await requestSender({...base,conversation:conversationLog(),acceptedTotal:known.total,requestId});
     if(ok===true){box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:t.confirmed}));append('Sárberki',t.confirmed,lang);}
     else{result.textContent=t.fail;send.disabled=false;delete send.dataset.busy;}
     return;
    }
    if(known?.status==='UNAVAILABLE'){
-    const ok=await requestSender({...base,requestId});
+    const ok=await requestSender({...base,conversation:conversationLog(),requestId});
     if(ok){box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:t.sent}));}
     else{result.textContent=t.fail;send.disabled=false;delete send.dataset.busy;}
     return;
    }
    if(!offerProvider){ // no offer service: the request goes to the team at once (as before)
-    const ok=await requestSender({...base,requestId});
+    const ok=await requestSender({...base,conversation:conversationLog(),requestId});
     if(ok){box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:t.sent}));}
     else{result.textContent=t.fail;send.disabled=false;delete send.dataset.busy;}
     return;
@@ -154,8 +154,13 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
   box.replaceChildren(title,nlabel,label,elabel,hint,consent,send,note,result);
  }
  if(box){box.className='chat-request';box.hidden=true;log.after(box);}
+ // Owner 2026-12-02: the whole visible chat (guest + chatbot) goes with the request, for the staff's case log.
+ function conversationLog(){
+  return [...log.querySelectorAll('.entry')].map(e=>({role:e.dataset.role==='guest'?'guest':'bot',text:(e.children[1]?.textContent||'').trim().slice(0,6000)})).filter(x=>x.text).slice(-80);
+ }
  function append(who,text,lang,review=''){
   const item=document.createElement('div');item.className='entry';item.lang=lang==='si'?'sl':lang;
+  item.dataset.role=who==='Sárberki'?'bot':'guest';
   const name=document.createElement('div');name.className='sender';name.textContent=who;
   const body=document.createElement('div');body.textContent=text;item.append(name,body);
   if(operator&&lang!=='hu'&&review){

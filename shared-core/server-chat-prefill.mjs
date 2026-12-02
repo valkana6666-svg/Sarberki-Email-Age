@@ -12,7 +12,7 @@ import {unitsForCabin} from './server-test-mailbox-confirm.mjs';
 import {fetchPublicPriceReference} from '../price-source/public-price-fallback.mjs';
 import {isTestGuestSender} from '../gmail-policy.mjs';
 import {previoGuestHistoryChecker} from './server-previo-guest-history.mjs';
-import {applyReturningDiscount,returningSentence} from './returning-guest.mjs';
+import {applyReturningDiscount,returningSentence,priceBreakdownNote} from './returning-guest.mjs';
 
 export const PREFILL_SWITCH='test-only';
 export const PREFILL_OPTION_HOURS=48;
@@ -38,7 +38,7 @@ export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantI
  // Contact data to Previo: TEST test-pair senders only (AGENTS: no real guest data on TEST).
  const contact=isTestGuestSender(mail)?{email:mail,phone:/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(tel)?tel:null}:null;
  const values={arrival:input.arrival,departure:input.departure,adults:String(input.adults),children:String(input.children.length),child_ages:input.children.join(',')};
- const note=channel==='phone'?PHONE_NOTE.replace('Telefonról érkezett.','Telefonról érkezett.'+returningSentence(returning,quote))+weeklyNote(quote):prefillNote(returning,quote);
+ const note=(channel==='phone'?PHONE_NOTE.replace('Telefonról érkezett.','Telefonról érkezett.'+returningSentence(returning,quote))+weeklyNote(quote):prefillNote(returning,quote))+priceBreakdownNote(quote);
  // P0 collision safety (owner 2026-12-01): each unit is checked fresh just before the write. If Previo still refuses the
  // unit (another request or an outside booking took it in between: 1001 → UNIT_TAKEN), the next free unit of the SAME
  // type is tried; nothing else is retried, and success is reported only after Previo's own answer.

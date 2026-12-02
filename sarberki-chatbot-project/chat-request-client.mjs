@@ -29,10 +29,10 @@ export function createChatOfferProvider({request=fetch}={}){
  };
 }
 export function createChatRequestSender({request=fetch}={}){
- return async({facts,phone,email='',name='',language,transcript,acceptedTotal,requestId})=>{
+ return async({facts,phone,email='',name='',language,transcript,conversation,acceptedTotal,requestId})=>{
   try{
    const r=await request('/.netlify/functions/chat-intake',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:true,facts:{...facts,...(name?{name}:{})},language,phone,transcript,...(requestId?{requestId}:{}),...(email?{email}:{}),...(Number.isSafeInteger(acceptedTotal)?{acceptedTotal}:{})})});
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:true,facts:{...facts,...(name?{name}:{})},language,phone,transcript,...(requestId?{requestId}:{}),...(Array.isArray(conversation)&&conversation.length?{conversation:conversation.slice(-80)}:{}),...(email?{email}:{}),...(Number.isSafeInteger(acceptedTotal)?{acceptedTotal}:{})})});
    if(r.status===409){const b=await r.json();if(b?.error==='PRICE_CHANGED')return 'PRICE_CHANGED';}
    return r.ok;
   }catch{return false;}
