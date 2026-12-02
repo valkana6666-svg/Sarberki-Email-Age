@@ -13,7 +13,8 @@ const file=readFileSync('docs/V3-ELEVENLABS-PROMPT.md','utf8'),prompt=file.slice
 const H={'xi-api-key':key,'Content-Type':'application/json',Accept:'application/json'};
 const body={name:NAME,tags:['sarberki-test'],conversation_config:{
  agent:{first_message:'Üdvözlöm! A Sárberki Horgásztó automatikus asszisztense vagyok. Miben segíthetek?',language:'hu',
-  prompt:{prompt,llm:'gemini-2.5-flash',temperature:0,tools:[{type:'webhook',name:'sarberki_reply',
+  prompt:{prompt,llm:'gemini-2.5-flash',temperature:0,
+   built_in_tools:{language_detection:{type:'system',name:'language_detection',description:'',params:{system_tool_type:'language_detection'}}},tools:[{type:'webhook',name:'sarberki_reply',
    description:'A Sárberki saját rendszerének válasza. Minden hívói megszólalás után kötelező meghívni; a válasz reply mezőjét szó szerint kell elmondani.',
    response_timeout_secs:8,
    api_schema:{url:URL,method:'POST',request_headers:{'x-sarberki-voice-key':voiceKey},
@@ -46,6 +47,11 @@ const body={name:NAME,tags:['sarberki-test'],conversation_config:{
      conversation_history:{type:'string',description:'',dynamic_variable:'system__conversation_history'},
      language:{type:'string',description:'A hívó nyelve: hu, de, en vagy si.',enum:['hu','de','en','si']}},required:['caller_messages','name','email','consent','conversation_id']}}}]}},
  tts:{voice_id:VOICE,model_id:'eleven_flash_v2_5'},
+ // Owner 2026-12-02 („kapcsold be a nyelveket”): German and English next to Hungarian, with automatic language
+ // detection. Slovenian is not offered by the chosen voice model (eleven_flash_v2_5 has no „sl”) – owner's decision.
+ language_presets:{
+  de:{overrides:{agent:{first_message:'Grüß Gott! Ich bin der automatische Assistent des Sárberki Angelsees. Wie kann ich Ihnen helfen?',language:'de'}}},
+  en:{overrides:{agent:{first_message:'Hello! I am the automatic assistant of Sárberki Fishing Lake. How can I help you?',language:'en'}}}},
  // Owner 2026-11-26: a call lasts at most 5 minutes (prepaid number + agent minutes).
  conversation:{max_duration_seconds:300},
  // Owner's call 2026-11-26: „horgászjegyeket” was heard as „horgászigényeket” – our own words for the speech recogniser.
@@ -65,7 +71,7 @@ const r=found?await fetch(API+'/v1/convai/agents/'+found.agent_id,{method:'PATCH
  :await fetch(API+'/v1/convai/agents/create',{method:'POST',headers:H,body:JSON.stringify(body)});
 const j=await r.json().catch(()=>({}));
 const id=j.agent_id||found?.agent_id;
-if(!r.ok||!id)throw new Error('TEST agent update failed: HTTP '+r.status);
+if(!r.ok||!id){console.log('DETAIL',JSON.stringify(j?.detail??j).slice(0,1500));throw new Error('TEST agent update failed: HTTP '+r.status);}
 console.log('AGENT',r.status,found?'updated':'created',id);
 if(id){const g=await fetch(API+'/v1/convai/agents/'+id,{headers:H}).then(x=>x.json());
  const c=g.conversation_config||{};const tools=c.agent?.prompt?.tools||[];
@@ -77,5 +83,6 @@ if(id){const g=await fetch(API+'/v1/convai/agents/'+id,{headers:H}).then(x=>x.js
   }
   console.log('LOYALTY CHECK PASS: TEST prompt and accepted_total schema read back');
  }
+ console.log('LANGS',JSON.stringify(Object.keys(c.language_presets||{})),'DETECTION',!!c.agent?.prompt?.built_in_tools?.language_detection,'TTS',c.tts?.model_id);
  console.log('CHECK',JSON.stringify({name:g.name,language:c.agent?.language,voice:c.tts?.voice_id,model:c.tts?.model_id,llm:c.agent?.prompt?.llm,
   tools:tools.map(t=>({name:t.name,type:t.type,url:t.api_schema?.url,hasHeader:!!t.api_schema?.request_headers})),promptStart:(c.agent?.prompt?.prompt||'').slice(0,60)}));}
