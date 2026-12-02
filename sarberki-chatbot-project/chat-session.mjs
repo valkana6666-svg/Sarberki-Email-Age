@@ -2,6 +2,7 @@ import {normalizeInquiryInput} from '../intake-normalize.mjs';
 import {buildChatInquiryReply} from '../shared-core/inquiry-channel-adapters.mjs';
 import {chatbotReply,renderChatbotIntent} from '../chatbot-v1.mjs';
 import {guestFactAnswers} from '../business/sarberki/guest-facts.mjs';
+import {cabinQuestionAnswer} from '../business/sarberki/cabin-question.mjs';
 // Owner 2026-11-27 (question bank, live): the fact-bound model replaced the approved price / capacity / deposit /
 // cancellation / check-in / pet / booking answers with a vague „it depends” – these keep the rule answer (no model call).
 export const FIXED_FACT_INTENTS=new Set(['price','capacity','deposit','cancel','checkin','pet','booking']);
@@ -118,6 +119,12 @@ export function createChatInquirySession({language='auto',clock=()=>new Date()}=
    {const ga=guestFactAnswers(message,language);
     if(ga.length){const p0=normalizeInquiryInput({sourceChannel:'web_form',rawText:message,now}).normalized;
      if(!p0.dates&&!Number.isInteger(p0.adults)&&!Number.isInteger(p0.guests)&&!Number.isInteger(p0.children))return {response:{...faq,reply:ga.join(' ')},text:ga.join(' '),operatorReviewText:guestFactAnswers(message,'hu').join(' '),decision:null,noAssist:true};}}
+   // Owner's phone test 2026-12-02: a question about a cabin (how many fit, base price, the split house's units)
+   // is answered, not taken as the cabin choice; no facts change (business/sarberki/cabin-question.mjs).
+   if(message.trim()){const p1=normalizeInquiryInput({sourceChannel:'web_form',rawText:message,now}).normalized;
+    const stay=!!p1.dates||Number.isInteger(p1.adults)||Number.isInteger(p1.guests)||Number.isInteger(p1.children);
+    const cq=cabinQuestionAnswer(message,language,{hasStayFacts:stay});
+    if(cq)return {response:{...faq,reply:cq.text},text:cq.text,operatorReviewText:cabinQuestionAnswer(message,'hu',{hasStayFacts:stay})?.text||cq.text,decision:null,noAssist:true,cabinInfo:cq.kind};}
    // A stay request usually starts with dates and the party, not with "is there a free place?" (owner demo check
    // 2026-11-11): stay dates together with a party size also open the booking conversation; FAQ questions do not.
    if(faq.intent==='availability')bookingContext=true;

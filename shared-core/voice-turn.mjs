@@ -11,6 +11,7 @@ import {normalizeSpoken,speakNumbersHu} from './voice-normalize.mjs';
 import {PLACEHOLDER} from './inquiry-channel-adapters.mjs';
 import {depositPolicyForBooking} from '../sarberki-core.mjs';
 import {cabinPriceInfo} from '../business/sarberki/cabin-price-info.mjs';
+import {cabinQuestionAnswer} from '../business/sarberki/cabin-question.mjs';
 import {isTubTurn,tubTexts,parseTubRequest,tubReply} from './voice-tub.mjs';
 import {chatbotReply} from '../chatbot-v1.mjs';
 const cabinPriceQuestion=t=>chatbotReply({message:t}).intent==='price';
@@ -232,6 +233,8 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  // Owner 2026-11-27: on the phone the price answer is the cabin line(s) + the question for the dates; the season,
  // one-night and tourist-tax details come with the offer for the dates.
  if(source==='engine'&&/alapára|alapáraink|Grundpreis|base price|osnovn/iu.test(String(text).slice(0,60))&&cabinPriceQuestion(last))text=cabinPriceInfo(last,lang,{short:true});
+ // A cabin price question answered by the shared engine (cabin-question.mjs): the short phone form of the prices.
+ if(source==='engine'&&r.cabinInfo==='price'){const q=cabinQuestionAnswer(last,lang,{short:true});if(q)text=q.text;}
  // Owner's German test call 2026-12-02: „Ich möchte reservieren” got the chat sentence („hier im Chat buchen”) read out.
  // On the phone the booking answer names the phone, with the same facts asked for.
  if(source==='engine'&&r.response?.intent==='booking')text=PHONE_BOOKING[lang]||PHONE_BOOKING.hu;
