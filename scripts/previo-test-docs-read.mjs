@@ -35,7 +35,7 @@ if(req.list===true&&/^\d{4}-\d{2}-\d{2}$/.test(req.arrival||'')&&/^\d{4}-\d{2}-\
   body:`<?xml version="1.0"?><request><hotId>73521</hotId><term><from>${req.arrival}</from><to>${req.departure}</to></term><termType>overlap</termType><statuses>${[1,2,3,4,5,6,7,8,9,10].map(i=>`<cosId>${i}</cosId>`).join('')}</statuses></request>`});
  const text=await r.text();console.log('LIST',r.status,(text.match(/<message>([^<]{0,160})/)||[])[1]||'');
  for(const b of [...text.matchAll(/<reservation>([\s\S]*?)<\/reservation>/g)].map(m=>m[1]))
-  console.log('ITEM',JSON.stringify({resId:b.match(/<resId>(\d+)/)?.[1],statusId:b.match(/<statusId>(\d+)/)?.[1],from:b.match(/<term>\s*<from>([^<]{10})/)?.[1],to:b.match(/<term>[\s\S]*?<to>([^<]{10})/)?.[1],objId:b.match(/<object>\s*<objId>(\d+)/)?.[1],voucher:b.match(/<voucher>([^<]{0,30})<\/voucher>/)?.[1]||null,created:b.match(/<created>([^<]{10})/)?.[1]}));
+  console.log('ITEM',JSON.stringify({resId:b.match(/<resId>(\d+)/)?.[1],statusId:b.match(/<statusId>(\d+)/)?.[1],from:b.match(/<term>\s*<from>([^<]{10})/)?.[1],to:b.match(/<term>[\s\S]*?<to>([^<]{10})/)?.[1],objId:b.match(/<object>\s*<objId>(\d+)/)?.[1],voucher:b.match(/<voucher>([^<]{0,30})<\/voucher>/)?.[1]||null,created:b.match(/<created>([^<]{10})/)?.[1],...(req.detail===true?{price:b.match(/<price>([\d.]+)/)?.[1]||null,src:(b.match(/Chatből|Telefonról érkezett|A napi kezelőből érkezett/)||[])[0]||null,checked:/Levonás ellenőrizve/.test(b),expires:b.match(/<optionExpiration>([^<]{0,25})/)?.[1]||b.match(/<expiration>([^<]{0,25})/)?.[1]||null}:{})}));
  process.exit(0);
 }
 if(!/^SC-[0-9A-F]{16}$/.test(req.voucher||'')||!/^\d{4}-\d{2}-\d{2}$/.test(req.arrival||'')||!/^\d{4}-\d{2}-\d{2}$/.test(req.departure||'')){console.log('BLOCKED request');process.exit(1);}

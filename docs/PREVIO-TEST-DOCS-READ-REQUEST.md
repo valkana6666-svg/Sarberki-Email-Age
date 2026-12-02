@@ -7,3 +7,4 @@
 {"bank":true}
 {"bank":true}
 {"bank":true}
+{"list":true,"detail":true,"arrival":"2026-12-01","departure":"2028-01-31"}
