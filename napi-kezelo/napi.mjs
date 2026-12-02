@@ -53,8 +53,8 @@ const emailReader=createDailyEmailReader({canRead:()=>authenticated,restoreSessi
  }});
 // Encrypted local copy of the read mail list, selection and local reply preview, so an iOS relaunch does not
 // force a re-read. AES-GCM with a per-login key that only an authenticated, non-idle server session returns;
-// expires after 30 minutes and is deleted on lock/logout. Never a Gmail token; never plaintext.
-const STATE_STORE='sarberki-napi-state',STATE_TTL_MS=30*60*1000,encoder=new TextEncoder();
+// expires after 4 hours (the server idle limit) and is deleted on lock/logout. Never a Gmail token; never plaintext.
+const STATE_STORE='sarberki-napi-state',STATE_TTL_MS=4*60*60*1000,encoder=new TextEncoder();
 let stateKey=null,saveTimer=null,saveQueue=Promise.resolve();
 function rememberKey(meta){stateKey=/^[a-f0-9]{64}$/.test(meta?.stateKey||'')?meta.stateKey:null;if(KNOWN_TENANTS.includes(meta?.tenantId))TENANT=meta.tenantId;return meta;}
 const toB64=bytes=>{let out='';for(let i=0;i<bytes.length;i+=0x8000)out+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(out);};
@@ -819,7 +819,7 @@ async function loadCases({selectAvailable=false}={}){
 }
 el('load-cases').addEventListener('click',()=>loadCases());
 // App switch (iPhone): conceal, keep in-memory state, and on return let the server decide.
-// The server enforces the 30 minute inactivity limit; a rejected restore locks and clears.
+// The server enforces the 4-hour inactivity limit; a rejected restore locks and clears.
 let concealed=false,lastActivity=0;
 const ACTIVITY_REFRESH_MS=5*60*1000,SWITCH_MARK='sarberki-napi-concealed-at';
 const authError=error=>['AUTH_REQUIRED','FORBIDDEN'].includes(error?.message);
@@ -854,8 +854,8 @@ function activity(){
 }
 for(const type of ['pointerdown','keydown'])document.addEventListener(type,activity,{capture:true,passive:true});
 let reloadedAfterSwitch=false;
-// Only a switch within the 30 minute idle window counts; the server still decides the session.
-try{const at=Number(localStorage.getItem(SWITCH_MARK));reloadedAfterSwitch=at>0&&Date.now()-at<30*60*1000;}catch{}
+// Only a switch within the 4-hour idle window counts; the server still decides the session.
+try{const at=Number(localStorage.getItem(SWITCH_MARK));reloadedAfterSwitch=at>0&&Date.now()-at<4*60*60*1000;}catch{}
 forgetSwitch();
 addEventListener('pagehide',conceal);
 addEventListener('pageshow',event=>{if(event.persisted)void reveal();});

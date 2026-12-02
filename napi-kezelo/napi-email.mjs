@@ -75,7 +75,7 @@ export function createDailyEmailReader({canRead,restoreSession,loadGoogleImpl=lo
    'Emberi jóváhagyás szükséges; ez nem mentett foglalás, nem küldés és nem Previo-foglalás.'];
   el('email-draft-checks').replaceChildren(...items.map(text=>{const li=documentImpl.createElement('li');li.textContent=text;return li;}));
   el('email-draft-text').value=draft.text;el('email-draft-text').disabled=false;el('email-draft-review').textContent=reviewDisplay(draft.text,draft.operatorReviewText);
-  el('email-draft-status').textContent='Helyi előnézet a közös döntési magból: nincs mentve, nem küldhető, nem Previo-foglalás. A szöveg itt szerkeszthető; csak titkosított, 30 percig érvényes helyi másolat készül.';
+  el('email-draft-status').textContent='Helyi előnézet a közös döntési magból: nincs mentve, nem küldhető, nem Previo-foglalás. A szöveg itt szerkeszthető; csak titkosított, 4 óráig érvényes helyi másolat készül.';
   onChange();
  }
  el('email-draft-text').addEventListener('input',()=>onChange());
@@ -299,9 +299,9 @@ export function createDailyEmailReader({canRead,restoreSession,loadGoogleImpl=lo
   if(p&&previewSource&&str(p.text,20000)&&str(p.review,40000)&&Array.isArray(p.checks)&&p.checks.length<=40&&p.checks.every(x=>str(x,1000))){
    el('email-draft-checks').replaceChildren(...p.checks.map(text=>{const li=documentImpl.createElement('li');li.textContent=text;return li;}));
    el('email-draft-text').value=p.text;el('email-draft-text').disabled=false;el('email-draft-review').textContent=p.review;
-   el('email-draft-status').textContent='Helyi előnézet visszaállítva (titkosított, 30 percig érvényes helyi másolat): nincs mentve foglalásként, nem küldhető, nem Previo-foglalás.';
+   el('email-draft-status').textContent='Helyi előnézet visszaállítva (titkosított, 4 óráig érvényes helyi másolat): nincs mentve foglalásként, nem küldhető, nem Previo-foglalás.';
   }
-  el('email-status').textContent=messages.length+' levél visszaállítva a titkosított, 30 percig érvényes helyi másolatból. Új levelekhez olvassa be újra a postafiókot.';
+  el('email-status').textContent=messages.length+' levél visszaállítva a titkosított, 4 óráig érvényes helyi másolatból. Új levelekhez olvassa be újra a postafiókot.';
   onChange();return true;
  }
  return {clear,setEnabled,suspend,conceal,reveal,snapshot,restoreSnapshot,requestSendToken};

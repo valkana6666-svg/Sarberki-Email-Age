@@ -7,7 +7,8 @@ import {serverDeployment} from './server-deployment.mjs';
 const name='__Host-sarberki-operator',ttl=7*24*60*60*1000;
 // Inactivity limit, decided only by the server clock inside the encrypted cookie.
 // The skew allowance only tolerates clock differences between function instances.
-const idle=30*60*1000,skew=60*1000;
+// Owner 2026-12-02: „legyen 4 óra” (was 30 minutes): a whole shift without a new sign-in; the 7-day limit stays.
+const idle=4*60*60*1000,skew=60*1000;
 export const clearOperatorCookie=name+'=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT';
 export class OperatorSessionError extends Error{
  constructor(status,code,setCookie=null,category=code){super(code);this.status=status;this.code=code;this.setCookie=setCookie;this.category=category;}

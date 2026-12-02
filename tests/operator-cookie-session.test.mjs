@@ -100,7 +100,7 @@ function encode(payload,key){
  const encrypted=Buffer.concat([cipher.update(JSON.stringify(payload),'utf8'),cipher.final()]);
  return name+'='+['v1',iv.toString('base64url'),encrypted.toString('base64url'),cipher.getAuthTag().toString('base64url')].join('.');
 }
-const IDLE=30*60*1000;
+const IDLE=4*60*60*1000; // owner 2026-12-02: 4 hours (was 30 minutes)
 test('real AEAD cookie has only refresh/CSRF/absolute expiry/idle deadline and is never disclosed in metadata',async()=>{
  const f=fixture(),logged=await f.login(),payload=decode(logged.setCookie,f.env.SARBERKI_OPERATOR_SESSION_KEY);
  assert.deepEqual(Object.keys(payload).sort(),['csrfToken','expiresAt','idleExpiresAt','refreshToken']);assert.equal(payload.expiresAt,f.state.time+7*86400000);
@@ -406,14 +406,14 @@ test('late anonymous restore response cannot erase a newer successful login cook
  assert.equal(stale.headers['Set-Cookie'],undefined);
 });
 
-test('server-side 30 minute idle limit: return after 1/5/15/29 minutes keeps the session, 30 minutes requires login',async()=>{
- for(const minutes of [1,5,15,29]){
+test('server-side 4-hour idle limit: return after 1/30/180/239 minutes keeps the session, 4 hours requires login',async()=>{
+ for(const minutes of [1,30,180,239]){
   const f=fixture(),logged=await f.login();f.state.time+=minutes*60000;
   const restored=await f.session.restore(event({cookie:cookieHeader(logged.setCookie)}));
   assert.equal(restored.metadata.csrfToken,logged.metadata.csrfToken,String(minutes));
   assert.equal(decode(restored.setCookie,f.env.SARBERKI_OPERATOR_SESSION_KEY).idleExpiresAt,f.state.time+IDLE,String(minutes));
  }
- for(const minutes of [30,31,180]){
+ for(const minutes of [240,241,600]){
   const f=fixture(),logged=await f.login();f.state.time+=minutes*60000;f.state.calls=[];
   await assert.rejects(f.session.restore(event({cookie:cookieHeader(logged.setCookie)})),error=>error.status===401&&error.code==='AUTH_REQUIRED'&&error.category==='SESSION_IDLE'&&error.setCookie===null);
   await assert.rejects(f.session.protectedRead(event({cookie:cookieHeader(logged.setCookie),csrf:logged.metadata.csrfToken})),error=>error.status===401&&error.category==='SESSION_IDLE');
@@ -422,13 +422,13 @@ test('server-side 30 minute idle limit: return after 1/5/15/29 minutes keeps the
 });
 test('activity slides the idle deadline; an older cookie cannot be replayed past its own deadline; absolute limit still applies',async()=>{
  const f=fixture(),logged=await f.login();
- f.state.time+=20*60000;const a=await f.session.restore(event({cookie:cookieHeader(logged.setCookie)}));
- f.state.time+=20*60000;const b=await f.session.protectedRead(event({cookie:cookieHeader(a.setCookie),csrf:logged.metadata.csrfToken}));
+ f.state.time+=150*60000;const a=await f.session.restore(event({cookie:cookieHeader(logged.setCookie)}));
+ f.state.time+=150*60000;const b=await f.session.protectedRead(event({cookie:cookieHeader(a.setCookie),csrf:logged.metadata.csrfToken}));
  await assert.rejects(f.session.restore(event({cookie:cookieHeader(logged.setCookie)})),error=>error.category==='SESSION_IDLE');
  assert.equal(decode(b.setCookie,f.env.SARBERKI_OPERATOR_SESSION_KEY).idleExpiresAt,f.state.time+IDLE);
  // Near the absolute expiry the idle deadline is capped and the absolute limit wins.
  const g=fixture(),start=await g.login();let cookie=cookieHeader(start.setCookie);
- for(let elapsed=0;elapsed<7*86400000-IDLE;elapsed+=25*60000){g.state.time+=25*60000;if(g.state.time-start.metadata.expiresAt+7*86400000>=7*86400000)break;cookie=cookieHeader((await g.session.restore(event({cookie}))).setCookie);}
+ for(let elapsed=0;elapsed<7*86400000-IDLE;elapsed+=200*60000){g.state.time+=200*60000;if(g.state.time-start.metadata.expiresAt+7*86400000>=7*86400000)break;cookie=cookieHeader((await g.session.restore(event({cookie}))).setCookie);}
  const payload=decode(cookie+'; Path=/',g.env.SARBERKI_OPERATOR_SESSION_KEY);assert.ok(payload.idleExpiresAt<=payload.expiresAt);
  g.state.time=Date.parse(start.metadata.expiresAt);await assert.rejects(g.session.restore(event({cookie})),error=>error.status===401);
 });
@@ -443,11 +443,11 @@ test('idle deadline cannot be extended by the client: tampering fails AEAD, out-
  }
  assert.equal(f.state.calls.length,0);
  // A client clock or request header has no influence: only the server clock decides.
- f.state.time+=30*60000;
- await assert.rejects(f.session.restore(event({cookie:header,headers:{date:new Date(f.state.time-60*60000).toUTCString()}})),error=>error.category==='SESSION_IDLE');
+ f.state.time+=240*60000;
+ await assert.rejects(f.session.restore(event({cookie:header,headers:{date:new Date(f.state.time-300*60000).toUTCString()}})),error=>error.category==='SESSION_IDLE');
 });
 test('logout still revokes the Auth session and clears the cookie after idle expiry',async()=>{
- const f=fixture(),logged=await f.login();f.state.time+=45*60000;f.state.calls=[];
+ const f=fixture(),logged=await f.login();f.state.time+=300*60000;f.state.calls=[];
  const result=await f.session.logout(event({method:'POST',cookie:cookieHeader(logged.setCookie),csrf:logged.metadata.csrfToken}));
  assert.equal(result.setCookie,clearOperatorCookie);assert.deepEqual(result.metadata,{authenticated:false});
  assert.ok(f.state.calls.some(x=>x.url.includes('/auth/v1/logout')));
@@ -464,5 +464,5 @@ test('per-login local state key: bound to the session, stable across restore, di
  const other=createOperatorCookieSession({env:g.env,fetchImpl:g.fetchImpl,now:g.now});
  await assert.rejects(other.restore(event({cookie:cookieHeader(a.setCookie)})),error=>error.status===401);
  // After idle expiry the key is no longer obtainable.
- f.state.time+=31*60000;await assert.rejects(f.session.restore(event({cookie:cookieHeader(restored.setCookie)})),error=>error.category==='SESSION_IDLE');
+ f.state.time+=241*60000;await assert.rejects(f.session.restore(event({cookie:cookieHeader(restored.setCookie)})),error=>error.category==='SESSION_IDLE');
 });

@@ -334,7 +334,7 @@ test('iOS relaunch (new JS context, sessionStorage gone) is detected through a t
   assert.match(p.doc.elements['email-status'].textContent,/újratöltötte/);assert.equal(storage.size,0);
  }finally{p.restore();}
  // An old marker (beyond the 30 minute idle window) is ignored.
- const old=new Map([['sarberki-napi-concealed-at',String(Date.now()-31*60000)]]);
+ const old=new Map([['sarberki-napi-concealed-at',String(Date.now()-241*60000)]]);
  const q=await dailyPage('relaunch-old',{storage:old});
  try{assert.doesNotMatch(q.doc.elements['email-status'].textContent,/újratöltötte/);assert.equal(old.size,0);}finally{q.restore();}
 });
@@ -372,13 +372,13 @@ test('relaunch restores mails, selection and edited AI reply from an encrypted s
   assert.equal(storage.has('sarberki-napi-state'),false,'logout deletes the snapshot');assert.equal(e['email-list'].children.length,0);
  }finally{second.restore();}
 });
-test('snapshot is not restored with another login key, after 30 minutes, when tampered, or after an authorization failure',async()=>{
+test('snapshot is not restored with another login key, after 4 hours, when tampered, or after an authorization failure',async()=>{
  const make=async tag=>{const storage=new Map(),p=await dailyPage(tag,{storage});try{await readPreviewEditHide(p);}finally{p.restore();}return storage;};
  // Different login (new key): unreadable, deleted, honest reload notice.
  let storage=await make('k1');let p=await dailyPage('k1b',{storage,stateKey:'6'.repeat(64)});
  try{assert.equal(p.doc.elements['email-list'].children.length,0);assert.equal(storage.has('sarberki-napi-state'),false);assert.match(p.doc.elements['email-status'].textContent,/újratöltötte/);}finally{p.restore();}
  // Older than 30 minutes.
- storage=await make('t1');const realNow=Date.now;Date.now=()=>realNow()+31*60000;
+ storage=await make('t1');const realNow=Date.now;Date.now=()=>realNow()+241*60000;
  try{p=await dailyPage('t1b',{storage});try{assert.equal(p.doc.elements['email-list'].children.length,0);assert.equal(storage.has('sarberki-napi-state'),false);}finally{p.restore();}}finally{Date.now=realNow;}
  // Tampered ciphertext.
  storage=await make('x1');const snap=JSON.parse(storage.get('sarberki-napi-state'));snap.data=snap.data.slice(0,-4)+(snap.data.endsWith('AAAA')?'BBBB':'AAAA');storage.set('sarberki-napi-state',JSON.stringify(snap));
