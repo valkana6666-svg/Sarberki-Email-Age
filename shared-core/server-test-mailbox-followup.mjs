@@ -25,6 +25,28 @@ export function attestFollowup({key,tenantId,caseId,expectedRevision,message,dra
  return {scope:FOLLOWUP_SCOPE,checkedAt,attestation:createHmac('sha256',Buffer.from(key,'hex')).update(fields.join('\n')).digest('hex')};
 }
 
+const STAY_KEYS=['arrival','departure','adults','children','child_ages','units_requested'];
+const BOOKED_TEXT={
+ hu:{hi:n=>n?`Tisztelt ${n}!`:'Tisztelt Vendégünk!',same:'Köszönjük levelét! Foglalását már rögzítettük; a részleteket és a foglaló befizetési határidejét korábbi visszaigazoló levelünk tartalmazza. Ha bármit módosítani szeretne, kérjük, jelezze.',
+  change:'Köszönjük levelét! A kért változtatást ellenőrizzük, és hamarosan válaszolunk. Addig meglévő foglalása változatlan.',bye:'Üdvözlettel:\nSárberki Horgásztó'},
+ de:{hi:n=>n?`Sehr geehrte(r) ${n},`:'Sehr geehrte Gäste,',same:'vielen Dank für Ihre Nachricht! Ihre Buchung ist bereits erfasst; die Einzelheiten und die Frist für die Anzahlung finden Sie in unserer früheren Bestätigung. Wenn Sie etwas ändern möchten, teilen Sie es uns bitte mit.',
+  change:'vielen Dank für Ihre Nachricht! Wir prüfen die gewünschte Änderung und melden uns in Kürze. Bis dahin bleibt Ihre bestehende Buchung unverändert.',bye:'Mit freundlichen Grüßen\nSárberki Angelsee'},
+ en:{hi:n=>n?`Dear ${n},`:'Dear Guest,',same:'thank you for your message! Your booking has already been recorded; the details and the deposit deadline are in our earlier confirmation. If you would like to change anything, please let us know.',
+  change:'thank you for your message! We are checking the requested change and will reply shortly. Until then your existing booking stays unchanged.',bye:'Kind regards,\nSárberki Fishing Lake'},
+ si:{hi:n=>n?`Spoštovani ${n},`:'Spoštovani gost,',same:'hvala za vaše sporočilo! Vašo rezervacijo smo že zabeležili; podrobnosti in rok za plačilo ara so v naši prejšnji potrditvi. Če želite kaj spremeniti, nam to sporočite.',
+  change:'hvala za vaše sporočilo! Želeno spremembo preverjamo in se vam kmalu oglasimo. Do takrat vaša obstoječa rezervacija ostane nespremenjena.',bye:'Lep pozdrav,\nRibnik Sárberki'}};
+export function bookedFollowupDraft({before={},after={},booking={},text=''}={}){
+ const lang=BOOKED_TEXT[after.language]?after.language:BOOKED_TEXT[before.language]?before.language:'hu',t=BOOKED_TEXT[lang];
+ const changed=STAY_KEYS.filter(k=>after[k]!==undefined&&before[k]!==undefined&&String(after[k])!==String(before[k]));
+ const name=String(after.name||before.name||'').trim().slice(0,80);
+ const guest=[t.hi(name),'',changed.length?t.change:t.same,'',t.bye].join('\n');
+ const review=['Már rögzített foglalás ('+booking.previoReference+(booking.unit?', egység '+booking.unit:'')+'): a vendég válasza ehhez az ügyhöz tartozik, nem új érdeklődés.',
+  changed.length?'FIGYELEM – a válasz eltérő adatot tartalmaz: '+changed.map(k=>k+': '+before[k]+' → '+after[k]).join('; ')+'. A foglalás NEM változott; a módosítást a Previóban kézzel ellenőrizd.'
+   :'A foglalási adatok nem változtak. Nincs új ajánlat, nincs új Previo-művelet.',
+  'A vendég levele: '+String(text).replace(/\s+/g,' ').trim().slice(0,400)].join('\n');
+ return {text:guest,operatorReviewText:review};
+}
+
 export async function appendTestMailboxFollowup({token,messageId,transport,attestationKey,fetchImpl=globalThis.fetch,clock=()=>new Date().toISOString(),deployment=TEST_DEPLOYMENT,availabilitySource=null}={}){
  if(typeof transport!=='function')fail('SETUP_REQUIRED');
  const TENANT=deployment.tenantId;
@@ -46,7 +68,11 @@ export async function appendTestMailboxFollowup({token,messageId,transport,attes
  if(!merged||result?.resolution?.caseId!==caseId||merged.messages.length!==row.data.messages.length+1)fail('INVALID_DRAFT');
  const values=Object.fromEntries(Object.entries(merged.state.values||{}).filter(([k,v])=>VALUE_KEYS.includes(k)&&v!==null&&v!==undefined&&v!=='').map(([k,v])=>[k,String(v)]));
  const data={...row.data,messages:[...row.data.messages,envelope],state:{...row.data.state,values}};
- const plan=await emailDraftWithCapacity(serverInquiryOptions({tenantId:TENANT,caseId,data},new Date(clock())),availabilitySource,{clock:()=>Date.parse(clock())});
+ // Work E2E 2026-12-02: a reply on an already BOOKED case (Previo option + confirmation sent) is not a new inquiry –
+ // a short acknowledgement keeps the booking; a changed stay is flagged for the operator, never re-offered.
+ const booked=typeof row.data.booking?.previoReference==='string'&&row.data.booking.previoReference.length>0;
+ const plan=booked?bookedFollowupDraft({before:row.data.state?.values||{},after:values,booking:row.data.booking,text:envelope.text})
+  :await emailDraftWithCapacity(serverInquiryOptions({tenantId:TENANT,caseId,data},new Date(clock())),availabilitySource,{clock:()=>Date.parse(clock())});
  if(typeof plan.text!=='string'||!plan.text.trim())fail('INVALID_DRAFT');
  const draft={text:plan.text,operatorReviewText:String(plan.operatorReviewText||'')};
  const proof=attestFollowup({key:attestationKey,tenantId:TENANT,caseId,expectedRevision:revision,message:envelope,draftText:draft.text,checkedAt:clock()});

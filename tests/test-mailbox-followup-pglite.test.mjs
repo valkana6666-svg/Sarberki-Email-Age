@@ -22,6 +22,7 @@ const mails={
  '38f2a0b1c2d3e4a2':{from:'Valaki <other@example.test>',subject:'Re: Érdeklődés',text:'Más feladó.',msgid:'<third@example.test>',inReplyTo:'<x@y>'},
  '38f2a0b1c2d3e4a3':{from:'Kiss Anna <sarberkito@gmail.com>',subject:'Re: Másik',text:'Másik szál.',msgid:'<fourth@example.test>',inReplyTo:'<x@y>',thread:'38f2a0b1c2d3e4ff'},
  '38f2a0b1c2d3e4a4':{from:'Kiss Anna <sarberkito@gmail.com>',subject:'Új kérdés',text:'Jó napot! 2027. augusztus 1-től 4-ig jönnénk hárman.',msgid:'<fifth@example.test>',thread:'38f2a0b1c2d3e4a4'},
+ '38f2a0b1c2d3e4a6':{from:'Kiss Anna <sarberkito@gmail.com>',subject:'Re: Érdeklődés',text:'Köszönöm, az ajánlat megfelel, szeretnénk lefoglalni.',msgid:'<seventh@example.test>',inReplyTo:'<confirm-from-us@example.test>'},
  '38f2a0b1c2d3e4a5':{from:'Kiss Anna <sarberkito@gmail.com>',subject:'Még egy kérdés',text:'Szia! 2027. augusztus 1-től 4-ig van stég a házhoz?',msgid:'<sixth@example.test>',thread:'38f2a0b1c2d3e4a5'}
 };
 const gmailFetch=async url=>{
@@ -77,6 +78,15 @@ test('a reply in the case thread from the same guest is appended; facts merged; 
   assert.equal(row.data.state.values.adults,'2');assert.equal(row.data.state.values.unit,'Deluxe');
   const audit=(await db.query('select kind from sc_audit where case_id=$1 order by revision',[caseId])).rows.map(r=>r.kind);
   assert.deepEqual(audit,['tm_create','tm_approve','tm_followup']);
+  // 1b. Work E2E 2026-12-02: a reply on an already BOOKED case is acknowledged, not re-offered as a new inquiry.
+  await db.query(`update sc_cases set data=jsonb_set(data,'{booking}',$2::jsonb) where case_id=$1`,[caseId,JSON.stringify({previoReference:'V2-118800000',unit:'11',depositAmount:1})]);
+  const before=(await db.query('select * from sc_cases where case_id=$1',[caseId])).rows[0];
+  await appendTestMailboxFollowup({...common,messageId:'38f2a0b1c2d3e4a6'});
+  row=(await db.query('select * from sc_cases where case_id=$1',[caseId])).rows[0];
+  const ack=row.data.drafts.at(-1);
+  assert.match(ack.text,/Foglalását már rögzítettük/);assert.doesNotMatch(ack.text,/érdeklődését|teljes árat|11/);
+  assert.match(ack.operatorReviewText,/Már rögzített foglalás \(V2-118800000/);assert.match(ack.operatorReviewText,/nem változtak/);
+  assert.deepEqual(row.data.booking,before.data.booking,'the booking is kept');
   // 2. Duplicate, other sender, other thread, a non-reply, reader role: refused.
   await assert.rejects(appendTestMailboxFollowup({...common,messageId:'38f2a0b1c2d3e4a1'}),/ALREADY_IN_CASE/);
   await assert.rejects(appendTestMailboxFollowup({...common,messageId:'38f2a0b1c2d3e4a2'}),/NOT_TEST_PAIR_INQUIRY/);
@@ -102,7 +112,7 @@ test('a reply in the case thread from the same guest is appended; facts merged; 
   assert.doesNotMatch(marked.data.drafts.at(-1).text,/Ft\b/);
   // 3. The database alone refuses a forged message for another thread or guest, even with a valid writer session.
   const forged={sender:'sarberkito@gmail.com',text:'x',mailbox_id:row.data.sourceReceipt.mailbox_id,message_id:'38f2a0b1c2d3e4a9',thread_id:'38f2a0b1c2d3e4ff',rfc_message_id:'<f@x>',references:[],received_at:'2026-11-06T10:10:00.000Z'};
-  await assert.rejects(transportFor('writer')('/rest/v1/rpc/sc_tm_followup',{method:'POST',body:{p_tenant:TENANT,p_case:caseId,p_expected:3,p_message:forged,p_values:{},p_draft:{text:'y'},p_proof:{}}}),e=>e.detail.includes('does not belong'));
-  await assert.rejects(transportFor('writer')('/rest/v1/rpc/sc_tm_followup',{method:'POST',body:{p_tenant:TENANT,p_case:caseId,p_expected:3,p_message:{...forged,thread_id:THREAD},p_values:{},p_draft:{text:'y'},p_proof:{scope:'test-mailbox-followup-v1',checkedAt:new Date().toISOString(),attestation:'0'.repeat(64)}}}),e=>e.code==='FORBIDDEN','unattested');
+  await assert.rejects(transportFor('writer')('/rest/v1/rpc/sc_tm_followup',{method:'POST',body:{p_tenant:TENANT,p_case:caseId,p_expected:4,p_message:forged,p_values:{},p_draft:{text:'y'},p_proof:{}}}),e=>e.detail.includes('does not belong'));
+  await assert.rejects(transportFor('writer')('/rest/v1/rpc/sc_tm_followup',{method:'POST',body:{p_tenant:TENANT,p_case:caseId,p_expected:4,p_message:{...forged,thread_id:THREAD},p_values:{},p_draft:{text:'y'},p_proof:{scope:'test-mailbox-followup-v1',checkedAt:new Date().toISOString(),attestation:'0'.repeat(64)}}}),e=>e.code==='FORBIDDEN','unattested');
  }finally{await db.close();}
 });

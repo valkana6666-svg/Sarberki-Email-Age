@@ -43,3 +43,12 @@ test('e-mail price: the Previo list price is compared before our own discounts (
   priceCheckFn:async()=>({status:'read',total:392700}),clock:()=>'2026-12-02T16:00:00Z'});
  assert.match(saved[0].p_draft.operatorReviewText,/392 700 Ft – egyezik/);assert.doesNotMatch(saved[0].p_draft.operatorReviewText,/ELTÉR/);
 });
+
+import {bookedFollowupDraft} from '../shared-core/server-test-mailbox-followup.mjs';
+test('booked case: a reply that changes the stay is flagged for the operator; the guest is told it is being checked (4 languages)',()=>{
+ const before={arrival:'2027-09-20',departure:'2027-09-27',adults:'2',language:'de'};
+ const r=bookedFollowupDraft({before,after:{...before,departure:'2027-09-29'},booking:{previoReference:'V2-1',unit:'2'},text:'Können wir bis 29. bleiben?'});
+ assert.match(r.text,/prüfen die gewünschte Änderung/);assert.doesNotMatch(r.text,/\b2\b(?!\d)/);
+ assert.match(r.operatorReviewText,/departure: 2027-09-27 → 2027-09-29/);assert.match(r.operatorReviewText,/NEM változott/);
+ for(const language of ['hu','en','si'])assert.ok(bookedFollowupDraft({before:{language},after:{language},booking:{previoReference:'V2-1'}}).text.length>40);
+});
