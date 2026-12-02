@@ -19,6 +19,13 @@ const MAX_UTTERANCES=40,MAX_LEN=1000;
 
 // The caller's own utterances, oldest first. Retell sends the call with its transcript; a tool may also pass them as
 // arguments (args nested or at the root). Agent lines are never replayed as guest text.
+// The phone version of the chat's booking answer (same facts; the booking is valid only after the team confirms).
+const PHONE_BOOKING={
+ hu:'Szívesen, telefonon is tud foglalni. Kérem, mondja meg az érkezés és a távozás napját, hány felnőtt és hány gyerek jön, a gyerekek életkorát, és ha van, a kívánt háztípust. Ellenőrzöm a szabad helyet és az árat; a foglalás munkatársunk külön visszaigazolásával érvényes.',
+ de:'Gerne, Sie können auch telefonisch buchen. Bitte nennen Sie An- und Abreisetag, die Zahl der Erwachsenen und der Kinder mit Alter und, falls gewünscht, den Haustyp. Ich prüfe Verfügbarkeit und Preis; die Buchung gilt erst nach Bestätigung durch unser Team.',
+ en:'Of course, you can book by phone too. Please tell me your arrival and departure dates, how many adults and children are coming, the children\'s ages and, if you like, the cabin type. I will check availability and the price; the booking is valid once our team confirms it.',
+ si:'Seveda, rezervirate lahko tudi po telefonu. Prosim, povejte datum prihoda in odhoda, število odraslih in otrok ter starost otrok in po želji tip hiške. Preverim prosto mesto in ceno; rezervacija velja po potrditvi naše ekipe.'};
+
 export function callerUtterances(body){
  const b=body&&typeof body==='object'?body:{},args=b.args&&typeof b.args==='object'?b.args:b;
  const fromCall=Array.isArray(b.call?.transcript_object)?b.call.transcript_object.filter(x=>x?.role==='user'&&typeof x.content==='string').map(x=>x.content):null;
@@ -225,6 +232,9 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  // Owner 2026-11-27: on the phone the price answer is the cabin line(s) + the question for the dates; the season,
  // one-night and tourist-tax details come with the offer for the dates.
  if(source==='engine'&&/alapára|alapáraink|Grundpreis|base price|osnovn/iu.test(String(text).slice(0,60))&&cabinPriceQuestion(last))text=cabinPriceInfo(last,lang,{short:true});
+ // Owner's German test call 2026-12-02: „Ich möchte reservieren” got the chat sentence („hier im Chat buchen”) read out.
+ // On the phone the booking answer names the phone, with the same facts asked for.
+ if(source==='engine'&&r.response?.intent==='booking')text=PHONE_BOOKING[lang]||PHONE_BOOKING.hu;
  // On the phone the caller's number is the call itself: no "please give us a phone number" (as in the chat form).
  if(source==='engine')text=withoutPhoneQuestion(text,lang);
  // After the booking is saved (the agent passes booked:true) the offer is never followed by „would you like to book?”.
