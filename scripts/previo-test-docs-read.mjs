@@ -9,6 +9,25 @@ if(req.priceActions===true){
  console.log('TAGS',[...new Set([...text.matchAll(/<([A-Za-z]+)[ >]/g)].map(m=>m[1]))].join(','));
  console.log('BODY',text.replace(/\s+/g,' ').slice(0,3000));process.exit(0);
 }
+// Bank mode (owner 2026-12-02: „ellenőrizd le, megvan-e” – bank account and SWIFT on TEST documents): the issuer's bank
+// fields of the newest TEST 73521 documents, masked (bank name start, last 4 digits, SWIFT length) – no guest data.
+if(req.bank===true){
+ const key=process.env.PREVIO_API_KEY;
+ const call=async(method,inner)=>{const r=await fetch('https://api.previo.app/x1/hotel/'+method,{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),
+  headers:{Authorization:'ApiKey '+key,'Content-Type':'application/xml',Accept:'application/xml'},body:`<?xml version="1.0"?><request><hotId>73521</hotId>${inner}</request>`});return {http:r.status,text:await r.text()};};
+ const s=await call('searchReservations',`<term><from>2026-09-01</from><to>2027-12-31</to></term><termType>overlap</termType><statuses>${[1,2,3,4,5,6,7,8,9,10].map(i=>`<cosId>${i}</cosId>`).join('')}</statuses>`);
+ const coms=[...new Set([...s.text.matchAll(/<comId>(\d+)<\/comId>/g)].map(m=>m[1]))];console.log('COMPANIES',s.http,coms.length);
+ const mask=v=>{v=String(v||'').trim();if(!v)return null;const d=v.replace(/\D/g,'');return d.length>=6?`${v.slice(0,2)}…${d.slice(-4)} (${d.length} jegy)`:`${v.slice(0,3)}… (${v.length})`;};
+ const rows=[];
+ for(const com of coms.slice(0,60)){const d=await call('getDocuments',`<comId>${com}</comId><term><from>2026-01-01</from><to>2027-12-31</to></term>`);
+  for(const x of [...d.text.matchAll(/<document>([\s\S]*?)<\/document>/g)].map(m=>m[1])){
+   const g=t=>(x.match(new RegExp(`<${t}>([^<]*)</${t}>`))||[])[1];
+   rows.push({issued:g('dateIssued')||g('dateTax')||null,type:g('type')||null,bankName:mask(g('bankName')),account:mask(g('accountNumber')),iban:mask(g('iban')),swift:g('swift')?`${String(g('swift')).length} karakter`:null});}}
+ rows.sort((a,b)=>String(b.issued).localeCompare(String(a.issued)));
+ for(const r of rows.slice(0,15))console.log('DOC',JSON.stringify(r));
+ console.log('SUMMARY',JSON.stringify({documents:rows.length,withIban:rows.filter(r=>r.iban).length,withSwift:rows.filter(r=>r.swift).length}));
+ process.exit(0);
+}
 // List mode: every booking overlapping a window (state, dates, unit objId, booking number) – no guest data.
 if(req.list===true&&/^\d{4}-\d{2}-\d{2}$/.test(req.arrival||'')&&/^\d{4}-\d{2}-\d{2}$/.test(req.departure||'')){
  const key=process.env.PREVIO_API_KEY;
