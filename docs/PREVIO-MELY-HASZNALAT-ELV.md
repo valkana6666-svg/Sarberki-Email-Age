@@ -1,0 +1,32 @@
+# Previo: mély, hibátlan használat – tulajdonosi elv (2026-12-02)
+
+**Tulajdonos (2026-12-02, Claude-munkamenet):** „Írd meg ezt a partnerségi dolgot, hogy ne küldjünk el nekik semmit. Fontos nekünk az, hogy jól működjünk, és a preview ezt lássa … tényleg mélyen használjuk a preview-t, ne csak felszínesen, hanem tényleg hozzunk létre foglalásokat, ütközésvédelem … ezeket valósítsuk meg, ellenőrizzük le többször.”
+
+## Elv
+- **A Previónak most nem küldünk semmit** a partnerségről: nincs ajánlat, kérés vagy bemutató. A partnerségre alapot a munkánk minősége ad. A Previo a saját rendszerében látja, hogyan használjuk az API-ját.
+- **Mélyen használjuk a Previót.** Nem csak lekérdezünk: valódi opciót írunk, visszaolvassuk, a lejárt opciót lemondjuk, megerősítünk és módosítunk. Mindezt csak az engedélyezett körben (TEST 73521; éles írás nincs).
+- **Pozíció, ha egyszer szóba kerül:** a Previót erősítjük, nem helyettesítjük; mi több foglalást viszünk a Previóba.
+- A partnerségi megkeresésről a tulajdonos dönt, akkor, ha a Sárberki éles eredményei már megvannak.
+
+## Minőségi követelmények és állapotuk
+| Követelmény | Megvalósítás | Ellenőrzés |
+|---|---|---|
+| Valódi opcióírás (chat, telefon, e-mail) | `server-previo-booking-sync.mjs`, `server-chat-prefill.mjs` | TEST-ben korábbi engedélyekkel létrejött; folyamatos ismétlés: lent |
+| **Siker csak friss visszaolvasás után.** Ugyanaz a resId, aktív állapot, voucher szerint, rövid újrapróbálással | `writePrevioReservation` (2026-12-02) | unit PASS (hiány, eltérő resId, lemondott, dupla, hibás keresés, késleltetett index); **élő: NEM IGAZOLT** |
+| Idempotencia: egy ügy = egy foglalási szám (SC-…), ismételt kérésre nincs második foglalás | keresés az írás előtt | unit PASS |
+| Ütközésvédelem: egyidejű és ismételt kérés, külső foglalás az ellenőrzés és az írás között | friss egységellenőrzés; UNIT_TAKEN → a következő azonos típusú egység | unit PASS (`tests/collision-safety-20261202.test.mjs`); **élő: NEM IGAZOLT** |
+| Bizonytalan Previo-válasz → azonnali megállás, sikert nem közlünk | `PREVIO_WRITE_UNCERTAIN`, újraküldés nincs | unit PASS |
+| Lejárt rendszer-opció lemondása és visszaolvasása | `OPTION_EXPIRY_CANCEL=test-only` | engedély: PERM-20261122 |
+| Kíméletes API-használat: csak szükséges lekérdezés, nincs ismételt élő lekérdezési lánc | AGENTS.md lekérdezési sorrend | szabály |
+| TEST és éles szigorú szétválasztása: írás csak a 73521-be | `SANDBOX_ONLY` kapu, kapcsolók alapból KI | unit PASS |
+| Vendégadat nem kerül GitHubra | `tests/guest-data-guard.test.mjs` | minden `npm test`-ben |
+
+## Ismételt ellenőrzés
+1. **Minden push előtt:** teljes `npm test`, benne az ütközés-, visszaolvasás- és idempotencia-tesztekkel.
+2. **Élő TEST-sorozat (csak előzetes tulajdonosi engedéllyel, a `V1-ALLAPOT.md` „Engedélyek” részében rögzítve):**
+   - chat-, telefon- és e-mail-opció a 73521-ben, mindegyik visszaolvasással;
+   - két egyidejű kérés ugyanarra az utolsó szabad egységre (pontosan egy opció, vagy a következő egység);
+   - ismételt kérés (ugyanaz a foglalási szám);
+   - takarítás: minden próbaopció lemondása és visszaolvasása.
+
+   Kitalált adatokkal, a tesztpár címeivel. A sorozat többször megismételhető.

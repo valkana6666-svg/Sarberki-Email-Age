@@ -7,14 +7,16 @@ import {confirmTestMailboxBooking,markTestMailboxDepositReceived,cancelTestMailb
 const ENV={PREVIO_WRITE_ENABLED:'sandbox-73521-only',PREVIO_HOTEL_ID:'73521',PREVIO_WRITE_PERMISSION_ID:'PERM-20261111-V2-UI',PREVIO_API_KEY:'synthetic-previo-key-0123456789'};
 const KEY='e5'.repeat(32);
 const ok=(resId,voucher,status=1)=>`<reservations><reservation><comId>9${resId}</comId><resId>${resId}</resId><voucher>${voucher}</voucher><status><statusId>${status}</statusId></status></reservation></reservations>`;
-function previo({create='ok',search='<reservations/>'}={}){
- const calls=[];
+// Stateful by default (owner 2026-12-02: success only after a fresh read-back): once an option is created, the
+// voucher search returns it.
+function previo({create='ok',search}={}){
+ const calls=[];let created=null;
  const fetchImpl=async(url,o)=>{const path=new URL(url).pathname,body=String(o.body);calls.push({path,body});
-  if(path.endsWith('/searchReservations'))return new Response(typeof search==='function'?search(calls):search);
+  if(path.endsWith('/searchReservations'))return new Response(typeof search==='function'?search(calls):search??(created?ok(5001,created):'<reservations/>'));
   if(path.endsWith('/reservation')){
    if(body.includes('<gCosId>'))return new Response(ok(5001,'X',Number(body.match(/<gCosId>(\d+)/)[1])));
    if(create==='timeout')throw Object.assign(Error('t'),{name:'TimeoutError'});
-   return new Response(ok(5001,body.match(/<voucher>([^<]+)/)[1]));}
+   created=body.match(/<voucher>([^<]+)/)[1];return new Response(ok(5001,created));}
   throw Error('unexpected '+path);};
  return {calls,fetchImpl};
 }
@@ -37,7 +39,7 @@ test('writer exists only with the switch, 73521, a permission id and a key',()=>
 test('V2 finalize: search, create the option on the chosen unit, save "V2-<resId>", operator note; no guest contact data sent',async()=>{
  const p=previo(),d=db();
  const r=await confirmTestMailboxBooking({record:record(),previoAuto:true,previoWriter:previoBookingWriter(ENV,p.fetchImpl,{pauseMs:0}),unit:'12',attestationKey:KEY,transport:d.transport});
- assert.deepEqual(p.calls.map(c=>c.path),['/x1/hotel/searchReservations','/x1/hotel/reservation']);
+ assert.deepEqual(p.calls.map(c=>c.path),['/x1/hotel/searchReservations','/x1/hotel/reservation','/x1/hotel/searchReservations']);
  const xml=p.calls[1].body;
  assert.match(xml,/<objId>2392199<\/objId>/);assert.match(xml,/<cosId>1<\/cosId>/);assert.match(xml,/<name>Teszt Elek<\/name>/);assert.match(xml,/<total>128200<\/total>/); // owner screenshot 2026-11-27: Previo takes the GROSS price (126 000 stay + 2 200 IFA) and carves the IFA out
  assert.doesNotMatch(xml,/<email>|<phone>/);

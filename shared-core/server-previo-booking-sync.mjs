@@ -34,7 +34,7 @@ export function previoBookingWriter(env,fetchImpl=globalThis.fetch,{pauseMs=5000
   async createOption({tenantId,caseId,values,cabin,unit,units=null,parties=null,contactName,contact=null,totalHuf,optionExpiresUtc,channel='email',note=null,mainNote=null}){
    const request=buildReservationXml({tenantId,caseId,values,cabin,unit,units,parties,contactName,contact:sendContact?contact:null,totalHuf,optionExpiresUtc,channel,note,mainNote});
    try{
-    const r=await writePrevioReservation({env:writeEnv,permissionId,request,fetchImpl});
+    const r=await writePrevioReservation({env:writeEnv,permissionId,request,fetchImpl,readBackPauseMs:Math.min(pauseMs,1500)});
     // An existing record for this case is reused only while it is active (option/confirmed); a cancelled one stops.
     if(r.created===false&&![1,2].includes(r.statusId))fail('PREVIO_BOOKING_NOT_ACTIVE');
     // Owner 2026-11-19: the case's option already exists (chat pre-fill, 48 h): its expiry moves to the deposit deadline

@@ -65,11 +65,13 @@ test('locks: switch off, no permission, wrong host/property or no key -> no requ
 
 test('idempotent: search first; an existing voucher is returned, never created twice; failed search never creates',async()=>{
  const req=buildReservationXml(base);
- const run=async(searchBody)=>{const calls=[];const fetchImpl=async(url,o)=>{calls.push({url,o});
-  return new Response(url.endsWith('/searchReservations')?searchBody:ok(950,req.voucher),{status:200});};
+ const run=async(searchBody)=>{const calls=[];let made=false;const fetchImpl=async(url,o)=>{calls.push({url,o});
+  if(!url.endsWith('/searchReservations')){made=true;return new Response(ok(950,req.voucher),{status:200});}
+  return new Response(made?ok(950,req.voucher):searchBody,{status:200});};
   try{return {r:await writePrevioReservation({env:ENV,permissionId:PERM,request:req,fetchImpl}),calls};}catch(e){return {e,calls};}};
  const fresh=await run('<reservations></reservations>');
- assert.deepEqual(fresh.calls.map(c=>c.url.split('/x1/')[1]),['hotel/searchReservations','hotel/reservation']);
+ assert.deepEqual(fresh.calls.map(c=>c.url.split('/x1/')[1]),['hotel/searchReservations','hotel/reservation','hotel/searchReservations']);
+ assert.equal(fresh.r.readBack,true);
  assert.equal(fresh.r.created,true);assert.equal(fresh.r.resId,950);assert.equal(fresh.r.permissionId,PERM);
  assert.equal(fresh.calls[1].o.method,'POST');assert.equal(fresh.calls[1].o.redirect,'error');
  assert.equal(fresh.calls[1].o.headers.Authorization,'ApiKey '+ENV.PREVIO_API_KEY);
@@ -106,15 +108,32 @@ test('idempotency includes cancelled and no-show vouchers; retry never creates a
 
 test('an unrelated cancelled voucher does not suppress a new case',async()=>{
  const req=buildReservationXml(base),calls=[];
+ let made=false;const other=ok(777,voucherFor({...base,caseId:'other-case'})).replace('<statusId>1</statusId>','<statusId>7</statusId>');
  const fetchImpl=async(url)=>{
   calls.push(url);
-  return new Response(url.endsWith('/searchReservations')
-   ?ok(777,voucherFor({...base,caseId:'other-case'})).replace('<statusId>1</statusId>','<statusId>7</statusId>')
-   :ok(950,req.voucher));
+  if(!url.endsWith('/searchReservations')){made=true;return new Response(ok(950,req.voucher));}
+  return new Response(made?other.replace('</reservations>',ok(950,req.voucher).replace(/^[\s\S]*?<reservations>/,'')):other);
  };
  const result=await writePrevioReservation({env:ENV,permissionId:PERM,request:req,fetchImpl});
  assert.equal(result.created,true);assert.equal(result.resId,950);
- assert.deepEqual(calls,['https://api.previo.app/x1/hotel/searchReservations','https://api.previo.app/x1/hotel/reservation']);
+ assert.deepEqual(calls,['https://api.previo.app/x1/hotel/searchReservations','https://api.previo.app/x1/hotel/reservation','https://api.previo.app/x1/hotel/searchReservations']);
+});
+
+// Owner 2026-12-02: deep, error-free Previo use – a create counts only after a fresh read-back.
+test('read-back: missing, different resId, cancelled or doubled record → PREVIO_WRITE_UNCERTAIN, never success',async()=>{
+ const req=buildReservationXml(base);
+ const run=async after=>{let made=false,searches=0;const fetchImpl=async url=>{
+   if(!url.endsWith('/searchReservations')){made=true;return new Response(ok(950,req.voucher));}
+   searches++;return new Response(made?after(searches):'<reservations></reservations>');};
+  try{return {r:await writePrevioReservation({env:ENV,permissionId:PERM,request:req,fetchImpl,readBackPauseMs:0}),searches};}catch(e){return {e,searches};}};
+ for(const after of [()=>'<reservations></reservations>',()=>ok(951,req.voucher),()=>ok(950,req.voucher).replace('<statusId>1</statusId>','<statusId>7</statusId>'),
+  ()=>'<error><code>1000</code><message>x</message></error>',()=>ok(950,req.voucher).replace('</reservations>',ok(952,req.voucher).replace(/^[\s\S]*?<reservations>/,''))]){
+  const x=await run(after);assert.equal(x.e?.code,'PREVIO_WRITE_UNCERTAIN',String(after));assert.equal(x.r,undefined);}
+ // slow indexing: found on the third read → success after the retry, no second create
+ let creates=0;const late=await (async()=>{let made=false,n=0;return writePrevioReservation({env:ENV,permissionId:PERM,request:req,readBackPauseMs:0,
+  fetchImpl:async url=>{if(!url.endsWith('/searchReservations')){creates++;made=true;return new Response(ok(950,req.voucher));}
+   if(!made)return new Response('<reservations></reservations>');return new Response(++n<3?'<reservations></reservations>':ok(950,req.voucher));}});})();
+ assert.equal(late.readBack,true);assert.equal(creates,1);
 });
 
 test('reservation source follows the channel: chat → website (3), phone → 2, e-mail/unknown → 1',()=>{

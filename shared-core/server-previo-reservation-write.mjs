@@ -153,7 +153,7 @@ export function parseReservationResponse(text){
 // The only network path. Every lock is checked before any request; the search runs first (idempotency).
 // Default 60 s: a 73521 create answered after more than 20 s on 2026-11-11 (sandbox trial; the reservation existed).
 // A timeout is never a failure to create: the caller re-reads by voucher (idempotent) before any retry.
-export async function writePrevioReservation({env={},permissionId,request,fetchImpl=globalThis.fetch,timeoutMs=60000}={}){
+export async function writePrevioReservation({env={},permissionId,request,fetchImpl=globalThis.fetch,timeoutMs=60000,readBackTries=3,readBackPauseMs=1500}={}){
  if(env.PREVIO_WRITE_ENABLED!==WRITE_SWITCH_VALUE)fail('WRITE_DISABLED');
  if(typeof permissionId!=='string'||!/^PERM-\d{8}-[A-Z0-9-]{2,40}$/.test(permissionId))fail('OWNER_PERMISSION_REQUIRED');
  if(!request||String(request.hotelId)!=='73521'||request.url!==PREVIO_XML_ORIGIN+'/x1/hotel/reservation')fail('SANDBOX_ONLY');
@@ -174,5 +174,16 @@ export async function writePrevioReservation({env={},permissionId,request,fetchI
  if(existing.length)return Object.freeze({...existing[0],created:false,permissionId});
  const result=parseReservationResponse(await call('/x1/hotel/reservation',request.xml));
  if(!result.ok)fail(result.code);
- return Object.freeze({...result,created:true,permissionId});
+ // Owner 2026-12-02 (deep, error-free Previo use): success only after a fresh read-back. The new reservation must be
+ // found by its voucher with the same resId and an active status (option/confirmed); a short retry covers indexing.
+ for(let i=0;i<readBackTries;i++){
+  if(i)await new Promise(r=>setTimeout(r,readBackPauseMs));
+  let text;try{text=await call('/x1/hotel/searchReservations',buildVoucherSearchXml(request));}catch{continue;}
+  if(/<error>/.test(text))continue;
+  const mine=reservationsWithVoucher(text,request.voucher);
+  if(mine.length===1&&mine[0].resId===result.resId&&[1,2].includes(mine[0].statusId??result.statusId))
+   return Object.freeze({...result,created:true,readBack:true,permissionId});
+  if(mine.length>1)break; // two records with one voucher: never claim success
+ }
+ fail('PREVIO_WRITE_UNCERTAIN');
 }
