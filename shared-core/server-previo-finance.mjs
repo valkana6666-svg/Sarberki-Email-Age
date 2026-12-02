@@ -96,7 +96,9 @@ export async function previoCaseLink(env,fetchImpl,{resId,deposit,now=()=>Date.n
  const read=previoFinanceReader(env,fetchImpl,{now}),docs=previoDocumentReader(env,fetchImpl,{now}),pays=previoPaymentReader(env,fetchImpl,{now});
  if(!read||!docs||!pays)return null;
  try{await read();}catch{return linkReservationPayments({reservation:null,documents:null,payments:null});}
- const list=cache?.list||[],x=list.find(y=>y.resId===resId);
+ let list=cache?.list||[],x=list.find(y=>y.resId===resId);
+ // Work E2E 2026-12-02: an option written minutes ago is not in the 10-minute cache yet – read once more, fresh.
+ if(!x){cache=null;try{await read();}catch{return linkReservationPayments({reservation:null,documents:null,payments:null});}list=cache?.list||[];x=list.find(y=>y.resId===resId);}
  if(!x)return {state:'unknown',paid:null,reasons:['RESERVATION_NOT_IN_WINDOW']};
  const rooms=list.filter(y=>x.voucher&&y.voucher===x.voucher&&y.state!=='cancelled'),group=rooms.length?rooms:[x];
  const perPartner=list.filter(y=>y.comId&&y.comId===x.comId).length;
