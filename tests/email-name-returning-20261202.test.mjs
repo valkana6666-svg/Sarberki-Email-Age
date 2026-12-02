@@ -47,8 +47,16 @@ test('e-mail price: the Previo list price is compared before our own discounts (
 import {bookedFollowupDraft} from '../shared-core/server-test-mailbox-followup.mjs';
 test('booked case: a reply that changes the stay is flagged for the operator; the guest is told it is being checked (4 languages)',()=>{
  const before={arrival:'2027-09-20',departure:'2027-09-27',adults:'2',language:'de'};
- const r=bookedFollowupDraft({before,after:{...before,departure:'2027-09-29'},booking:{previoReference:'V2-1',unit:'2'},text:'Können wir bis 29. bleiben?'});
+ const r=bookedFollowupDraft({before,after:{...before,departure:'2027-09-29'},booking:{status:'finalized',unit:'2',previo:{reference:'V2-1'}},text:'Können wir bis 29. bleiben?'});
  assert.match(r.text,/prüfen die gewünschte Änderung/);assert.doesNotMatch(r.text,/\b2\b(?!\d)/);
  assert.match(r.operatorReviewText,/departure: 2027-09-27 → 2027-09-29/);assert.match(r.operatorReviewText,/NEM változott/);
- for(const language of ['hu','en','si'])assert.ok(bookedFollowupDraft({before:{language},after:{language},booking:{previoReference:'V2-1'}}).text.length>40);
+ for(const language of ['hu','en','si'])assert.ok(bookedFollowupDraft({before:{language},after:{language},booking:{status:'finalized',previo:{reference:'V2-1'}}}).text.length>40);
+});
+
+import {readFileSync} from 'node:fs';
+test('the booked-case check reads the shape the database writes (sc_tm_confirm_booking: status finalized, previo.reference)',()=>{
+ const sql=readFileSync(new URL('../deployment/test-mailbox/booking-multiunit.sql',import.meta.url),'utf8');
+ assert.match(sql,/jsonb_build_object\('booking',jsonb_build_object\('status','finalized'/);assert.match(sql,/'previo',jsonb_build_object\('reference',p_booking->>'previoReference'/);
+ const src=readFileSync(new URL('../shared-core/server-test-mailbox-followup.mjs',import.meta.url),'utf8');
+ assert.match(src,/\['finalized','deposit_received'\]\.includes\(row\.data\.booking\?\.status\)/);
 });

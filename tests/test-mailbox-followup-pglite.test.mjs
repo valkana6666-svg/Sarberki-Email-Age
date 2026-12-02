@@ -79,7 +79,7 @@ test('a reply in the case thread from the same guest is appended; facts merged; 
   const audit=(await db.query('select kind from sc_audit where case_id=$1 order by revision',[caseId])).rows.map(r=>r.kind);
   assert.deepEqual(audit,['tm_create','tm_approve','tm_followup']);
   // 1b. Work E2E 2026-12-02: a reply on an already BOOKED case is acknowledged, not re-offered as a new inquiry.
-  await db.query(`update sc_cases set data=jsonb_set(data,'{booking}',$2::jsonb) where case_id=$1`,[caseId,JSON.stringify({previoReference:'V2-118800000',unit:'11',depositAmount:1})]);
+  await db.query(`update sc_cases set data=jsonb_set(data,'{booking}',$2::jsonb) where case_id=$1`,[caseId,JSON.stringify({status:'finalized',unit:'11',previo:{reference:'V2-118800000',recordedAt:'2026-12-02T16:42:00Z'},deposit:{pct:50,amount:1,deadlineUtc:'2026-12-04T16:42:00Z'}})]);
   const before=(await db.query('select * from sc_cases where case_id=$1',[caseId])).rows[0];
   await appendTestMailboxFollowup({...common,messageId:'38f2a0b1c2d3e4a6'});
   row=(await db.query('select * from sc_cases where case_id=$1',[caseId])).rows[0];

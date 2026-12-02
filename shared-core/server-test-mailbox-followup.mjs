@@ -40,7 +40,8 @@ export function bookedFollowupDraft({before={},after={},booking={},text=''}={}){
  const changed=STAY_KEYS.filter(k=>after[k]!==undefined&&before[k]!==undefined&&String(after[k])!==String(before[k]));
  const name=String(after.name||before.name||'').trim().slice(0,80);
  const guest=[t.hi(name),'',changed.length?t.change:t.same,'',t.bye].join('\n');
- const review=['Már rögzített foglalás ('+booking.previoReference+(booking.unit?', egység '+booking.unit:'')+'): a vendég válasza ehhez az ügyhöz tartozik, nem új érdeklődés.',
+ const ref=booking.previo?.reference||booking.previoReference||'Previo';
+ const review=['Már rögzített foglalás ('+ref+(booking.unit?', egység '+booking.unit:'')+'): a vendég válasza ehhez az ügyhöz tartozik, nem új érdeklődés.',
   changed.length?'FIGYELEM – a válasz eltérő adatot tartalmaz: '+changed.map(k=>k+': '+before[k]+' → '+after[k]).join('; ')+'. A foglalás NEM változott; a módosítást a Previóban kézzel ellenőrizd.'
    :'A foglalási adatok nem változtak. Nincs új ajánlat, nincs új Previo-művelet.',
   'A vendég levele: '+String(text).replace(/\s+/g,' ').trim().slice(0,400)].join('\n');
@@ -70,7 +71,8 @@ export async function appendTestMailboxFollowup({token,messageId,transport,attes
  const data={...row.data,messages:[...row.data.messages,envelope],state:{...row.data.state,values}};
  // Work E2E 2026-12-02: a reply on an already BOOKED case (Previo option + confirmation sent) is not a new inquiry –
  // a short acknowledgement keeps the booking; a changed stay is flagged for the operator, never re-offered.
- const booked=typeof row.data.booking?.previoReference==='string'&&row.data.booking.previoReference.length>0;
+ // Stored shape (sc_tm_confirm_booking): booking.status finalized/deposit_received, booking.previo.reference.
+ const booked=['finalized','deposit_received'].includes(row.data.booking?.status);
  const plan=booked?bookedFollowupDraft({before:row.data.state?.values||{},after:values,booking:row.data.booking,text:envelope.text})
   :await emailDraftWithCapacity(serverInquiryOptions({tenantId:TENANT,caseId,data},new Date(clock())),availabilitySource,{clock:()=>Date.parse(clock())});
  if(typeof plan.text!=='string'||!plan.text.trim())fail('INVALID_DRAFT');
