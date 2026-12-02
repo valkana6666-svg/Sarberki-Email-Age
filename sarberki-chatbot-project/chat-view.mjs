@@ -40,6 +40,37 @@ export function hotTubWished(messages){
  const decisive=messages.filter(t=>TUB_WORD.test(t)&&(tubWish(t)||!requestFlagsFromText(t).hotTubRequested));
  return decisive.length>0&&tubWish(decisive.at(-1));
 }
+// Owner 2026-12-02 („amit át tudunk venni tőle, azt vegyük át”): tappable quick replies, as in the Osteo Sopron chat.
+// A chip only fills in and sends an ordinary guest message, so the engine, the offer and every check stay the same.
+// Every text below is verified to parse in its language (tests/chat-quick-replies-20261202.test.mjs).
+export const QUICK_REPLIES={
+ start:{hu:['Szabad hely és ár','Milyen házaitok vannak?','Mennyibe kerül a horgászjegy?','Van dézsa?'],
+  de:['Freie Plätze und Preise','Welche Häuser haben Sie?','Was kostet die Angelkarte?','Gibt es einen Badezuber?'],
+  en:['Availability and prices','What cabins do you have?','How much is the fishing ticket?','Is there a hot tub?'],
+  si:['Želim preveriti prosto mesto','Katere hiške imate?','Koliko stane ribiška karta?','Ali imate masažno kad?']},
+ party:{hu:['2 felnőtt, gyerek nélkül','2 felnőtt és 1 gyerek','2 felnőtt és 2 gyerek','4 felnőtt, gyerek nélkül'],
+  de:['2 Erwachsene, keine Kinder','2 Erwachsene und 1 Kind','2 Erwachsene und 2 Kinder','4 Erwachsene, keine Kinder'],
+  en:['2 adults, no children','2 adults and 1 child','2 adults and 2 children','4 adults, no children'],
+  si:['2 odrasla, brez otrok','2 odrasla in 1 otrok','2 odrasla in 2 otroka','4 odrasli, brez otrok']},
+ cabin:{hu:['Családi faház','Deluxe faház','VIP faház','Osztott apartman','Különálló ház'],
+  de:['Familienhaus','Deluxe-Haus','VIP-Haus','Geteiltes Apartment'],
+  en:['Family cabin','Deluxe cabin','VIP cabin','Split apartment'],
+  si:['Družinska hiška','Hiška Deluxe','Hiška VIP','Deljeni apartma','Samostojna hiška']}};
+// Which chips fit the engine's reply: party first, then the cabin type; none while the dates are still missing.
+export function quickRepliesFor(decision,language){
+ const pick=k=>QUICK_REPLIES[k][language]||QUICK_REPLIES[k].hu;
+ if(!decision)return [];
+ const missing=decision.missing||[];
+ if(missing.includes('dates')||(decision.contradictions||[]).length)return [];
+ if(missing.includes('adults')||missing.includes('children_status'))return pick('party');
+ if(missing.includes('accommodation')&&!missing.includes('child_ages')){
+  const guests=Number(decision.facts?.guests)||(Number(decision.facts?.adults)||0)+(Number(decision.facts?.children)||0);
+  // The separate cabin sleeps two: not offered for a bigger party.
+  return pick('cabin').filter(t=>guests<=2||!/Különálló|Samostojna/.test(t));
+ }
+ return [];
+}
+
 export function mountChatView(root,{audience='guest',language='auto',clock,capacityProvider=null,requestSender=null,assistProvider=null,offerProvider=null}={}){
  const operator=audience==='operator',session=createChatInquirySession({language,clock});
  const log=root.querySelector('[data-chat-log]'),input=root.querySelector('[data-chat-input]');
@@ -47,6 +78,12 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
  const select=operator?root.querySelector('[data-chat-language]'):null;
  const status=root.querySelector('[data-chat-status]');
  let messages=0,said=[];
+ const chipBox=document.createElement('div');chipBox.className='chat-chips';chipBox.hidden=true;log.after(chipBox);
+ function showChips(list){
+  chipBox.replaceChildren();chipBox.hidden=!list.length;
+  for(const text of list){const b=document.createElement('button');b.type='button';b.className='chat-chip';b.textContent=text;
+   b.addEventListener('click',()=>{input.value=text;input.setCustomValidity('');form.requestSubmit();});chipBox.append(b);}
+ }
  // Owner 2026-11-19: as soon as dates, party and type are clear, the chat checks the free cabin and the price at once.
  let autoOffer=null; // {key, offer}
  const factsKey=f=>f?JSON.stringify(f):null;
@@ -175,6 +212,7 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
  }
  function greeting(){
   log.replaceChildren();append('Sárberki',renderChatbotIntent('welcome',session.language),session.language,renderChatbotIntent('welcome','hu'));updateStatus();
+  showChips(QUICK_REPLIES.start[session.language]||QUICK_REPLIES.start.hu);
  }
  function submit(event){
   event.preventDefault();const question=input.value.trim();if(!question)return;
@@ -186,6 +224,7 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
    said.push(question);
    append('Sárberki',requestSender?withoutPhoneQuestion(result.text,session.language):result.text,session.language,result.operatorReviewText);
    messages++;updateStatus();input.value='';
+   showChips(quickRepliesFor(result.decision,session.language));
    renderRequest();
    const f=offerProvider&&box&&box.dataset.sent!=='1'?stayFacts():null; // hot tub wish included (owner 2026-11-24)
    const key=factsKey(f);
@@ -232,7 +271,7 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
  function changeLanguage(){session.setLanguage(select.value);if(messages===0)greeting();else updateStatus();}
  form.addEventListener('submit',submit);reset.addEventListener('click',newChat);
  select?.addEventListener('change',changeLanguage);greeting();
- return {destroy(){box?.remove();form.removeEventListener('submit',submit);reset.removeEventListener('click',newChat);select?.removeEventListener('change',changeLanguage);session.reset();log.replaceChildren();}};
+ return {destroy(){box?.remove();chipBox.remove();form.removeEventListener('submit',submit);reset.removeEventListener('click',newChat);select?.removeEventListener('change',changeLanguage);session.reset();log.replaceChildren();}};
 }
 
 // Opt-in embedding preparation only. The production website does not load this.
@@ -247,7 +286,7 @@ export function mountGuestChat(container,options={}){
  const send=document.createElement('button');send.type='submit';send.textContent='➤';send.setAttribute('aria-label','Send');
  const reset=document.createElement('button');reset.type='button';reset.dataset.chatReset='';reset.textContent='↺';reset.setAttribute('aria-label','New chat');
  form.append(input,send,reset);panel.append(log,form);container.append(panel);
- const style=document.createElement('style');style.textContent='.sarberki-guest-chat{position:fixed;right:12px;bottom:12px;z-index:1000;background:#171717;color:#f5f5f5;border:1px solid #ff7a00;border-radius:12px;padding:12px;font:16px system-ui;max-width:calc(100vw - 24px);box-shadow:0 6px 24px #0008}.sarberki-guest-chat[open]{width:340px}.sarberki-guest-chat summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;color:#ff9d3d;font-weight:800}.sarberki-guest-chat summary img{display:block;width:80px;height:56px;object-fit:contain}.sarberki-guest-chat [data-chat-log]{max-height:45dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#101010;padding:8px;border-radius:8px}.sarberki-guest-chat textarea{width:100%;box-sizing:border-box;font:inherit;background:#0f0f0f;color:#f5f5f5;border:1px solid #555;border-radius:6px;padding:8px}.sarberki-guest-chat textarea:focus{outline:2px solid #ff7a00}.sarberki-guest-chat button{min-width:44px;min-height:44px;background:#ff7a00;color:#111;border:0;border-radius:6px;font-weight:800;cursor:pointer}.sarberki-guest-chat .entry{margin:12px 0}.sarberki-guest-chat .sender{font-weight:bold;color:#ff9d3d}';panel.append(style);
+ const style=document.createElement('style');style.textContent='.chat-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chat-chips[hidden]{display:none}.chat-chip{background:transparent;color:#f5f5f5;border:1px solid #ff7a00;border-radius:999px;padding:6px 12px;font:14px system-ui;cursor:pointer}.sarberki-guest-chat{position:fixed;right:12px;bottom:12px;z-index:1000;background:#171717;color:#f5f5f5;border:1px solid #ff7a00;border-radius:12px;padding:12px;font:16px system-ui;max-width:calc(100vw - 24px);box-shadow:0 6px 24px #0008}.sarberki-guest-chat[open]{width:340px}.sarberki-guest-chat summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;color:#ff9d3d;font-weight:800}.sarberki-guest-chat summary img{display:block;width:80px;height:56px;object-fit:contain}.sarberki-guest-chat [data-chat-log]{max-height:45dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#101010;padding:8px;border-radius:8px}.sarberki-guest-chat textarea{width:100%;box-sizing:border-box;font:inherit;background:#0f0f0f;color:#f5f5f5;border:1px solid #555;border-radius:6px;padding:8px}.sarberki-guest-chat textarea:focus{outline:2px solid #ff7a00}.sarberki-guest-chat button{min-width:44px;min-height:44px;background:#ff7a00;color:#111;border:0;border-radius:6px;font-weight:800;cursor:pointer}.sarberki-guest-chat .entry{margin:12px 0}.sarberki-guest-chat .sender{font-weight:bold;color:#ff9d3d}';panel.append(style);
  const view=mountChatView(panel,{language:options.language||'auto',clock:options.clock,audience:'guest'});
  return {destroy(){view.destroy();panel.remove();}};
 }

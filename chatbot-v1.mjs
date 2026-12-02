@@ -50,7 +50,7 @@ export function chatbotReply({message='',language='hu'}={}){
  const asksBooking=/(?:foglal|reserv|buch|book|rezerv|potrditev|confirmation)/u.test(text);
  // Tricky test 2026-11-27: „Actually, no hot tub. What's the total now?” is a stay question, not a hot tub question.
  const tubRefused=/(?:\bno\s+hot\s*tub|without\s+(?:the\s+|a\s+)?hot\s*tub|kein(?:en)?\s+badezuber|ohne\s+badezuber|brez\s+(?:\p{L}+\s+)?kad|(?:dézsa|dézsát?)\s+(?:mégse|nem\s+kell|nem\s+kér)|mégse(?:m)?\s+(?:kell\s+|kérünk\s+)?dézs)/u.test(text);
- const mentionsHotTub=!tubRefused&&/(?:dézsa|dezsa|hot tub|badezuber|masažna kad|masazna kad)/u.test(text);
+ const mentionsHotTub=!tubRefused&&/(?:dézs|dezs|hot[ -]?tub|badezuber|badefass|whirlpool|jacuzzi|jakuzzi|(?:masaž|masaz|vroč|vroc|kopaln)\p{L}*\s+kad)/u.test(text);
  if(!text.trim())intent='welcome';
  // Owner 2026-11-27 (question bank): the stay's capacity, check-in/out, deposit and cancellation are answered by their
  // own fixed facts before the general booking/cabin answers (they all contain 'foglal' / 'ház' words).
