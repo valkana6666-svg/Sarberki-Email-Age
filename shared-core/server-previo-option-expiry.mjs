@@ -31,7 +31,8 @@ export function expiredOwnOptions(text,nowMs,graceMinutes=EXPIRY_GRACE_MINUTES){
   resId:Number(b.match(/<resId>(\d+)<\/resId>/)?.[1]),voucher:b.match(/<voucher>([^<]*)<\/voucher>/)?.[1]??'',
   statusId:Number(b.match(/<statusId>(\d+)<\/statusId>/)?.[1]),expires:norm(b.match(/<optionExpiration>([^<]*)<\/optionExpiration>/)?.[1]),
   // Owner 2026-12-02 (PERM-20261202-PHONE-EXPIRY-CANCEL): the phone assistant's options too (note „Telefonról érkezett”).
-  chat:/Chatből|Telefonról érkezett/.test(b.match(/<gNote>([^<]*)<\/gNote>/)?.[1]||'')
+  // Owner 2026-12-02 („Az e-maileknél is 48 óra”, PERM-20261202-EMAIL-EXPIRY-CANCEL): the e-mail path's options too.
+  chat:/Chatből|Telefonról érkezett|A napi kezelőből érkezett/.test(b.match(/<gNote>([^<]*)<\/gNote>/)?.[1]||'')
  })).filter(r=>Number.isSafeInteger(r.resId)&&r.resId>0&&OWN_VOUCHER.test(r.voucher)&&r.statusId===1&&r.chat&&validLocal(r.expires)&&r.expires<cutoff);
 }
 

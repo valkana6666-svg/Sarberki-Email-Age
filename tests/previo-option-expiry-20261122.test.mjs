@@ -7,7 +7,7 @@ import {expiredOwnOptions,cancelExpiredOptions,hotelLocalNow,EXPIRY_MAX_PER_RUN}
 const NOW=Date.parse('2026-11-22T12:30:00Z'); // 13:30 in Budapest
 const res=(resId,voucher,status,exp,note='Systém - Chatből érkezett. A vendég véglegesítette')=>`<reservation><resId>${resId}</resId><voucher>${voucher}</voucher><status><statusId>${status}</statusId></status>${exp?`<optionExpiration>${exp}</optionExpiration>`:''}<gNote>${note}</gNote></reservation>`;
 const xml=rows=>'<?xml version="1.0"?><reservations>'+rows.join('')+'</reservations>';
-const OWN='SC-0123456789ABCDEF';
+const OWN='SC-0123456789ABCDEF',OWN2='SC-0123456789ABCDE0';
 
 test('hotel-local clock (Budapest, winter +1 h, summer +2 h)',()=>{
  assert.equal(hotelLocalNow(NOW),'2026-11-22 13:30:00');
@@ -70,7 +70,7 @@ test('#9 7081585610: an option confirmed or extended after the first read is not
  assert.equal(calls.length,0);assert.equal(r2.results[0].write,'skipped');
 });
 
-test('owner 2026-11-23 („B”): an expired option from the e-mail one-click path (no „Chatből” note) is never cancelled',()=>{
+test('owner 2026-11-23 („B”): an option without a system note (blank or staff-edited) is never cancelled',()=>{
  const t=xml([res(1,OWN,1,'2026-11-21 10:00:00'),res(2,OWN,1,'2026-11-21 10:00:00',''),res(3,OWN,1,'2026-11-21 10:00:00','Személyzet átírta')]);
  assert.deepEqual(expiredOwnOptions(t,NOW).map(r=>r.resId),[1]);
 });
@@ -81,11 +81,11 @@ test('the chat pre-fill note carries the „Chatből” marker the auto-cancel r
 });
 
 // Owner 2026-12-02 (PERM-20261202-PHONE-EXPIRY-CANCEL): „A 48 órás lemondási opció telefonos foglalásra is legyen igaz.”
-test('phone assistant options expire the same way; the e-mail/one-click and hand-made ones never',()=>{
+test('phone and (owner 2026-12-02) e-mail-path options expire the same way; confirmed and hand-made ones never',()=>{
  const t=xml([
   res(21,OWN,1,'2026-11-21 10:00:00','Systém - Telefonról érkezett. A hívó elfogadta az ajánlatot.'), // phone → due
-  res(22,OWN,1,'2026-11-21 10:00:00','A napi kezelőből érkezett. Árbontás.'),                           // e-mail path → never
+  res(22,OWN2,1,'2026-11-21 10:00:00','A napi kezelőből érkezett. Árbontás.'),                          // e-mail path → due (owner 2026-12-02)
   res(23,OWN,2,'2026-11-21 10:00:00','Systém - Telefonról érkezett.'),                                  // confirmed → never
   res(24,'20260011',1,'2026-11-21 10:00:00','Telefonról érkezett.')]);                                  // hand-made → never
- assert.deepEqual(expiredOwnOptions(t,NOW).map(r=>r.resId),[21]);
+ assert.deepEqual(expiredOwnOptions(t,NOW).map(r=>r.resId),[21,22]);
 });
