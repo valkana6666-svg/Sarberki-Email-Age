@@ -1,4 +1,4 @@
-# ElevenLabs TEST calls read (owner 2026-12-02: German test call by the owner)
+# ElevenLabs TEST calls read (owner 2026-12-02: latest call, owner says the end went badly)
 DAY=2026-12-02
 
 ```
