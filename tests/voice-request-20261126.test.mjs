@@ -3,6 +3,7 @@
 // fictional data (the owner's ElevenLabs test call wording, conv_7801…).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {normalizeSpokenEmail,speakEmail,stayUtterances,voiceRequest,voiceExternalId,PHONE_CONTACT_NAME} from '../shared-core/voice-request.mjs';
 import {voiceTurn,ASK_EMAIL} from '../shared-core/voice-turn.mjs';
 import {prefillChatBooking,PHONE_NOTE,PREFILL_OPTION_HOURS} from '../shared-core/server-chat-prefill.mjs';
@@ -76,6 +77,19 @@ test('request: nothing is saved or promised without a valid address, consent, a 
  const noOpt=await voiceRequest({...base,prefillFn:async()=>({status:'skipped',reason:'NO_FREE_UNIT'})});
  assert.equal(noOpt.ok,true);assert.equal(noOpt.status,'REQUEST_SAVED');assert.match(noOpt.reply,/rögzítettük/);assert.doesNotMatch(noOpt.reply,/negyvennyolc|lefoglaltuk/);
  assert.equal((await voiceRequest({...base,prefillFn:async()=>{throw Error('x');}})).status,'REQUEST_SAVED');
+});
+
+test('owner 2026-12-02: a repeated tool call of the same call (already recorded, 409) goes on with the same case: same option, no second Pushover',async()=>{
+ const prefills=[],notes=[];
+ const r=await voiceRequest({utterances:[...CALL,MAIL],email:MAIL,consent:true,conversationId:'conv_1234567',clock:C,offerFn:async()=>OFFER,
+  createFn:async()=>{throw Object.assign(Error('dup'),{code:'ALREADY_RECORDED'});},
+  prefillFn:async a=>{prefills.push(a);return {status:'created',unit:'11'};},notifyFn:async m=>{notes.push(m);}});
+ const expected='tm-'+createHash('sha256').update('phone:voice_conv_1234567','utf8').digest('hex').slice(0,24);
+ assert.equal(r.ok,true);assert.equal(r.status,'OPTION_CREATED');assert.equal(r.caseId,expected);
+ assert.equal(prefills.length,1);assert.equal(prefills[0].caseId,expected);assert.equal(notes.length,0);
+ const other=await voiceRequest({utterances:[...CALL,MAIL],email:MAIL,consent:true,conversationId:'conv_1234567',clock:C,offerFn:async()=>OFFER,
+  createFn:async()=>{throw Object.assign(Error('db'),{code:'STORE_FAILED'});},prefillFn:async()=>{throw Error('never');}});
+ assert.equal(other.status,'SAVE_FAILED','any other store error stays a failure');
 });
 
 test('one call = one request id; without a provider id a stable hash',()=>{

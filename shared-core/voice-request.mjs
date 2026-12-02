@@ -270,12 +270,15 @@ export async function voiceRequest({utterances,email,name=null,phone:spokenNumbe
   (tubLines.length?'Dézsaigény (telefonon, a Previo-megjegyzésbe is beírva):\n'+tubLines.map(l=>'– '+l).join('\n')+'\n\n':'')+
   'A hívó mondatai (kezelői összefoglaló):\n'+stay.map(t=>'– '+String(t).trim().replace(/\s+/g,' ').slice(0,500)).join('\n');
  let created;
- try{created=await createFn({externalId,facts:{...facts,email:address,...(phone?{phone}:{}),...(guest?{name:guest}:{}),language:lang},summary});}catch{created=null;}
+ // Owner 2026-12-02: a repeated tool call of the same call is already recorded (409) – carry on with that case (the
+ // Previo option is idempotent per case, so the same option is found, never a second one).
+ try{created=await createFn({externalId,facts:{...facts,email:address,...(phone?{phone}:{}),...(guest?{name:guest}:{}),language:lang},summary});}
+ catch(error){created=error?.code==='ALREADY_RECORDED'?{caseId:'tm-'+createHash('sha256').update('phone:'+externalId,'utf8').digest('hex').slice(0,24),repeated:true}:null;}
  if(!created?.caseId)return {ok:false,status:'SAVE_FAILED',reply:say('failed',lang)};
  let option={status:'off'};
  if(prefillFn){try{option=await prefillFn({caseId:created.caseId,facts,email:address,phone:phone||'',name:guest,pricing:offer.pricing,...(tubLines.length?{mainNote:tubLines.join(' | ')}:{})});}catch{option={status:'failed'};}}
  const opt=option?.status==='created';
- if(notifyFn){try{await notifyFn(opt?'Csak e-mail-cím; a Previo-tesztben 48 órás opcióként előre kitöltve ('+option.unit+'. egység) – ellenőrizd, a többi adatot kérd el e-mailben.':'Csak e-mail-cím – a Previo-opció nem jött létre, kezeld a napi kezelőben.');}catch{}}
+ if(notifyFn&&!created.repeated){try{await notifyFn(opt?'Csak e-mail-cím; a Previo-tesztben 48 órás opcióként előre kitöltve ('+option.unit+'. egység) – ellenőrizd, a többi adatot kérd el e-mailben.':'Csak e-mail-cím – a Previo-opció nem jött létre, kezeld a napi kezelőben.');}catch{}}
  return {ok:true,status:opt?'OPTION_CREATED':'REQUEST_SAVED',caseId:created.caseId,option:opt?{unit:option.unit}:null,callerNumber:!!c.line,phoneSource:c.source,
   reply:say(opt?'option':'saved',lang,speakEmail(address,lang))};
 }
