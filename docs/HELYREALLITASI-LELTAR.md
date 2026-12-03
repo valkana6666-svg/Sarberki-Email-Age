@@ -18,6 +18,27 @@
 | `SARBERKI_DEPLOYMENT`, `SARBERKI_LIVE_*`, `CASE_LIVE_MAILBOX_ENABLED` | éles üzemmód | nem | TEST-ben **ne legyenek beállítva** |
 **Új oldalnál:** a Netlify az `URL` változót maga adja; a kód ehhez köti a belépést, ezért egy új oldal címét a kódban (`server-deployment.mjs` TEST-értéke) is át kell írni – ezt Claude végzi a próba előtt.
 
+## 1/b. Netlify – 11-06 óta bekerült változók (frissítve 2026-12-03; csak nevek)
+| Név | Mire kell | Titok? | Megjegyzés |
+|---|---|---|---|
+| `CHAT_ASSIST_ENABLED=test-only`, `CHAT_ASSIST_MODEL` | tényekhez kötött AI-válasz (chat, telefon, e-mail-segéd) | nem | kulcsa a fenti `OPENAI_TRANSLATION_API_KEY` |
+| `CHAT_INTENT` (=off kikapcsol), `CHAT_INTENT_MODEL` (opcionális) | nyelvi modelles szándék-előszűrés (12-02) | nem | ugyanaz a kulcs; hiányában a szabályok futnak |
+| `EMAIL_ASSIST_ENABLED=test-only` | e-mail-válaszjavaslat AI-segédje | nem | |
+| `INTAKE_ENABLED`, `INTAKE_CHAT_ENABLED` (=test-only), `INTAKE_NOTIFY=pushover` | chat-igény mentése a napi kezelőbe, értesítés | nem | csak a TEST Supabase-címmel működik |
+| `INTAKE_HMAC_KEY`, `INTAKE_ACCOUNT_EMAIL`, `INTAKE_ACCOUNT_PASSWORD` | az igényfelvevő technikai fiók | **igen** | a fiókot az új Supabase-ben is létre kell hozni (tagsággal) |
+| `VOICE_TURN`, `VOICE_INTAKE`, `VOICE_POSTCALL` (=test-only) | telefonos körök, igény, hívás utáni összegzés | nem | |
+| `VOICE_TURN_KEY`, `ELEVENLABS_WEBHOOK_SECRET` | a telefonos ügynök hívásainak hitelesítése | **igen** | az ElevenLabs-ügynökben is ugyanaz kell (lásd 4/b) |
+| `RETELL_API_KEY` | régi Retell-aláírás | **igen** | csak ha Retell újra kell |
+| `PREVIO_WRITE_ENABLED=sandbox-73521-only`, `PREVIO_WRITE_PERMISSION_ID`, `PREVIO_SEND_GUEST_CONTACT=test-pair-only` | Previo-TEST írás | nem (a kulcs a `PREVIO_API_KEY`) | csak érvényes tulajdonosi engedéllyel |
+| `CHAT_PREVIO_PREFILL`, `OPTION_EXPIRY_CANCEL`, `DEPOSIT_ALERTS`, `RETURNING_GUEST_CHECK` (=test-only) | chatből opció, lejárt opció lemondása, előleg-figyelmeztetés, visszatérő vendég | nem | alapból KI; csak tudatosan |
+| `PREVIO_LIVE_READ=availability-only`, `PREVIO_LIVE_API_KEY`, `PREVIO_LIVE_RATE_PLAN_ID`, `PREVIO_LIVE_ROOM_KIND_MAP` | éles 753011 csak olvasó szabad hely | `PREVIO_LIVE_API_KEY`: **igen** | írni tilos |
+| `SERVER_CHAT_SYNTHETIC_ONLY` | szintetikus szerveres chat-előnézet | nem | |
+**Ütemezett függvények** (a kódból jönnek, nincs teendő): `deposit-alerts` (óránként), `previo-option-expiry` (15 percenként).
+
+## 4/b. ElevenLabs telefonos ügynök (12-03)
+- Az ügynök eszközei (tools) a TEST-oldal címére mutatnak: `…/.netlify/functions/voice-turn` és `voice-request`; új oldalnál ezeket át kell írni (`scripts/elevenlabs-agent.mjs`, GitHub-folyamat `elevenlabs-agent.yml`, kulcs: `ELEVENLABS_*`/`XI_API_KEY` repo secret).
+- Hívás utáni webhook → `voice-postcall`, ugyanazzal a `ELEVENLABS_WEBHOOK_SECRET` értékkel. A tulajdonos választott hangját nem szabad módosítani.
+
 ## 2. GitHub – titkok és változók (repository / környezet)
 | Név | Mire kell | Hol |
 |---|---|---|
@@ -42,4 +63,4 @@ Régi, nem használt: `SARBERKI_BACKUP_PASSPHRASE`, `SARBERKI_V2_STORAGE_*`, `PR
 - A tesztfelhasználó (`sarberkiprojecttest@gmail.com`) és a `gmail.readonly` jogosultság változatlan.
 
 ## 5. A visszaállítás sorrendje röviden
-1. Új Supabase-projekt → 2. DB visszaállítása a Drive-mentésből (folyamat: `sarberki-restore-drill.yml`) → 3. Supabase-beállítások (3. pont) → 4. Netlify-oldal + változók (1. pont; az aláírókulcs a DB-ből) → 5. Google-origin (4. pont) → 6. belépés és egy ügy megnyitása → 7. mérés (tábla-, ügy-, audit-, tagsági egyezés) és időzítés.
+1. Új Supabase-projekt → 2. DB visszaállítása a Drive-mentésből (folyamat: `sarberki-restore-drill.yml`) → 3. Supabase-beállítások (3. pont) → 4. Netlify-oldal + változók (1. és 1/b pont; az aláírókulcs a DB-ből) → 5. Google-origin (4. pont) és ElevenLabs-eszközcímek (4/b) → 6. belépés, egy ügy megnyitása, chat-próba és egy tesztes telefonhívás → 7. mérés (tábla-, ügy-, audit-, tagsági egyezés) és időzítés.
