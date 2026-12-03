@@ -194,6 +194,11 @@ export async function run(request,{apiKey,fetchImpl}={}){
   try{
    if(p==='calendar'){if(!day(q.arrival)||!day(q.departure))out[p]={skipped:'DATES'};else out[p]=await reader.calendar(q);}
    else if(p==='price'){if(!day(q.arrival)||!day(q.departure))out[p]={skipped:'DATES'};else out[p]=await reader.price({...q,adults:Number(q.adults)||2,adultCategoryId});}
+   // Several price calculations in one run (owner 12-03: capacity check of Family, Deluxe, VIP): at most 8 checks,
+   // each {cabin,adults}; the same calculation as 'price' (books nothing).
+   else if(p==='prices'){if(!day(q.arrival)||!day(q.departure)||!Array.isArray(q.checks))out[p]={skipped:'DATES_OR_CHECKS'};
+    else{out[p]=[];for(const c of q.checks.slice(0,8)){const adults=Number(c?.adults);if(!Number.isSafeInteger(adults)||adults<1||adults>12){out[p].push({skipped:'ADULTS'});continue;}
+     out[p].push({cabin:c.cabin,adults,...await reader.price({...q,cabin:c.cabin,adults,adultCategoryId})});}}}
    else if(p==='reservations'){if(!day(q.from)||!day(q.to)||q.to<q.from)out[p]={skipped:'DATES'};else out[p]=await reader.reservations(q);}
    else if(p==='paymentsByReservation'){if(!day(q.from)||!day(q.to)||q.to<q.from)out[p]={skipped:'DATES'};else out[p]=await reader.paymentsByReservation(q);}
    else if(p==='paymentLink'){if(!day(q.from)||!day(q.to)||q.to<q.from)out[p]={skipped:'DATES'};else out[p]=await reader.paymentLink(q);}

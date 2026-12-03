@@ -17,3 +17,4 @@ Engedély: PERM-20261123-LIVE-READ-PROBE (docs/V1-ALLAPOT.md). Minden új sor eg
 {"probes":["kinds","rooms"]}
 {"probes":["guestCategories","price"],"arrival":"2027-06-15","departure":"2027-06-17","cabin":"deluxe","adults":7}
 {"probes":["guestCategories","price"],"arrival":"2027-06-15","departure":"2027-06-17","cabin":"deluxe","adults":7}
+{"probes":["guestCategories","prices"],"arrival":"2027-06-15","departure":"2027-06-17","checks":[{"cabin":"family","adults":8},{"cabin":"family","adults":9},{"cabin":"vip","adults":7},{"cabin":"vip","adults":8},{"cabin":"deluxe","adults":6},{"cabin":"deluxe","adults":7}]}
