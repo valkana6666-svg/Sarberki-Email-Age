@@ -256,7 +256,29 @@ export function adultCountFromText(text=''){
   if(sw) return siWords[sw];
   // Chat test 2026-11-24 ("We are two adults and two kids"): English number words.
   const ew=text.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\s+adults?\b/iu)?.[1]?.toLowerCase();
-  return ew ? EN_WORDS[ew] : null;
+  if(ew)return EN_WORDS[ew];
+  return companionAdults(text);
+}
+// Owner's German call 2026-12-02 („ich komme mit zwei Kinder … und noch ein Mann”) and the same in every language:
+// the writer plus one named adult companion („a férjemmel”, „mit meinem Mann”, „with my wife”, „z možem”, „noch ein
+// Mann”) are 2 adults. Only one companion and no number of adults anywhere; anything else stays unknown (asked back).
+const COMPANION=[
+ /(?<!\p{L})(?:férjemmel|ferjemmel|feleségemmel|felesegemmel|párommal|parommal|barátommal|baratommal|barátnőmmel|baratnommel|élettársammal|elettarsammal)(?!\p{L})/iu,
+ /(?<!\p{L})(?:én\s+(?:és|meg)\s+a\s+(?:férjem|feleségem|párom|barátom|barátnőm|élettársam)|a\s+(?:férjem|feleségem|párom|barátom|barátnőm|élettársam)\s+(?:és|meg)\s+én)(?!\p{L})/iu,
+ /(?<!\p{L})mit\s+(?:meinem\s+(?:mann|partner|freund|lebensgefährten|ehemann)|meiner\s+(?:frau|partnerin|freundin|lebensgefährtin|ehefrau))(?!\p{L})/iu,
+ /(?<!\p{L})(?:ich\s+und\s+mein(?:e)?\s+(?:mann|frau|partner(?:in)?|freund(?:in)?)|mein(?:e)?\s+(?:mann|frau|partner(?:in)?|freund(?:in)?)\s+und\s+ich)(?!\p{L})/iu,
+ /(?<!\p{L})ich(?!\p{L})[\s\S]{0,160}?(?<!\p{L})noch\s+(?:ein|eine|einen|einem)[,\s]+(?:(?:äh|ähm|öhm|eh|hm)[,\s]+)*(?:große[nr]?\s+)?(?:mann|frau|erwachsene[nr]?|person)(?!\p{L})/iu,
+ /(?<!\p{L})ich(?!\p{L})[^.!?]{0,120}(?<!\p{L})(?:mit|und|sowie)\s+meine[mnr]?\s+(?:mann|frau|ehemann|ehefrau|partner(?:in)?|freund(?:in)?|lebensgefährt\p{L}*)(?!\p{L})/iu,
+ /(?<!\p{L})(?:i|i'm|i am)(?!\p{L})[^.!?]{0,120}(?<!\p{L})(?:with|and)\s+my\s+(?:husband|wife|partner|boyfriend|girlfriend)(?!\p{L})/iu,
+ /(?<!\p{L})with\s+my\s+(?:husband|wife|partner|boyfriend|girlfriend|fianc[eé]e?)(?!\p{L})/iu,
+ /(?<!\p{L})(?:my\s+(?:husband|wife|partner|boyfriend|girlfriend)\s+and\s+(?:i|me)|(?:i|me)\s+and\s+my\s+(?:husband|wife|partner|boyfriend|girlfriend))(?!\p{L})/iu,
+ /(?<!\p{L})(?:z\s+možem|z\s+mozem|z\s+ženo|z\s+zeno|s\s+partnerjem|s\s+partnerico|s\s+fantom|z\s+dekletom|jaz\s+in\s+(?:mož|moz|žena|zena|partner|partnerica))(?!\p{L})/iu];
+function companionAdults(text){
+ const hits=COMPANION.filter(re=>re.test(text)).length;
+ if(!hits)return null;
+ // Two different companions, a group word or several adults named: not a clear „me + one” – ask.
+ if(/(?<!\p{L})(?:barátainkkal|barataink|barátaimmal|barataimmal|szüleimmel|szuleimmel|családommal|csaladommal|anyámmal|anyammal|anyukámmal|apámmal|apammal|testvéremmel|testveremmel|nővéremmel|öcsémmel|bátyámmal|húgommal|kollég\p{L}*|freunden|eltern|mutter|vater|schwester|bruder|kolleg\p{L}*|friends|parents|mother|father|mum|mom|dad|sister|brother|colleague\p{L}*|prijatelji|starši|starsi|mamo|mama|očetom|ocetom|sestro|bratom)(?!\p{L})/iu.test(text))return null;
+ return 2;
 }
 const EN_WORDS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
 const DE_CHILD_WORDS={ein:1,eine:1,einem:1,einen:1,zwei:2,drei:3,vier:4,fünf:5,fuenf:5,sechs:6};
