@@ -163,7 +163,13 @@ export function previoLiveReader({apiKey,fetchImpl=globalThis.fetch}){
     if(doc){withRes[k]=withRes[k]||{yes:0,no:0};withRes[k][Array.isArray(doc.roomReservationIds)&&doc.roomReservationIds.length?'yes':'no']++;
      if(Array.isArray(doc.parentDocumentIds)&&doc.parentDocumentIds.length){const pt=doc.parentDocumentIds.map(i=>byId.get(String(i))?.invoiceType||'?').join('+');parents[k+'<-'+pt]=(parents[k+'<-'+pt]||0)+1;}}}
    const docTypes={};for(const x of list)docTypes[x.invoiceType]=(docTypes[x.invoiceType]||0)+1;
-   return {paymentsHttp:pay.status,paymentsTotal:pays.length,paymentsInWindow:inWin.length,refundsInWindow:inWin.filter(p=>p.neg).length,documentsHttp:d.status,documentsInWindow:list.length,docTypes,paymentLinkedTo:linked,documentHasReservation:withRes,parentChains:parents};
+   // Which reservation id roomReservationIds holds: the XML comId or resId (counts only).
+   const sr=await call('/x1/hotel/searchReservations',{method:'POST',headers:{'Content-Type':'application/xml',Accept:'application/xml'},body:`<?xml version="1.0"?><request><hotId>${HOTEL}</hotId><term><from>${from}</from><to>2027-12-31</to></term><termType>overlap</termType></request>`});
+   const blocks=[...String(sr.text).matchAll(/<reservation>([\s\S]*?)<\/reservation>/g)].map(m=>m[1]);
+   const comIds=new Set(blocks.map(b=>b.match(/<comId>(\d+)<\/comId>/)?.[1]).filter(Boolean)),resIds=new Set(blocks.map(b=>b.match(/<resId>(\d+)<\/resId>/)?.[1]).filter(Boolean));
+   const idMatch={com:0,res:0,neither:0,docs:0};
+   for(const x of list.filter(x=>x.invoiceType==='ADV'))for(const id of x.roomReservationIds||[]){idMatch.docs++;const k=String(id);if(comIds.has(k))idMatch.com++;else if(resIds.has(k))idMatch.res++;else idMatch.neither++;}
+   return {reservationsRead:blocks.length,advIdMatch:idMatch,paymentsHttp:pay.status,paymentsTotal:pays.length,paymentsInWindow:inWin.length,refundsInWindow:inWin.filter(p=>p.neg).length,documentsHttp:d.status,documentsInWindow:list.length,docTypes,paymentLinkedTo:linked,documentHasReservation:withRes,parentChains:parents};
   },
   reservationFinance:async({from,to})=>{
    const sx=`<?xml version="1.0"?><request><hotId>${HOTEL}</hotId><term><from>${from}</from><to>${to}</to></term><termType>overlap</termType></request>`;
