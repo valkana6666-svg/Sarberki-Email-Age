@@ -1,0 +1,55 @@
+name: Previo new permissions read-only verification (2026-12-03)
+# ChatGPT #9 7380028115 (owner request 12-03): which Previo API rights work now. READ calls only:
+# XML Hotel.getPayments, Hotel.getPaymentMethods, Hotel.getDocuments; REST GET /rest/billing/documents (list) and,
+# on TEST 73521 only, GET /rest/billing/documents/print (PDF, privilege Hotel.getDocuments). The write methods
+# (Hotel.addAccountItem, Hotel.addPayment, REST invoice/addPayment) are NOT called. Output: HTTP status, Previo error
+# code/message, counts and document type counts only – no names, numbers, amounts or PDF content.
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [.github/workflows/previo-permissions-20261203.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read-only checks
+        env:
+          TEST_KEY: ${{ secrets.PREVIO_TEST_API_KEY }}
+          LIVE_KEY: ${{ secrets.PREVIO_LIVE_API_KEY }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/gmail-test-subject-allowlist"
+          cat > check.mjs <<'JS'
+          const out=[];
+          const err=t=>{const c=String(t).match(/<code>([^<]{0,20})/)?.[1];const m=String(t).match(/<message>([^<]{0,120})/)?.[1];return c||m?{code:c||null,message:m||null}:null;};
+          for(const [hotel,key] of [['73521',process.env.TEST_KEY],['753011',process.env.LIVE_KEY]]){
+           if(!key){out.push({hotel,result:'BLOCKED_SECRET_MISSING'});continue;}
+           const H={Authorization:'ApiKey '+key,'X-Previo-Hotel-Id':hotel,'X-Previo-Language-Id':'2'};
+           const xml=async(m,inner='')=>{const r=await fetch('https://api.previo.app/x1/hotel/'+m,{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{...H,'Content-Type':'application/xml',Accept:'application/xml'},body:`<?xml version="1.0"?><request><hotId>${hotel}</hotId>${inner}</request>`});return {http:r.status,text:await r.text()};};
+           const rest=async p=>{const r=await fetch('https://api.previo.app'+p,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{...H,Accept:'application/json'}});const t=await r.text();let j=null;try{j=JSON.parse(t);}catch{}return {http:r.status,json:j,text:t};};
+           const term='<term><from>2026-11-01</from><to>2026-12-04</to></term>';
+           let x=await xml('getPayments',term);out.push({hotel,call:'XML Hotel.getPayments',http:x.http,error:err(x.text),count:(x.text.match(/<payment>/g)||[]).length});
+           x=await xml('getPaymentMethods');out.push({hotel,call:'XML Hotel.getPaymentMethods',http:x.http,error:err(x.text),count:(x.text.match(/<payId>/g)||[]).length});
+           const s=await xml('searchReservations',`${term}<termType>overlap</termType>`);const com=s.text.match(/<comId>(\d+)<\/comId>/)?.[1];
+           x=com?await xml('getDocuments',`<comId>${com}</comId>`):null;out.push({hotel,call:'XML Hotel.getDocuments',http:x?.http??null,error:x?err(x.text):'NO_RESERVATION_IN_WINDOW',count:x?(x.text.match(/<document>/g)||[]).length:null});
+           const r=await rest('/rest/billing/documents?filterFrom=2026-09-01T00:00:00&filterTo=2026-12-04T00:00:00&filterDateType=issueDate');
+           const list=Array.isArray(r.json)?r.json:Array.isArray(r.json?.data)?r.json.data:Array.isArray(r.json?.documents)?r.json.documents:null;
+           const types={};for(const d of list||[])types[d.invoiceType??'?']=(types[d.invoiceType??'?']||0)+1;
+           out.push({hotel,call:'REST GET /rest/billing/documents',http:r.http,error:r.http===200?null:String(r.text).slice(0,160),count:list?.length??null,types,keys:list?.[0]?Object.keys(list[0]).slice(0,40):null});
+           if(hotel==='73521'){
+            const id=list?.find(d=>Number.isSafeInteger(d.id))?.id;
+            if(!id)out.push({hotel,call:'REST GET /rest/billing/documents/print',result:'NO_DOCUMENT_ID'});
+            else{const p=await rest('/rest/billing/documents/print?invId='+id+'&format=3');const b=typeof p.json?.pdf==='string'?p.json.pdf:'';
+             out.push({hotel,call:'REST GET /rest/billing/documents/print',http:p.http,error:p.http===200?null:String(p.text).slice(0,160),pdfBase64:b.startsWith('JVBER'),pdfBytes:b?Math.floor(b.length*3/4):0});}
+           }
+          }
+          const text=JSON.stringify(out,null,1);console.log(text);
+          (await import('node:fs')).appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n```json\n'+text+'\n```\n');
+          JS
+          node check.mjs
