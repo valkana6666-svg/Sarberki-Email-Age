@@ -63,7 +63,8 @@ export function previoLiveReader({apiKey,fetchImpl=globalThis.fetch}){
   plans:async()=>{const r=await get('/rest/rate-plan');return {http:r.status,error:r.error,plans:codeList(r.json)};},
   kinds:async()=>{const r=await get('/rest/premise/kind?obtId=1');return {http:r.status,error:r.error,kinds:codeList(r.json)};},
   rooms:async()=>{const r=await get('/rest/rooms');return {http:r.status,error:r.error,rooms:r.status===200?codeList(r.json):null};},
-  guestCategories:async()=>{const r=await get('/rest/guest-categories');return {http:r.status,error:r.error,categories:r.status===200?codeList(r.json):null};},
+  guestCategories:async()=>{const r=await get('/rest/guest-categories');return {http:r.status,error:r.error,categories:r.status===200?codeList(Array.isArray(r.json?.categories)?r.json.categories:r.json):null,
+   defaultCategoryId:Number.isSafeInteger(r.json?.defaultCategoryId)?r.json.defaultCategoryId:null};},
   calendar:async({arrival,departure})=>{
    const mapping=Object.fromEntries(Object.entries(PREVIO_LIVE_753011.roomKinds).map(([k,v])=>[k,String(v)]));
    try{const x=await readPrevioFreeCapacity({apiKey,hotelId:HOTEL,ratePlanId:String(PREVIO_LIVE_753011.ratePlanId),mapping,cabins:Object.keys(mapping),arrival,departure,allowLive:true,fetchImpl,timeoutMs:15000});
@@ -203,7 +204,9 @@ export async function run(request,{apiKey,fetchImpl}={}){
     out[p]=await reader[p]();
     // The adult category for the price probe, if the list names one.
     if(p==='guestCategories'&&Array.isArray(out[p].categories)&&adultCategoryId===null){
-     const a=out[p].categories.find(c=>/feln|adult|erwachs/i.test(String(c.name||'')));if(Number.isSafeInteger(a?.id??a?.guaId))adultCategoryId=a.id??a.guaId;}
+     const a=out[p].categories.find(c=>/feln|adult|erwachs/i.test(String(c.name||'')));const id=a?.guestCategoryId??a?.id??a?.guaId;if(Number.isSafeInteger(id))adultCategoryId=id;}
+    // The live answer is {defaultCategoryId, categories:[{guestCategoryId,…}]} (run 47071462901): the default is the adult.
+    if(p==='guestCategories'&&adultCategoryId===null&&Number.isSafeInteger(out[p].defaultCategoryId))adultCategoryId=out[p].defaultCategoryId;
    }else out[p]={skipped:'UNKNOWN_PROBE'};
   }catch(e){out[p]={error:e.code||'FAILED'};}
  }
