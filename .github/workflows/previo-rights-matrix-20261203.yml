@@ -1,0 +1,51 @@
+name: Previo API rights matrix, read methods only (2026-12-03)
+# Owner 12-03 („Nézd, kaptunk-e még más jogosultságot? teszteld végig őket.”). Every READ method of the official
+# Previo XML and REST collections is called once with each key (TEST 73521, live 753011) using harmless parameters
+# (a short past window, nonexistent ids where an id is needed). Write methods are NOT called (owner permission per
+# operation needed). Booking.getFreeCapacity (XML) is skipped: its stock side effect is not verified.
+# Output per call: HTTP status, Previo error code and a short error text ONLY on failure, and the response size –
+# never response content.
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [.github/workflows/previo-rights-matrix-20261203.yml]
+permissions:
+  contents: read
+jobs:
+  matrix:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read rights
+        env:
+          TEST_KEY: ${{ secrets.PREVIO_TEST_API_KEY }}
+          LIVE_KEY: ${{ secrets.PREVIO_LIVE_API_KEY }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/gmail-test-subject-allowlist"
+          cat > m.mjs <<'JS'
+          const XML=['Hotel.get','Hotel.getAccountItems','Hotel.getCompanies','Hotel.getConditions','Hotel.getCurrencies','Hotel.getDocuments','Hotel.getFees','Hotel.getGatewayPayInformation','Hotel.getGuestCategories','Hotel.getGuestReviews','Hotel.getGuestReviewsSummary','Hotel.getGuests','Hotel.getMeals','Hotel.getMessages','Hotel.getNews','Hotel.getObjectKindPhotogallery','Hotel.getObjectKinds','Hotel.getProperties','Hotel.getRates','Hotel.getRoomKinds','Hotel.getPaymentMethods','Hotel.getPayments','Hotel.getPhotogalleries','Hotel.getPriceActions','Hotel.getPackages','Hotel.getStayPackages','Hotel.searchReservations','Hotels.availableHotels','Hotels.search','System.getSegments','System.getChanges2','System.getCountries','System.getCreditCardTypes','System.getCurrencies','System.getHotelProperties','System.getHotelTypes','System.getLanguages','System.getLocalities','System.getMeals','System.getNtakMainCategories','System.getNtakSubCategories','System.getObjectKindProperties','System.getPropertyAttributes','System.getReservationStatuses','System.getStayProcedures','System.getStayPrograms','System.getZips'];
+          const F='2026-11-01',T='2026-11-03';
+          const REST=['/rest/billing/documents?filterFrom='+F+'T00:00:00&filterTo='+T+'T00:00:00&filterDateType=issueDate','/rest/billing/documents/print?invId=1&format=3','/rest/billing/documents/export?filterFrom='+F+'T00:00:00&filterTo='+T+'T00:00:00&filterDateType=issueDate',
+           '/rest/calendar/meals?filterFrom='+F+'&filterTo='+T,'/rest/events/search','/rest/guests/tags','/rest/guests?surname=Nemletezo','/rest/guests/1','/rest/guest-categories','/rest/rate-plan',
+           '/rest/reports/overview?filterFrom='+F+'&filterTo='+T,'/rest/reservation?resId=1','/rest/account?resId=1','/rest/reservations/rooms/card-locking-keys?reservationRoomId=1','/rest/rooms','/rest/rooms/1','/rest/premise/kind?obtId=1','/rest/services/search','/rest/packages/search'];
+          const deny=(http,t)=>http===401||http===403||/<code>1022<|Unauthorized access|don't have access|nemáte přístup/i.test(t);
+          const rows=[];
+          for(const [hotel,key] of [['73521',process.env.TEST_KEY],['753011',process.env.LIVE_KEY]]){
+           const H={Authorization:'ApiKey '+key,'X-Previo-Hotel-Id':hotel,'X-Previo-Language-ID':'2'};
+           for(const m of XML){const [ns,fn]=m.split('.');let http=null,t='';
+            try{const r=await fetch(`https://api.previo.app/x1/${ns.toLowerCase()}/${fn}`,{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{...H,'Content-Type':'application/xml',Accept:'application/xml'},body:`<?xml version="1.0"?><request><hotId>${hotel}</hotId><term><from>${F}</from><to>${T}</to></term><comId>1</comId></request>`});http=r.status;t=await r.text();}catch{t='TRANSPORT';}
+            const err=/<error>/.test(t)||t==='TRANSPORT';
+            rows.push({hotel,call:'XML '+m,http,result:deny(http,t)?'NO_RIGHT':err?'RIGHT_PARAM_ERROR':'PASS',error:err?(String(t).match(/<code>([^<]{0,10})<\/code>\s*<message>([^<]{0,110})/)||[]).slice(1).join(' '):undefined,bytes:t.length});}
+           for(const p of REST){let http=null,t='';
+            try{const r=await fetch('https://api.previo.app'+p,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{...H,Accept:'application/json'}});http=r.status;t=await r.text();}catch{t='TRANSPORT';}
+            const ok=http>=200&&http<300;
+            rows.push({hotel,call:'REST GET '+p.split('?')[0],http,result:deny(http,t)?'NO_RIGHT':ok?'PASS':'RIGHT_PARAM_ERROR',error:ok?undefined:String(t).replace(/\s+/g,' ').slice(0,110),bytes:t.length});}
+          }
+          for(const r of rows)console.log([r.hotel,r.call.padEnd(48),String(r.http),r.result.padEnd(17),r.error||''].join(' | '));
+          (await import('node:fs')).appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n```json\n'+JSON.stringify(rows,null,1)+'\n```\n');
+          JS
+          node m.mjs
