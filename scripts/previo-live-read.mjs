@@ -149,6 +149,22 @@ export function previoLiveReader({apiKey,fetchImpl=globalThis.fetch}){
   // (all channels: web, phone, manual, OTA)? Reports tag paths, the status code list, partner (channel) counts – a
   // partner name only when it looks like a sales channel, never a person – and the tag set of Hotel.getReservation and
   // the REST reservation detail for up to 3 reservations. Never a guest value, price or note.
+  // Owner 12-03 (deposit recognition): which document type each payment of the window is linked to (REST
+  // billing/documents: id = invId, invoiceType INV/ADV/PRI/REC/CRE, roomReservationIds), and the XML document type
+  // names (getDocuments) for those types. Counts and type labels only – no amount, name, number or id is printed.
+  depositDocs:async({from,to})=>{
+   const pay=await call('/x1/hotel/getPayments',{method:'POST',headers:{'Content-Type':'application/xml',Accept:'application/xml'},body:`<?xml version="1.0"?><request><hotId>${HOTEL}</hotId><term><from>${from}</from><to>${to}</to></term></request>`});
+   const pays=[...String(pay.text).matchAll(/<payment>([\s\S]*?)<\/payment>/g)].map(m=>({inv:m[1].match(/<invId>(\d+)<\/invId>/)?.[1]||null,issued:m[1].match(/<issued>(\d{4}-\d{2}-\d{2})/)?.[1]||null,neg:/<price>-/.test(m[1])}));
+   const inWin=pays.filter(p=>p.issued&&p.issued>=from&&p.issued<=to);
+   const d=await get(`/rest/billing/documents?filterFrom=${from}T00:00:00&filterTo=${to}T23:59:59&filterDateType=issueDate`);
+   const list=Array.isArray(d.json)?d.json:[];const byId=new Map(list.map(x=>[String(x.id),x]));
+   const linked={},withRes={},parents={};
+   for(const p of inWin){const doc=p.inv?byId.get(p.inv):null;const k=p.inv?(doc?doc.invoiceType:'(document outside window)'):'(no invId)';linked[k]=(linked[k]||0)+1;
+    if(doc){withRes[k]=withRes[k]||{yes:0,no:0};withRes[k][Array.isArray(doc.roomReservationIds)&&doc.roomReservationIds.length?'yes':'no']++;
+     if(Array.isArray(doc.parentDocumentIds)&&doc.parentDocumentIds.length){const pt=doc.parentDocumentIds.map(i=>byId.get(String(i))?.invoiceType||'?').join('+');parents[k+'<-'+pt]=(parents[k+'<-'+pt]||0)+1;}}}
+   const docTypes={};for(const x of list)docTypes[x.invoiceType]=(docTypes[x.invoiceType]||0)+1;
+   return {paymentsHttp:pay.status,paymentsTotal:pays.length,paymentsInWindow:inWin.length,refundsInWindow:inWin.filter(p=>p.neg).length,documentsHttp:d.status,documentsInWindow:list.length,docTypes,paymentLinkedTo:linked,documentHasReservation:withRes,parentChains:parents};
+  },
   reservationFinance:async({from,to})=>{
    const sx=`<?xml version="1.0"?><request><hotId>${HOTEL}</hotId><term><from>${from}</from><to>${to}</to></term><termType>overlap</termType></request>`;
    const rs=await call('/x1/hotel/searchReservations',{method:'POST',headers:{'Content-Type':'application/xml',Accept:'application/xml'},body:sx});
@@ -202,6 +218,7 @@ export async function run(request,{apiKey,fetchImpl}={}){
    else if(p==='reservations'){if(!day(q.from)||!day(q.to)||q.to<q.from)out[p]={skipped:'DATES'};else out[p]=await reader.reservations(q);}
    else if(p==='paymentsByReservation'){if(!day(q.from)||!day(q.to)||q.to<q.from)out[p]={skipped:'DATES'};else out[p]=await reader.paymentsByReservation(q);}
    else if(p==='paymentLink'){if(!day(q.from)||!day(q.to)||q.to<q.from)out[p]={skipped:'DATES'};else out[p]=await reader.paymentLink(q);}
+   else if(p==='depositDocs'){if(!day(q.from)||!day(q.to)||q.to<q.from)out[p]={skipped:'DATES'};else out[p]=await reader.depositDocs(q);}
    else if(p==='reservationFinance'){if(!day(q.from)||!day(q.to)||q.to<q.from)out[p]={skipped:'DATES'};else out[p]=await reader.reservationFinance(q);}
    else if(p==='payments'){if(!day(q.from)||!day(q.to)||q.to<q.from)out[p]={skipped:'DATES'};else out[p]=await reader.payments(q);}
    else if(p.startsWith('get:'))out[p]=await reader.get(p.slice(4));
