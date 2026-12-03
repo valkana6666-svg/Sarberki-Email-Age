@@ -9,7 +9,7 @@
 import {PREVIO_TEST_73521} from './previo-booking-intent.mjs';
 import {PREVIO_STATUS} from './server-previo-status.mjs';
 import {previoPaymentReader} from './server-previo-payments.mjs';
-import {previoDocumentReader,linkReservationPayments} from './server-previo-payment-link.mjs';
+import {previoDocumentReader,previoBillingReader,linkReservationPayments} from './server-previo-payment-link.mjs';
 
 const ORIGIN='https://api.previo.app',CACHE_MS=10*60000,DAY=86400000,LINK_CAP=60;
 let cache=null;
@@ -69,7 +69,9 @@ export function previoFinanceReader(env,fetchImpl=globalThis.fetch,{now=()=>Date
   if(!r.ok||/<error>/.test(text)||!/<reservations/.test(text))throw Object.assign(Error('read'),{code:'PREVIO_UNAVAILABLE'});
   const list=parseFinanceReservations(text);
   // Owner 2026-11-25 (#9 7163781838): the exact payment link for the coming bookings (all channels), read-only, capped.
-  const links=new Map(),docs=previoDocumentReader(env,fetchImpl,{now}),pays=previoPaymentReader(env,fetchImpl,{now});
+  const links=new Map(),docs=previoDocumentReader(env,fetchImpl,{now}),pays=previoPaymentReader(env,fetchImpl,{now}),billing=previoBillingReader(env,fetchImpl,{now});
+  // Owner 12-03: one REST call gives every document with its room reservations (direct link); per-reservation XML reads stay as the fallback.
+  let allDocs=null;if(billing){try{allDocs=await billing();}catch{allDocs=null;}}
   if(docs&&pays){
    const perPartner={};for(const x of list)if(x.comId)perPartner[x.comId]=(perPartner[x.comId]||0)+1;
    let payments=null;try{payments=await pays();}catch{payments=null;}
@@ -80,8 +82,8 @@ export function previoFinanceReader(env,fetchImpl=globalThis.fetch,{now=()=>Date
     const group=x.voucher?'v:'+x.voucher:'r:'+x.resId;if(seen.has(group))continue;seen.add(group);
     if(calls>=LINK_CAP)break;calls++;
     const rooms=list.filter(y=>(y.voucher?'v:'+y.voucher:'r:'+y.resId)===group&&y.state!=='cancelled'),price=rooms.every(y=>Number.isSafeInteger(y.price))?rooms.reduce((a,y)=>a+y.price,0):null;
-    let documents=null;try{documents=x.comId?await docs(x.comId):null;}catch{documents=null;}
-    const link=linkReservationPayments({reservation:{resId:x.resId,voucher:x.voucher,comId:x.comId,price},partnerReservations:Math.max(1,(perPartner[x.comId]||1)-(rooms.length-1)),documents,payments});
+    let documents=allDocs;if(!documents){try{documents=x.comId?await docs(x.comId):null;}catch{documents=null;}}
+    const link=linkReservationPayments({reservation:{resId:x.resId,voucher:x.voucher,comId:x.comId,comIds:rooms.map(y=>y.comId).filter(Boolean),price},partnerReservations:Math.max(1,(perPartner[x.comId]||1)-(rooms.length-1)),documents,payments});
     links.set(Math.min(...rooms.map(y=>y.resId)),{state:link.state,paid:link.paid,due:link.due??null,payments:link.payments??0,reasons:link.reasons,lastPaymentOn:link.lastPaymentOn??null});
    }
   }
@@ -103,6 +105,9 @@ export async function previoCaseLink(env,fetchImpl,{resId,deposit,now=()=>Date.n
  const rooms=list.filter(y=>x.voucher&&y.voucher===x.voucher&&y.state!=='cancelled'),group=rooms.length?rooms:[x];
  const perPartner=list.filter(y=>y.comId&&y.comId===x.comId).length;
  const price=group.every(y=>Number.isSafeInteger(y.price))?group.reduce((a,y)=>a+y.price,0):null;
- let documents=null,payments=null;try{documents=x.comId?await docs(x.comId):null;payments=await pays();}catch{}
- return linkReservationPayments({reservation:{resId:x.resId,voucher:x.voucher,comId:x.comId,price,deposit},partnerReservations:Math.max(1,perPartner-(group.length-1)),documents,payments});
+ const billing=previoBillingReader(env,fetchImpl,{now});
+ let documents=null,payments=null;
+ if(billing){try{documents=await billing();}catch{documents=null;}}
+ try{if(!documents)documents=x.comId?await docs(x.comId):null;payments=await pays();}catch{}
+ return linkReservationPayments({reservation:{resId:x.resId,voucher:x.voucher,comId:x.comId,comIds:group.map(y=>y.comId).filter(Boolean),price,deposit},partnerReservations:Math.max(1,perPartner-(group.length-1)),documents,payments});
 }

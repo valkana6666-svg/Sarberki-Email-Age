@@ -22,16 +22,50 @@ export function parseDocuments(xml){
  })).filter(d=>d.invId);
 }
 
+// Owner 2026-12-03 (deposit recognition): the REST billing list (privilege Hotel.getDocuments, verified on both keys,
+// run 47117708793) names each document's ROOM reservations (roomReservationIds = the reservation's comId; live check
+// 80/94 advance documents, run 47132724132) and its type code. On the live Previo the deposit is paid against an
+// advance-payment document (ADV, 74 of 305 payments Sep–Dec 2026), the rest against the final invoice (INV); no
+// payment is linked to a proforma (PRI). So: a payment whose document is ADV/INV/REC and names our room reservation is
+// OUR payment – a direct link, no partner guess. A credit note (CRE) is a refund; anything else is not counted.
+export const PAID_DOCUMENT_CODES=Object.freeze(new Set(['ADV','INV','REC']));
+export function parseBillingDocuments(json){
+ const list=Array.isArray(json)?json:Array.isArray(json?.data)?json.data:[];
+ return list.filter(d=>Number.isSafeInteger(d?.id)).map(d=>Object.freeze({invId:String(d.id),code:typeof d.invoiceType==='string'?d.invoiceType.slice(0,5):null,
+  roomIds:Object.freeze((Array.isArray(d.roomReservationIds)?d.roomReservationIds:[]).filter(x=>Number.isSafeInteger(Number(x))).map(String)),
+  curId:d.currencyId==null?null:String(d.currencyId)}));
+}
+let billingCache=null;
+// Server reader: the billing documents issued in the last ~13 months (one call, cached 10 minutes), read-only.
+export function previoBillingReader(env,fetchImpl=globalThis.fetch,{now=()=>Date.now()}={}){
+ if(env?.PREVIO_PAYMENT_HINT!=='test-only'||String(env?.PREVIO_HOTEL_ID)!=='73521')return null;
+ const key=env.PREVIO_API_KEY;if(typeof key!=='string'||key.length<16)return null;
+ return async()=>{
+  const t=now();if(billingCache&&t-billingCache.at<CACHE_MS)return billingCache.list;
+  const day=ms=>new Date(ms).toISOString().slice(0,10);
+  const r=await fetchImpl(`${ORIGIN}/rest/billing/documents?filterFrom=${day(t-400*86400000)}T00:00:00&filterTo=${day(t+86400000)}T23:59:59&filterDateType=issueDate`,
+   {method:'GET',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000),headers:{Authorization:'ApiKey '+key,'X-Previo-Hotel-Id':'73521','X-Previo-Language-ID':'2',Accept:'application/json'}});
+  if(!r.ok)throw Object.assign(Error('read'),{code:'PREVIO_UNAVAILABLE'});
+  let json;try{json=await r.json();}catch{throw Object.assign(Error('read'),{code:'PREVIO_UNAVAILABLE'});}
+  if(!Array.isArray(json)&&!Array.isArray(json?.data))throw Object.assign(Error('read'),{code:'PREVIO_UNAVAILABLE'});
+  const list=parseBillingDocuments(json);billingCache={at:t,list};return list;
+ };
+}
+export function resetBillingCache(){billingCache=null;}
+
 const INVOICE_TYPES=new Set(['faktura','invoice','számla','szamla','rechnung','račun']);
 // Pure. reservation: {resId, voucher, comId, price, deposit (optional HUF)}; partnerReservations: how many reservations
 // of the read window share this comId; documents: the partner's documents; payments: parsed Hotel.getPayments.
 export function linkReservationPayments({reservation,partnerReservations=1,documents,payments}){
  const r=reservation||{},reasons=[];
  if(!r.comId||!Array.isArray(documents)||!Array.isArray(payments))return Object.freeze({state:'unknown',paid:null,reasons:['PREVIO_UNREADABLE']});
- const own=documents.filter(d=>!d.comId||d.comId===String(r.comId));
+ const direct=documents.length>0&&documents.every(d=>Array.isArray(d.roomIds));
+ const rooms=new Set([r.comId,...(Array.isArray(r.comIds)?r.comIds:[])].filter(Boolean).map(String));
+ const own=direct?documents.filter(d=>d.roomIds.some(id=>rooms.has(id))):documents.filter(d=>!d.comId||d.comId===String(r.comId));
  const bySymbol=own.filter(d=>d.variableSymbol&&(d.variableSymbol===String(r.resId)||(r.voucher&&d.variableSymbol===String(r.voucher))));
  let docs;
- if(partnerReservations>1){
+ if(direct)docs=own;
+ else if(partnerReservations>1){
   if(!bySymbol.length)return Object.freeze({state:'ambiguous',paid:null,reasons:['PARTNER_HAS_SEVERAL_RESERVATIONS']});
   docs=bySymbol;
  }else docs=own;
@@ -42,7 +76,11 @@ export function linkReservationPayments({reservation,partnerReservations=1,docum
  if(!unique.length)return Object.freeze({state:'none_recorded',paid:0,payments:0,documents:docs.length,reasons:docs.length?['INVOICE_WITHOUT_PAYMENT']:['NO_DOCUMENT']});
  if(unique.some(p=>p.price<0))reasons.push('REFUND');
  const cur=new Set([...docs.map(d=>d.curId),...unique.map(p=>p.curId)].filter(Boolean));if(cur.size>1)reasons.push('MIXED_CURRENCY');
- if(docs.some(d=>d.type&&!INVOICE_TYPES.has(d.type.toLowerCase())))reasons.push('NON_INVOICE_DOCUMENT');
+ // Only the documents a payment is actually linked to are judged (an unpaid proforma next to the paid advance is fine).
+ const paidDocs=docs.filter(d=>unique.some(p=>String(p.invId)===String(d.invId)));
+ if(paidDocs.some(d=>d.code==='CRE'))reasons.push('REFUND');
+ if(paidDocs.some(d=>d.code?d.code!=='CRE'&&!PAID_DOCUMENT_CODES.has(d.code):(d.type&&!INVOICE_TYPES.has(d.type.toLowerCase()))))reasons.push('NON_INVOICE_DOCUMENT');
+ if(reasons.length>1)reasons.splice(0,reasons.length,...new Set(reasons));
  const paid=unique.reduce((s,p)=>s+p.price,0);
  if(reasons.length)return Object.freeze({state:'uncertain',paid,payments:unique.length,documents:docs.length,reasons});
  const target=Number.isSafeInteger(r.deposit)&&r.deposit>0?r.deposit:null,price=Number.isSafeInteger(r.price)&&r.price>0?r.price:null;
