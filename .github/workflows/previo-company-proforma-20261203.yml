@@ -1,0 +1,47 @@
+name: Previo company data and proforma read-only survey (2026-12-03)
+# Owner 12-03 („Igen, nézd meg a cégadatokat”): which company/bank fields Previo holds (Hotel.get) and whether
+# proforma (PRI) documents exist, on TEST 73521 and LIVE 753011. READ calls only. Output: tag/field NAMES, value
+# lengths, counts and PDF size – never a value (no name, address, tax or bank number, amount, guest data).
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [.github/workflows/previo-company-proforma-20261203.yml]
+permissions:
+  contents: read
+jobs:
+  survey:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read-only survey
+        env:
+          TEST_KEY: ${{ secrets.PREVIO_TEST_API_KEY }}
+          LIVE_KEY: ${{ secrets.PREVIO_LIVE_API_KEY }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/gmail-test-subject-allowlist"
+          cat > survey.mjs <<'JS'
+          const day=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10);
+          for(const [hotel,key] of [['73521',process.env.TEST_KEY],['753011',process.env.LIVE_KEY]]){
+           if(!key){console.log(hotel,'BLOCKED_SECRET_MISSING');continue;}
+           const H={Authorization:'ApiKey '+key,'X-Previo-Hotel-Id':hotel,'X-Previo-Language-ID':'2'};
+           const r=await fetch('https://api.previo.app/x1/hotel/get',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{...H,'Content-Type':'application/xml'},body:`<?xml version="1.0"?><request><hotId>${hotel}</hotId></request>`});
+           const t=await r.text();const tags=new Map();
+           for(const m of t.matchAll(/<([a-zA-Z][\w]*)>([^<]*)<\/\1>/g)){const k=m[1];if(!tags.has(k))tags.set(k,m[2].trim().length);}
+           console.log(hotel,'Hotel.get http',r.status,'FIELDS',JSON.stringify([...tags].map(([k,l])=>k+':'+l)));
+           const q=`/rest/billing/documents?filterFrom=${day(-400)}T00:00:00&filterTo=${day(1)}T23:59:59&filterDateType=issueDate`;
+           const d=await fetch('https://api.previo.app'+q,{redirect:'error',signal:AbortSignal.timeout(30000),headers:{...H,Accept:'application/json'}});
+           let j=null;try{j=await d.json();}catch{}
+           const list=Array.isArray(j)?j:Array.isArray(j?.data)?j.data:Array.isArray(j?.documents)?j.documents:[];
+           const types={};for(const x of list)types[x.invoiceType]=(types[x.invoiceType]||0)+1;
+           console.log(hotel,'documents http',d.status,'TYPES',JSON.stringify(types));
+           const pri=list.filter(x=>x.invoiceType==='PRI').sort((a,b)=>String(b.issueDate||'').localeCompare(String(a.issueDate||'')));
+           if(pri[0])console.log(hotel,'PRI KEYS',JSON.stringify(Object.keys(pri[0])),'linked',pri.filter(x=>Array.isArray(x.roomReservationIds)&&x.roomReservationIds.length).length);
+           if(hotel==='73521'&&pri[0]){const p=await fetch('https://api.previo.app/rest/billing/documents/print?invId='+pri[0].id+'&format=3',{redirect:'error',signal:AbortSignal.timeout(30000),headers:{...H,Accept:'application/json'}});
+            const b=await p.text();console.log(hotel,'PRI print http',p.status,'bytes',b.length);}
+          }
+          JS
+          node survey.mjs
