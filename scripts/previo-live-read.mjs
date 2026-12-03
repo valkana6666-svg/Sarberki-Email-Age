@@ -56,7 +56,7 @@ export function previoLiveReader({apiKey,fetchImpl=globalThis.fetch}){
  };
  const get=path=>{
   // Only plain REST paths, GET only.
-  if(!/^\/rest\/[a-z0-9/_-]{1,80}(\?[a-zA-Z0-9=&_-]{0,120})?$/.test(path))throw Object.assign(Error('PATH_NOT_ALLOWED'),{code:'PATH'});
+  if(!/^\/rest\/[a-z0-9/_-]{1,80}(\?[a-zA-Z0-9=&_:-]{0,160})?$/.test(path))throw Object.assign(Error('PATH_NOT_ALLOWED'),{code:'PATH'});
   return call(path,{method:'GET'});
  };
  return {
