@@ -122,3 +122,11 @@ export function financeRowText(row,now=Date.now()){
  }
  return {title,lines,group:g};
 }
+
+// Owner screenshots 2026-12-03: cases with a Previo number (V2-…) first, then the rest; at most 40 (was 12, and old
+// DEMO cases without a number used up the slots).
+export function hintOrder(list){
+ const open=list.filter(x=>x.row.kind!=='previo'&&['overdue','soon','waiting'].includes(x.group));
+ const linked=x=>/^V2-\d{1,12}$/.test(String(x.row.summary?.finance?.reference||''));
+ return [...open.filter(linked),...open.filter(x=>!linked(x))].slice(0,40);
+}

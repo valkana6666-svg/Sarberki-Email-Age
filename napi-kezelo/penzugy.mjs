@@ -4,7 +4,7 @@
 import {createOperatorSession} from '../sarberki-chatbot-project/operator-session.mjs';
 import {createCloudCaseRequest} from '../shared-core/cloud-case-request.mjs';
 import {createEpochRequestQueue} from '../shared-core/epoch-request-queue.mjs';
-import {GROUPS,GROUP_ORDER,SOURCES,financeRows,financeTotals,financeRowText,mergeFinance,huf} from './penzugy-view.mjs';
+import {GROUPS,GROUP_ORDER,SOURCES,financeRows,financeTotals,financeRowText,mergeFinance,huf,hintOrder} from './penzugy-view.mjs';
 
 const TEST_ORIGIN='https://leafy-chimera-2403e5.netlify.app';
 const KNOWN_TENANTS=['sarberki-test','sarberki-live'];
@@ -60,7 +60,7 @@ async function loadPrevio(turn){
 
 // Suggestion only (Previo payments, TEST): asked once per open case, cached by the server for 10 minutes.
 async function loadHints(turn){
- for(const {row} of financeRows(rows,{group:'all'}).filter(x=>x.row.kind!=='previo'&&['overdue','soon','waiting'].includes(x.group)).slice(0,12)){
+ for(const {row} of hintOrder(financeRows(rows,{group:'all'}))){
   try{const r=await request({tenantId:TENANT,caseId:row.caseId,action:'test-mailbox-payment-hint'},'GET');
    if(turn!==epoch||!authenticated)return;
    if(r?.caseId===row.caseId&&typeof r.line==='string'&&r.line){hints.set(row.caseId,r.line);render();}
