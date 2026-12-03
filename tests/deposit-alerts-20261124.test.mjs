@@ -27,7 +27,7 @@ test('each alert fires in exactly one hourly slot; text has type, dates, deadlin
  assert.deepEqual(depositAlerts([{...row,deadlineUtc:'x'}],T),[]);assert.deepEqual(depositAlerts(null,T),[]);
 });
 
-test('job: off without its switches; signs in with the intake account, calls only sc_deposit_alerts, sends the due alerts',async()=>{
+test('job: off without its switches; signs in with the intake account, falls back to sc_deposit_alerts before deposit-watch is installed, sends the due alerts',async()=>{
  const env={DEPOSIT_ALERTS:'test-only',INTAKE_NOTIFY:'pushover',SUPABASE_URL:'https://mojnqizbcaczstguikpv.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_synthetic',
   INTAKE_ACCOUNT_EMAIL:'intake-test@sarberki.invalid',INTAKE_ACCOUNT_PASSWORD:'synthetic'};
  assert.equal((await runDepositAlerts({env:{...env,DEPOSIT_ALERTS:''}})).status,'off');
@@ -35,10 +35,12 @@ test('job: off without its switches; signs in with the intake account, calls onl
  const calls=[],sent=[];
  const fetchImpl=async(url,o)=>{calls.push(String(url));
   if(String(url).includes('/auth/v1/token'))return new Response(JSON.stringify({access_token:'synthetic-token'}));
+  // 12-03: deposit-watch not installed yet → the original alert-only read.
+  if(String(url).includes('sc_deposit_watch'))return new Response('{"code":"PGRST202"}',{status:404});
   return new Response(JSON.stringify([row,{...row,caseId:'tm-bbbbbbbbbbbbbbbb',deadlineUtc:'2026-12-10T10:00:00Z'}]));};
  const r=await runDepositAlerts({env,fetchImpl,now:()=>Date.parse('2026-11-28T07:07:00Z'),notify:async(e,f,text)=>{sent.push(text);return true;}});
  assert.deepEqual(r,{status:'ran',checked:2,alerts:1,sent:1});
- assert.equal(calls.length,2);assert.match(calls[1],/\/rest\/v1\/rpc\/sc_deposit_alerts$/);
+ assert.equal(calls.length,3);assert.match(calls[1],/\/rest\/v1\/rpc\/sc_deposit_watch$/);assert.match(calls[2],/\/rest\/v1\/rpc\/sc_deposit_alerts$/);
  assert.match(sent[0],/2 nap múlva lejár/);
  assert.equal((await runDepositAlerts({env,fetchImpl:async()=>new Response('{}',{status:400})})).status,'auth_failed');
 });

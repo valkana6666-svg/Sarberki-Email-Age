@@ -3,7 +3,7 @@
 // (sc_deposit_alerts, intake account) – the message carries no guest name, e-mail or phone. Without writing anything,
 // each alert fires exactly once by its time slot: "soon" in the run between 08:00 and 09:00 Budapest two days before
 // the deadline day (owner 2026-11-25), "today" in the morning run of the deadline day. A deposit marked received (status no longer 'finalized') is never in the list.
-// Later (Previo Hotel.getPayments right): a payment recorded in Previo will also close the case and skip the alert.
+// Owner 2026-12-03: a deposit found in the Previo TEST (exact link, deposit-watch) skips the alert and is told once.
 const HOUR=3600000;
 const dot=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''))?String(d).replaceAll('-','.')+'.':null;
 // 08:00 Budapest time on the Budapest calendar day of ms (DST-safe: find the UTC hour that is 8 o'clock there).
@@ -35,4 +35,14 @@ export function depositAlerts(rows,nowMs=Date.now()){
    :`⚠️ Ma lejár a foglaló határideje (${when(t)}) – ${stay}${stay.endsWith('.')?'':'.'} Még nincs megjelölve. Ha megjött: „Foglaló beérkezett”; ha nem, küldd el a vendégnek az utolsó emlékeztetőt.`});
  }
  return out;
+}
+
+// Owner 2026-12-03 (PERM-20261203-PUSHOVER-DEPOSIT-ARRIVED): the deposit arrived in the Previo TEST (exact link).
+// Type, dates and amount only – no guest name, e-mail or phone. Closing stays the operator's button.
+const ft=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' Ft';
+export const ARRIVED_STATES=Object.freeze(new Set(['deposit_paid','paid_in_full']));
+export function depositArrivedText(row,link){
+ if(!ARRIVED_STATES.has(link?.state)||!Number.isSafeInteger(link?.paid))return null;
+ const stay=[String(row?.unit||'').slice(0,30),dot(row?.arrival)&&dot(row?.departure)?dot(row.arrival)+' – '+dot(row.departure):null].filter(Boolean).join(', ');
+ return `💰 Megjött a foglaló – ${stay}${stay.endsWith('.')?'':'.'} Previo: ${ft(link.paid)}${link.state==='paid_in_full'?' (teljes összeg)':''}${link.lastPaymentOn?', '+dot(link.lastPaymentOn).slice(0,-1):''}. A napi kezelőben nyomd meg: „Foglaló beérkezett”.`;
 }
