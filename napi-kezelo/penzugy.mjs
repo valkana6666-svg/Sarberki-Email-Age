@@ -1,6 +1,7 @@
 // Owner 2026-11-25 (#9 7159099524): the finance view. Same sign-in, same protected list (daily-list), same
 // permissions as the daily view; read-only here. The deposit is marked received in the daily view (existing,
 // server-checked human step) – each row links there. A probable Previo payment is a suggestion only.
+import {signOutReason} from '../shared-core/sign-out-reason.mjs';
 import {createOperatorSession} from '../sarberki-chatbot-project/operator-session.mjs';
 import {createCloudCaseRequest} from '../shared-core/cloud-case-request.mjs';
 import {createEpochRequestQueue} from '../shared-core/epoch-request-queue.mjs';
@@ -22,7 +23,7 @@ function signedIn(value,message){
  document.body.classList.toggle('signed-in',value);
 }
 function failed(error){
- signedIn(false,error?.message==='FORBIDDEN'?'Ehhez nincs megfelelő jogosultság.':error?.message==='AUTH_REQUIRED'?'A bejelentkezés szükséges vagy lejárt.':'Az adatok most nem ellenőrizhetők. Próbálja újra.');
+ signedIn(false,error?.message==='FORBIDDEN'?'Ehhez nincs megfelelő jogosultság.':error?.message==='AUTH_REQUIRED'?'A bejelentkezés szükséges vagy lejárt.'+signOutReason(error):'Az adatok most nem ellenőrizhetők. Próbálja újra.');
 }
 
 function render(){

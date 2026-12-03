@@ -1,3 +1,4 @@
+import {signOutReason} from '../shared-core/sign-out-reason.mjs';
 import {createDailyEmailReader,reviewDisplay} from './napi-email.mjs';
 import {createOperatorSession} from '../sarberki-chatbot-project/operator-session.mjs';
 import {isIsolatedReviewCaseId} from '../shared-core/isolated-review-case-id.mjs';
@@ -214,7 +215,7 @@ function lockSession(message){
 function current(turn){return turn===epoch&&authenticated;}
 function failed(error){
  lockSession(error?.message==='FORBIDDEN'?'Ehhez a művelethez nincs megfelelő jogosultság.':
- error?.message==='AUTH_REQUIRED'?'A bejelentkezés szükséges vagy lejárt.':'Az adatok most nem ellenőrizhetők. Próbálja újra.');
+ error?.message==='AUTH_REQUIRED'?'A bejelentkezés szükséges vagy lejárt.'+signOutReason(error):'Az adatok most nem ellenőrizhetők. Próbálja újra.');
 }
 async function resume(){
  if(location.origin!==TEST_ORIGIN){lockSession('A kapcsolat csak a kijelölt tesztoldalon használható.');return;}

@@ -12,6 +12,6 @@ export function createCloudCaseRequest({request=fetch}={}){
    headers:{'X-Sarberki-Operator':'1','X-CSRF-Token':metadata.csrfToken,'Content-Type':'application/json',...extraHeaders},
    ...(method==='POST'?{body:JSON.stringify(input)}:{})
   });
-  const body=await response.json();if(!response.ok)throw Error(body.error||'SERVICE_UNAVAILABLE');return body.result;
+  const body=await response.json();if(!response.ok){const error=Error(body.error||'SERVICE_UNAVAILABLE');const c=body?.diagnostic?.category;if(typeof c==='string'&&/^[A-Z_]{3,40}$/.test(c))error.reason=c;throw error;}return body.result;
  };
 }

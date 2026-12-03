@@ -12,7 +12,7 @@ export function createOperatorSession({request=fetch,now=()=>Date.now()}={}){
  const invalidate=()=>{epoch++;metadata=null;};
  const current=()=>{if(!metadata||now()>=Date.parse(metadata.expiresAt)){invalidate();throw Error('AUTH_REQUIRED');}return metadata;};
  const parse=async response=>{
-  if(!response.ok){const error=Error(response.status===401?'AUTH_REQUIRED':response.status===403?'FORBIDDEN':response.status===503?'SESSION_SETUP_REQUIRED':'SERVICE_UNAVAILABLE');error.status=response.status;throw error;}
+  if(!response.ok){const error=Error(response.status===401?'AUTH_REQUIRED':response.status===403?'FORBIDDEN':response.status===503?'SESSION_SETUP_REQUIRED':'SERVICE_UNAVAILABLE');error.status=response.status;try{const c=(await response.json())?.diagnostic?.category;if(typeof c==='string'&&/^[A-Z_]{3,40}$/.test(c))error.reason=c;}catch{}throw error;}
   const body=await response.json();
   if(body?.authenticated!==true||body.tenantId!==tenant||!/^[a-f0-9]{64}$/.test(body.csrfToken)||!Number.isFinite(Date.parse(body.expiresAt))||Date.parse(body.expiresAt)<=now()||Date.parse(body.expiresAt)>now()+7*86400000+60000||'access_token' in body||'refresh_token' in body)throw Error('INVALID_SESSION');
   revocationCsrf=body.csrfToken;return {authenticated:true,tenantId:tenant,expiresAt:body.expiresAt,csrfToken:body.csrfToken,...(/^[a-f0-9]{64}$/.test(body.stateKey||'')?{stateKey:body.stateKey}:{})};
