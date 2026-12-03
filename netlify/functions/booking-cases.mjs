@@ -645,7 +645,7 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
        oneClickConfirmed:input.oneClickConfirmed,previoWriter,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,transport:cookieSession.transport,
        unitCheckFn:ownUnitChecker(env,fetchImpl,record)});
       if(!saved)return cookieResponse(409,{error:'CASE_CONFLICT'});
-      await notifyPushover(env,fetchImpl,previoBookingNote(saved)); // owner 2026-11-15: Previo booking -> phone
+      await notifyPushover(env,fetchImpl,previoBookingNote(saved),{caseId:saved.case_id}); // owner 2026-11-15: Previo booking -> phone
       return cookieResponse(200,{result:{caseId:saved.case_id,revision:Number(saved.revision),approval:saved.data?.state?.approval,bookingStatus:saved.data?.booking?.status,approved,
        ...(deposit?{deposit:{pct:deposit.pct,amount:deposit.amount,receiptDeadlineUtc:deposit.receiptDeadlineUtc}}:{})}});
      }catch(error){
@@ -691,7 +691,7 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
        saved=await markTestMailboxDepositReceived({record,receivedOn:input.receivedOn,depositConfirmed:input.depositConfirmed,transport:cookieSession.transport,previoWriter,previoConfirmed});
       }
       if(!saved)return cookieResponse(409,{error:'CASE_CONFLICT'});
-      if(input.action==='test-mailbox-confirm'&&input.previoAuto===true)await notifyPushover(env,fetchImpl,previoBookingNote(saved)); // owner 2026-11-15
+      if(input.action==='test-mailbox-confirm'&&input.previoAuto===true)await notifyPushover(env,fetchImpl,previoBookingNote(saved),{caseId:saved.case_id}); // owner 2026-11-15
       return cookieResponse(200,{result:{caseId:saved.case_id,revision:Number(saved.revision),approval:saved.data?.state?.approval,bookingStatus:saved.data?.booking?.status,
        ...(deposit?{deposit:{pct:deposit.pct,amount:deposit.amount,receiptDeadlineUtc:deposit.receiptDeadlineUtc}}:{}),...(saved.previoSync?{previoSync:saved.previoSync}:{})}});
      }catch(error){

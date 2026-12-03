@@ -116,7 +116,7 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
    if(input.acceptedTotal!==undefined&&created?.caseId){
     try{prefill=await prefillChatBooking({env,fetchImpl,tenantId:TENANT,caseId:created.caseId,facts:input.facts,name:input.facts?.name,email,phone:phoneOk?input.phone.trim():'',pricing});}catch{prefill={status:'failed'};}
    }
-   await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.status==='created'?'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.':'A vendég véglegesítette – jóváhagyás a napi kezelőben.');
+   await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.status==='created'?'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.':'A vendég véglegesítette – jóváhagyás a napi kezelőben.',created?.caseId);
    return json(200,{status:'sent'});
   }catch(error){
    // Owner 2026-12-02: a repeated press of the button (same requestId) – the request is already in; say so, nothing new.

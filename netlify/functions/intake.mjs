@@ -17,14 +17,15 @@ const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'co
 
 // V3-4: one Pushover note to the operator for a new phone/chat request. OFF unless INTAKE_NOTIFY=pushover (AGENTS:
 // automatic Pushover only with the owner's explicit permission). No personal data in the note; best effort only.
-export async function notifyOperator(env,fetchImpl,channel,extra=''){
+// Owner 2026-12-03: the link opens THIS request in the daily view (?case=tm-…), no searching.
+export async function notifyOperator(env,fetchImpl,channel,extra='',caseId=null){
  if(env.INTAKE_NOTIFY!=='pushover')return false;
  const token=env.PUSHOVER_API_TOKEN?.trim(),user=env.PUSHOVER_USER_KEY?.trim();
  if(!token||!user)return false;
  const message=(channel==='phone'?'Új telefonos foglalási igény érkezett a napi kezelőbe.':'Új chates foglalási igény érkezett a napi kezelőbe.')+(extra?' '+extra:'');
  try{
   const r=await fetchImpl('https://api.pushover.net/1/messages.json',{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),
-   headers:{'Content-Type':'application/json'},body:JSON.stringify({token,user,title:'Sárberki TEST',message,url:'https://leafy-chimera-2403e5.netlify.app/napi-kezelo/',url_title:'Napi kezelő'})});
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({token,user,title:'Sárberki TEST',message,url:'https://leafy-chimera-2403e5.netlify.app/napi-kezelo/'+(/^tm-[a-f0-9]{12,32}$/.test(String(caseId||''))?'?case='+caseId:''),url_title:'Napi kezelő'})});
   return r.ok;
  }catch{return false;}
 }
@@ -58,7 +59,7 @@ export function createIntakeHandler({env=process.env,fetchImpl=fetch,now=()=>Dat
     const transport=createSupabaseTransport({url:TEST_PROJECT+'/',publishableKey:env.SUPABASE_PUBLISHABLE_KEY,token,fetchImpl});
     const {caseId}=await createIntakeRequest({channel:input.channel,externalId:input.externalId,facts:input.facts,summary:input.summary,
      transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:source,tenantId:TENANT});
-    await notifyOperator(env,fetchImpl,input.channel);
+    await notifyOperator(env,fetchImpl,input.channel,'',caseId);
     return json(200,{caseId,status:'pending_operator_approval'});
    }catch(error){
     const code=['INVALID_INPUT','FORBIDDEN','SETUP_REQUIRED'].includes(error?.code)?error.code:'STORAGE_FAILURE';

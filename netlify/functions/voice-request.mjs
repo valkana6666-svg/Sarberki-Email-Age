@@ -63,7 +63,7 @@ export function createVoiceRequestHandler({env=process.env,fetchImpl=fetch,now=(
    const lang=['hu','de','en','si'].includes(args.language)?args.language:'auto';
    const r=await voiceAddTub({utterances,questions,email:args.email,conversationId:args.conversation_id,language:lang,
     noteFn:writer?({caseId,arrival,departure,lines})=>writer.appendNote({tenantId:TENANT,caseId,arrival,departure,lines}):async()=>null,
-    notifyFn:extra=>notifyOperator(env,fetchImpl,'phone',extra)});
+    notifyFn:(extra,caseId)=>notifyOperator(env,fetchImpl,'phone',extra,caseId)});
    await saveCallTranscript({env,fetchImpl,args,reply:r?.reply});
    return json(200,r);
   }
@@ -90,7 +90,7 @@ export function createVoiceRequestHandler({env=process.env,fetchImpl=fetch,now=(
    return createIntakeRequest({channel:'phone',externalId:limitedExternalId(externalId,callerFingerprint(args.caller_id,env.INTAKE_HMAC_KEY)),caseKey:externalId,facts,summary,transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:TENANT,transcript:callTranscript(args.conversation_history)});
   };
   const prefillFn=({caseId,facts,email,phone,name,mainNote,pricing})=>prefillChatBooking({env,fetchImpl,tenantId:TENANT,caseId,facts,name:name||PHONE_CONTACT_NAME,email,phone,channel:'phone',mainNote,pricing});
-  const notifyFn=extra=>notifyOperator(env,fetchImpl,'phone',extra);
+  const notifyFn=(extra,caseId)=>notifyOperator(env,fetchImpl,'phone',extra,caseId);
   try{
    const r=await voiceRequest({utterances,questions,email:args.email,name:args.name,phone:args.phone,consent:args.consent===true,conversationId:args.conversation_id,callerId:args.caller_id,language:lang,acceptedTotal:args.accepted_total,offerFn,createFn,prefillFn,notifyFn});
    return json(200,r);

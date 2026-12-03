@@ -713,7 +713,8 @@ function openLinkedCase(){
  const id=linkedCase;if(!id||!authenticated)return;linkedCase=null;
  const row=rows.find(r=>r.caseId===id);
  if(row&&sections[row.category]){const tile=document.querySelector('[data-section="'+row.category+'"]');if(tile)tile.click();}
- void openCase(id);
+ // Owner 2026-12-03: the opened booking comes into view at once (the list above can be long on the phone).
+ void openCase(id).then(()=>{const d=el('case-detail');if(!d.hidden)d.scrollIntoView({block:'start'});});
 }
 async function openCase(caseId){
  if(!authenticated||actionBusy)return;

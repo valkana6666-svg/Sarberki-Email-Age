@@ -55,7 +55,7 @@ test('Pushover only after a successfully stored request (owner 2026-11-15); inva
  const ok=await run(body,true);
  assert.equal(ok.status,200);assert.equal(ok.pushes.length,1,'exactly one note per stored request');
  assert.doesNotMatch(JSON.stringify(ok.pushes[0]),/\+36|Deluxe|2027/,'no personal or stay data in the note');
- assert.match(ok.pushes[0].url,/\/napi-kezelo\/$/);
+ assert.match(ok.pushes[0].url,/\/napi-kezelo\/\?case=tm-[a-f0-9]{24}$/);
  assert.equal((await run(body,false)).pushes.length,0,'failed storage: no note');
  assert.equal((await run({...body,consent:false},true)).pushes.length,0,'invalid request: no note');
 });

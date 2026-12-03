@@ -18,7 +18,7 @@ const results=[];const check=(name,ok,detail='')=>{results.push({name,ok:!!ok});
 const item=(resId,voucher,state,source,price=99000,payment=null)=>({key:'p-'+resId,resIds:[resId],voucher,state,rooms:1,from:'2027-07-01',to:'2027-07-03',price,currency:'HUF',house:'Deluxe',unit:'11',optionExpiration:null,created:'2026-11-20',source,payment});
 const ITEMS=[item(777,'SC-777','confirmed',{group:'unknown',channel:null}),item(901,'BK-901','confirmed',{group:'external',channel:'Booking.com XML'},99000,{state:'partial',paid:49500,due:49500,payments:1,reasons:[],lastPaymentOn:'2026-11-20'}),
  item(902,'WEB-902','confirmed',{group:'unknown',channel:null}),item(903,'X-903','cancelled',{group:'unknown',channel:null})];
-let signedIn=false,expire=false,posts=0,previoDown=false;const csrf='a'.repeat(64);
+let signedIn=false,expire=false,posts=0,previoDown=false,recordAsked=null;const csrf='a'.repeat(64);
 const browser=await chromium.launch(existsSync('/opt/pw-browsers/chromium')?{executablePath:'/opt/pw-browsers/chromium'}:{});const ctx=await browser.newContext({...devices['iPhone 13']});
 await ctx.route('**/*',async route=>{
  const u=new URL(route.request().url()),m=route.request().method();
@@ -32,6 +32,10 @@ await ctx.route('**/*',async route=>{
   if(expire)return route.fulfill({status:401,json:{error:'AUTH_REQUIRED'}});
   const a=u.searchParams.get('action');
   if(a==='daily-list')return route.fulfill({json:{result:ROWS}});
+  if(a==='test-mailbox-record'){const c=u.searchParams.get('caseId');recordAsked=c;const r=ROWS.find(x=>x.caseId===c);
+   return route.fulfill({json:{result:{tenantId:'sarberki-test',caseId:c,revision:1,approval:'approved_internal',channel:'chat',messages:[{text:'Fiktív tesztkérés.',received_at:iso(NOW-5*24*H)}],
+    draft:{text:'Fiktív válasz.',hash:'b'.repeat(64)},decisions:[],values:{arrival:'2027-06-10',departure:'2027-06-13',adults:2,unit:'Deluxe'},
+    booking:{status:r?.summary?.booking||null,deposit:{amount:90750,receiptDeadlineUtc:r?.summary?.finance?.deadlineUtc||null},previo:{reference:r?.summary?.finance?.reference||null}}}}});}
   if(a==='finance-previo-list')return route.fulfill({json:{result:previoDown?{items:null,reason:'PREVIO_UNAVAILABLE'}:{readAt:iso(NOW),window:{from:'2026-10-26',to:'2027-11-25'},items:ITEMS}}});
   if(a==='test-mailbox-payment-hint'){const c=u.searchParams.get('caseId');
    return route.fulfill({json:{result:{caseId:c,line:c==='tm-'+'c'.repeat(16)?'💰 Previo: foglaló befizetve – 120 000 Ft, utolsó: 2026. 11. 24. (pontos számla–foglalás kötés). Ha egyezik, nyomd meg: „Foglaló beérkezett”.':'💰 Previo: a Previóban nincs rögzített befizetés (nincs kiállított számla).'}}});}
@@ -89,6 +93,12 @@ await p.click('nav[aria-label="Felületek"] a:has-text("Pénzügy")');await p.wa
 check('15 nav → finance; still signed in, list reloaded',p.url()===ORIGIN+'/napi-kezelo/penzugy.html'&&(await names()).length===7);
 expire=true;await p.click('#reload');await p.waitForTimeout(500);
 check('16 expired session: list cleared, sign-in asked again',(await names()).length===0&&/bejelentkezés szükséges/i.test(await text('#session-status')));
+// Owner 2026-12-03: finance row → daily view opens THAT case and brings it into view (no searching).
+expire=false;await p.goto(ORIGIN+'/napi-kezelo/penzugy.html');await p.waitForTimeout(700);
+await p.click('#case-tm-'+'c'.repeat(16)+' a');await p.waitForLoadState();await p.waitForTimeout(1200);
+const inView=await p.locator('#case-detail').evaluate(e=>{const r=e.getBoundingClientRect();return !e.hidden&&r.top<innerHeight&&r.bottom>0;}).catch(()=>false);
+check('23 finance link → daily view opens that case and shows it',p.url().endsWith('/napi-kezelo/?case=tm-'+'c'.repeat(16))&&recordAsked==='tm-'+'c'.repeat(16)&&inView,
+ JSON.stringify({url:p.url(),recordAsked,inView,status:await text('#detail-status').catch(()=>'')}));
 check('17 no page errors',errors.length===0,errors.join(' | '));
 await browser.close();
 const failed=results.filter(r=>!r.ok).length;console.log(`\n${results.length-failed}/${results.length} PASS`);process.exit(failed?1:0);

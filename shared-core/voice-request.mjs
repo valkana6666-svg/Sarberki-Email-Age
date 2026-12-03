@@ -134,7 +134,7 @@ export async function voiceAddTub({utterances,questions=null,email,conversationI
  const externalId=voiceExternalId(conversationId,stay,address),caseId='tm-'+createHash('sha256').update('phone:'+externalId,'utf8').digest('hex').slice(0,24);
  const lines=tubNoteLines(req);let r=null;
  try{r=await noteFn({caseId,arrival:facts.arrival,departure:facts.departure,lines});}catch{r=null;}
- if(notifyFn){try{await notifyFn(r?'Dézsaigény a telefonos foglaláshoz – a Previo-opció megjegyzésébe beírva.':'Dézsaigény a telefonos foglaláshoz – a Previóba NEM sikerült beírni, rögzítsd kézzel.');}catch{}}
+ if(notifyFn){try{await notifyFn(r?'Dézsaigény a telefonos foglaláshoz – a Previo-opció megjegyzésébe beírva.':'Dézsaigény a telefonos foglaláshoz – a Previóba NEM sikerült beírni, rögzítsd kézzel.',caseId);}catch{}}
  const base=tubReply(req,lang);
  // Owner's call 2026-11-27: „30000 forint” was read badly – spoken words („harmincezer forint”) as in every other reply.
  const say=x=>speakable(x,450,lang);
@@ -278,7 +278,7 @@ export async function voiceRequest({utterances,questions=null,email,name=null,ph
  let option={status:'off'};
  if(prefillFn){try{option=await prefillFn({caseId:created.caseId,facts,email:address,phone:phone||'',name:guest,pricing:offer.pricing,...(tubLines.length?{mainNote:tubLines.join(' | ')}:{})});}catch{option={status:'failed'};}}
  const opt=option?.status==='created';
- if(notifyFn&&!created.repeated){try{await notifyFn(opt?'Csak e-mail-cím; a Previo-tesztben 48 órás opcióként előre kitöltve ('+option.unit+'. egység) – ellenőrizd, a többi adatot kérd el e-mailben.':'Csak e-mail-cím – a Previo-opció nem jött létre, kezeld a napi kezelőben.');}catch{}}
+ if(notifyFn&&!created.repeated){try{await notifyFn(opt?'Csak e-mail-cím; a Previo-tesztben 48 órás opcióként előre kitöltve ('+option.unit+'. egység) – ellenőrizd, a többi adatot kérd el e-mailben.':'Csak e-mail-cím – a Previo-opció nem jött létre, kezeld a napi kezelőben.',created.caseId);}catch{}}
  return {ok:true,status:opt?'OPTION_CREATED':'REQUEST_SAVED',caseId:created.caseId,option:opt?{unit:option.unit}:null,callerNumber:!!c.line,phoneSource:c.source,
   reply:say(opt?'option':'saved',lang,speakEmail(address,lang))};
 }
