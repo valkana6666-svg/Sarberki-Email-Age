@@ -19,7 +19,7 @@ test('price questions get the base price',()=>{
 });
 test('split house layout, without house numbers',()=>{
  for(const q of ['Az osztott faházban milyen egységek vannak?','Az osztott faháznak hogy van az elosztása? Miért osztott faház?']){
-  const r=chat(q);assert.match(r.text,/három külön apartman/,q);assert.doesNotMatch(r.text,/\d+\.\s*ház|ház\s*\d/);}
+  const r=chat(q);assert.match(r.text,/három külön/,q);assert.doesNotMatch(r.text,/\d+\.\s*ház|ház\s*\d/);}
 });
 test('a cabin choice with stay facts is still a booking update',()=>{
  const c=createChatInquirySession({language:'hu',clock:CLOCK});c.reply(OPEN);
@@ -28,7 +28,7 @@ test('a cabin choice with stay facts is still a booking update',()=>{
 });
 test('phone: short spoken answers after the booking opening',async()=>{
  const u=[OPEN];
- for(const [q,re] of [['Luxus faházba hány fő fér el?',/hat fős/],['Mennyibe kerül a VIP faház?',/hatvanhárom ezer/],['Az osztott faházban milyen egységek vannak?',/három külön apartman/]]){
+ for(const [q,re] of [['Luxus faházba hány fő fér el?',/hat fős/],['Mennyibe kerül a VIP faház?',/hatvanhárom ezer/],['Az osztott faházban milyen egységek vannak?',/három külön/]]){
   u.push(q);const r=await voiceTurn({utterances:[...u],clock:CLOCK});assert.match(r.reply,re,q);assert.doesNotMatch(r.reply,NOT_CHOICE);}
 });
 test('other languages',()=>{

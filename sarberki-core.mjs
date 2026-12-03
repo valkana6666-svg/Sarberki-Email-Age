@@ -4,8 +4,9 @@
 // Pure functions: safe to test without Gmail or browser access.
 import {BUSINESS} from './business-config.mjs';
 import {GUEST_FACTS,guestFact,guestFactAnswers} from './business/sarberki/guest-facts.mjs';
+import {allCabinFactTexts,cabinFactAnswers} from './business/sarberki/cabin-descriptions.mjs';
 // Central guest-fact sentences (Wi-Fi, AC, SPAR, buffet): additional information, not fishing.
-const GUEST_FACT_TEXTS=new Set(GUEST_FACTS.flatMap(f=>Object.values(f.text)));
+const GUEST_FACT_TEXTS=new Set([...GUEST_FACTS.flatMap(f=>Object.values(f.text)),...allCabinFactTexts()]);
 const MONTHS = {
   január:1,januar:1,február:2,februar:2,március:3,marcius:3,április:4,aprilis:4,május:5,majus:5,június:6,junius:6,július:7,julius:7,augusztus:8,szeptember:9,október:10,oktober:10,november:11,december:12,
   jan:1,febr:2,márc:3,ápr:4,máj:5,jún:6,júl:7,aug:8,szept:9,okt:10,nov:11,dec:12,
@@ -814,7 +815,8 @@ function operationalTopicLines(language='hu',original='',rules=null,caseContext=
   };
   const lines=[];
   // Owner 2026-11-05: piers and adjacent cabins, one sentence each; never internal house numbers.
-  if(/(?:steg\w*|stege\b|pier|dock|jetty|landing\s+stage|pomol\w*)/u.test(foldText(original))&&rules.pierPerHouse==='own')lines.push({
+  // A named cabin's own jetty answer (cabin-descriptions.mjs, #9 7362405568) replaces the general pier line.
+  if(/(?:steg\w*|stege\b|pier|dock|jetty|landing\s+stage|pomol\w*)/u.test(foldText(original))&&rules.pierPerHouse==='own'&&!cabinFactAnswers(original,lang).covers.has('pier'))lines.push({
     hu:'Minden faházhoz saját stég tartozik; az osztott apartmanoknál az emeleti C egységnek saját stégje van, az A és a B egység pedig egy stéget oszt meg.',
     de:'Zu jedem Haus gehört ein eigener Steg; bei den geteilten Apartments hat die obere Einheit C einen eigenen Steg, die Einheiten A und B teilen sich einen Steg.',
     en:'Every cabin has its own pier; in the split apartments the upstairs unit C has its own pier, and units A and B share one pier.',

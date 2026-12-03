@@ -6,6 +6,7 @@ import {BUSINESS} from '../business-config.mjs';
 import {renderChatbotIntent} from '../chatbot-v1.mjs';
 import {fishing} from '../fishing-rules.mjs';
 import {guestFactLines} from '../business/sarberki/guest-facts.mjs';
+import {cabinKnowledgeLines} from '../business/sarberki/cabin-descriptions.mjs';
 
 const LANGS=['hu','de','en','si'];
 const LANG_NAME={hu:'Hungarian',de:'German',en:'English',si:'Slovenian'};
@@ -69,7 +70,7 @@ function extraFacts(){
  const m=f.minimumCm;L.push('Minimum méretek: süllő '+m.zander+' cm, csuka '+m.pike+' cm, ponty '+m.carp+' cm, amur '+m.grassCarp+' cm, harcsa '+m.catfish+' cm.');
  const k=f.fishPerKg;L.push('Elvihető hal ára kilogrammonként: süllő '+n(k.zander)+' Ft, csuka '+n(k.pike)+' Ft, harcsa '+n(k.catfish)+' Ft, 5 kg alatti ponty '+n(k.carpUnder5Kg)+' Ft, 5 kg alatti amur '+n(k.grassCarpUnder5Kg)+' Ft, keszeg '+n(k.bream)+' Ft, kárász '+n(k.crucian)+' Ft.');
  L.push('A teljes horgászati szabályzat: '+f.rulesSource);
- L.push(...guestFactLines('hu')); // central guest facts (Wi-Fi, AC, SPAR, buffet) – the same lines as the e-mail and phone engine
+ L.push(...guestFactLines('hu'),...cabinKnowledgeLines()); // + the owner's cabin descriptions (#9 7362405568) // central guest facts (Wi-Fi, AC, SPAR, buffet) – the same lines as the e-mail and phone engine
  L.push(...OWNER_FACTS);
  return L;
 }

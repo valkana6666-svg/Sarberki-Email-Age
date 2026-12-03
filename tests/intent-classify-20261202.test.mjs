@@ -33,7 +33,7 @@ test('any odd output or failure gives null (rules only)',async()=>{
 test('a question label never changes the stay; dates in the message still go the booking way',()=>{
  const s=createChatInquirySession({language:'hu',clock:CLOCK});
  s.reply('VIP faház, 2027. július 10–12., 4 felnőtt, gyermek nincs');const before=JSON.stringify(s.snapshot());
- const r=s.reply('És a családi házban van terasz?',{question:true});
+ const r=s.reply('És a családi házban van kandalló?',{question:true});
  assert.equal(r.decision,null);assert.equal(r.noAssist,false);assert.equal(JSON.stringify(s.snapshot()),before);
  const u=s.reply('Mi lenne, ha 2027. július 11–13. lenne?',{question:true});assert.ok(u.decision);
  assert.equal(u.decision.facts.dates.arrival,'2027-07-11');

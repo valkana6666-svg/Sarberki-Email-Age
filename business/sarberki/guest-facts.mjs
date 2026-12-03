@@ -6,10 +6,12 @@
 // several facts can answer one message.
 // History: 2026-11-28.1 Wi-Fi, AC, SPAR, buffet (#9 7246381404) · 2026-11-29.2 one place „büfé-étterem” (owner) ·
 // 2026-11-29.3 the day's full FAQ (owner via ChatGPT, #9 7253709816) · 2026-11-29.4 no night ticket: cabin guests fish at
-// night with the 24-hour ticket (owner).
+// night with the 24-hour ticket (owner) · 2026-12-03.1 cabin descriptions (owner via ChatGPT, #9 7362405568): a cabin-
+// specific answer (cabin-descriptions.mjs) replaces the general line; washing machine and dishwasher only in the VIP.
 import {BUSINESS} from '../../business-config.mjs';
+import {cabinFactAnswers} from './cabin-descriptions.mjs';
 
-export const GUEST_FACTS_VERSION='2026-11-29.4';
+export const GUEST_FACTS_VERSION='2026-12-03.1';
 const O=BUSINESS.operationalRules;
 const n=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const fee26=O.petFeeHufPerPetPerDay,fee27=O.petFeeHufPerPetPerDay2027;
@@ -63,12 +65,12 @@ export const GUEST_FACTS=Object.freeze([
    de:'Es gibt Kühlschrank, Mikrowelle, Kochfeld und Backofen; Kaffeemaschine und Wasserkocher gibt es nicht, Wasser kann im passenden Gefäß auf dem Kochfeld oder in der Mikrowelle erhitzt werden. Spülmittel, Schwamm und Geschirrtuch sind vorhanden.',
    en:'There is a fridge, a microwave, a hob and an oven; there is no coffee maker or kettle, water can be heated in a suitable pot on the hob or in the microwave. Washing-up liquid, a sponge and a tea towel are provided.',
    si:'Na voljo so hladilnik, mikrovalovna pečica, kuhalna plošča in pečica; aparata za kavo in grelnika vode ni, vodo lahko segrejete v primerni posodi na kuhalni plošči ali v mikrovalovni pečici. Detergent, goba in kuhinjska krpa so na voljo.'}},
- {id:'appliancesLaundry',approved:'owner 2026-11-29 (#9 7253709816) – laundry fee unknown',
+ {id:'appliancesLaundry',approved:'owner 2026-11-29 (#9 7253709816) – laundry fee unknown; 2026-12-03 (#9 7362405568): washing machine and dishwasher in the VIP cabin',
   ask:/hajszárít|hajszarit|hajszáritó|föhn|fohn|mosogatógép|mosogatogep|vasal|mosógép|mosogep|mosni|mosás|mosas|mosod|hair\s*dry|dishwasher|(?<!\p{L})iron(?:ing)?(?!\p{L})|washing\s*machine|laundry|haartrockner|geschirrspül|geschirrspul|bügel|bugel|waschmaschine|wäsche\s+waschen|sušilnik|susilnik|pomivaln|likaln|pralni|pranje|perilo/iu,
-  text:{hu:'Hajszárító, mosogatógép, vasaló és vasalódeszka nincs. Mosógép a házakban nincs; egyedi kérésre a saját mosodánkban mosni tudunk.',
-   de:'Föhn, Geschirrspüler, Bügeleisen und Bügelbrett gibt es nicht. In den Häusern gibt es keine Waschmaschine; auf besonderen Wunsch können wir in unserer eigenen Wäscherei waschen.',
-   en:'There is no hair dryer, dishwasher, iron or ironing board. There is no washing machine in the houses; on special request we can do laundry in our own laundry room.',
-   si:'Sušilnika za lase, pomivalnega stroja, likalnika in likalne deske ni. Pralnega stroja v hiškah ni; na posebno željo lahko operemo v naši pralnici.'}},
+  text:{hu:'Hajszárító, vasaló és vasalódeszka nincs. Mosógép és mosogatógép csak a VIP faházban van, a többi házban nincs; egyedi kérésre a saját mosodánkban mosni tudunk.',
+   de:'Föhn, Bügeleisen und Bügelbrett gibt es nicht. Waschmaschine und Geschirrspüler gibt es nur im VIP-Haus, in den anderen Häusern nicht; auf besonderen Wunsch können wir in unserer eigenen Wäscherei waschen.',
+   en:'There is no hair dryer, iron or ironing board. Only the VIP cabin has a washing machine and a dishwasher, the other houses do not; on special request we can do laundry in our own laundry room.',
+   si:'Sušilnika za lase, likalnika in likalne deske ni. Pralni in pomivalni stroj ima le hiška VIP, druge hiške ne; na posebno željo lahko operemo v naši pralnici.'}},
  {id:'parking',approved:'owner 2026-11-29 (#9 7253709816)',
   ask:/parkol|parkoló|(?<!\p{L})autó|(?<!\p{L})auto(?!m)|kocsi|gépkocsi|parking|(?<!\p{L})park(?!\p{L})|parkpl|(?<!\p{L})cars?(?!\p{L})|vehicle|parkplatz|stellpl|parkir|avtomobil|(?<!\p{L})avto/iu,
   text:{hu:'Ingyenes parkolás: az osztott házak 2 fős apartmanjaihoz 1-1 autó, a 4 fős apartmanhoz 2 autó, minden más házhoz 3 autó.',
@@ -106,7 +108,8 @@ const matches=(f,t)=>typeof f.ask==='function'?f.ask(t):f.ask.test(t);
 // The approved answers to what the guest asked, in the reply language (none when nothing matches).
 export function guestFactAnswers(text='',language='hu'){
  const lang=LANGS.includes(language)?language:'hu',t=String(text||'');
- return GUEST_FACTS.filter(f=>matches(f,t)).map(f=>f.text[lang]);
+ const cabin=cabinFactAnswers(t,lang); // a named cabin's own answer first; it replaces the general line it covers
+ return [...cabin.lines,...GUEST_FACTS.filter(f=>!cabin.covers.has(f.id)&&matches(f,t)).map(f=>f.text[lang])];
 }
 // One fact's sentence (the other channels' existing pet / arrival lines use the same text).
 export function guestFact(id,language='hu'){const lang=LANGS.includes(language)?language:'hu';return GUEST_FACTS.find(f=>f.id===id)?.text[lang]??null;}

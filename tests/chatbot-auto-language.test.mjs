@@ -75,7 +75,7 @@ test('real iPhone: German booking to Slovenian hot-tub question switches languag
  assert.equal(result.response.intent,'hotTub');
  assert.match(result.text,/masažn[ao] kad/iu);
  assert.doesNotMatch(result.text,/Badezuber|Verfügbarkeit|Willkommen/u);
- assert.equal(result.operatorReviewText,renderChatbotIntent('hotTub','hu'));
+ assert.equal(result.operatorReviewText,'A Családi faházhoz saját dézsa tartozik, amely külön bérelhető.'); // cabin descriptions 2026-12-03 (#9 7362405568)
  assert.deepEqual(chat.snapshot(),before);
  assert.equal(result.response.bookingCreated,false);
  assert.equal(result.response.emailSent,false);
