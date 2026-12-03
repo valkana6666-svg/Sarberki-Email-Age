@@ -8,3 +8,8 @@ const r=await reader();
 console.log('WINDOW',JSON.stringify(r.window),'ITEMS',r.items.length);
 for(const it of r.items)console.log('ITEM',JSON.stringify({res:it.resIds,v:it.voucher&&(/^SC-/.test(it.voucher)?it.voucher:'other'),state:it.state,from:it.from,to:it.to,unit:it.unit,house:it.house,rooms:it.rooms,price:it.price,cur:it.currency,
  opt:it.optionExpiration,created:it.created,source:it.source,pay:it.payment}));
+// 2026-12-03: one deposit link exactly as the hourly deposit job sees it (Work's TEST ADV payment on 118747509).
+import {previoCaseLink} from '../shared-core/server-previo-finance.mjs';
+const one=process.argv[2]||'118747509';
+const link=await previoCaseLink({PREVIO_PAYMENT_HINT:'test-only',PREVIO_HOTEL_ID:'73521',PREVIO_API_KEY:key},globalThis.fetch,{resId:one,deposit:50400});
+console.log('CASELINK',one,JSON.stringify(link));
