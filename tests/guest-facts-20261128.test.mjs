@@ -29,7 +29,7 @@ const Q={
  pets:{hu:['Hozhatunk kutyát?','Macskát vihetünk?','Mennyi a kutya felára?'],de:['Dürfen wir einen Hund mitbringen?'],en:['Are pets allowed?','Can we bring our dog?'],si:['Ali lahko pripeljemo psa?']}
 };
 test('one versioned source: 16 approved facts, four languages, nothing invented',()=>{
- assert.equal(GUEST_FACTS_VERSION,'2026-12-03.1');assert.equal(GUEST_FACTS.length,16);
+ assert.equal(GUEST_FACTS_VERSION,'2026-12-03.2');assert.equal(GUEST_FACTS.length,16);
  for(const f of GUEST_FACTS){assert.ok(f.approved,f.id);for(const l of ['hu','de','en','si'])assert.ok(f.text[l],f.id+l);}
  assert.deepEqual(Object.keys(Q).sort(),GUEST_FACTS.map(f=>f.id).sort(),'every fact has questions');
  const hu=guestFactLines('hu').join(' ');

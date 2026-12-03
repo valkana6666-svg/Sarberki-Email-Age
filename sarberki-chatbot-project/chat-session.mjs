@@ -129,7 +129,10 @@ export function createChatInquirySession({language='auto',clock=()=>new Date()}=
     // this message as a pure question (shared-core/intent-classify.mjs), it never changes the stay: a known topic gets
     // its approved answer, anything else goes to the fact-bound model. A message with dates or a party size, or an
     // availability question, still goes the booking way (the model's label only routes, it never sets a fact).
-    if(question&&!stay&&faq.intent!=='availability'){
+    // A price/total/deposit question about the stay already in progress („How much is it?”) goes on to the booking reply
+    // (tricky chat 12-03 langSwitch), the same as the rule path below (STAY_QUESTION); no fact changes.
+    const ongoing=(facts.dates||facts.cabin||Number.isInteger(facts.adults))&&STAY_QUESTION.test(message);
+    if(question&&!stay&&!ongoing&&faq.intent!=='availability'){
      lastDecision=null;const known=faq.intent!=='unknown'&&faq.intent!=='booking'&&faq.intent!=='welcome';
      const intent=known?faq.intent:'unknown',text=known?faq.reply:renderChatbotIntent('unknown',language);
      return {response:{...faq,intent,reply:text},text,operatorReviewText:renderChatbotIntent(intent,'hu'),decision:null,noAssist:known&&FIXED_FACT_INTENTS.has(intent),routedBy:'intent'};}}

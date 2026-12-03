@@ -55,7 +55,7 @@ export function chatbotReply({message='',language='hu'}={}){
  // Owner 2026-11-27 (question bank): the stay's capacity, check-in/out, deposit and cancellation are answered by their
  // own fixed facts before the general booking/cabin answers (they all contain 'foglal' / 'ház' words).
  else if(/hány\s*fős|hányan\s+fér|hány\s+fő\s+fér|legnagyobb|mekkora|max(?:imum)?[^.?!]{0,20}(?:fő|személy)|wie\s+viele\s+personen|how\s+many\s+(?:people|guests|persons)|biggest|largest|koliko\s+oseb|največ\s+oseb|kapazit|capacity|kapaciteta/u.test(text)&&!asksAvailability)intent='capacity';
- else if(/lemond|le\s+(?:\p{L}+\s+){0,2}mond|storn|cancel|odpoved|refund/u.test(text))intent='cancel';
+ else if(/lemond|le\s+(?:\p{L}+\s+){0,2}mond|storn|cancel|odpov|refund/u.test(text))intent='cancel';
  else if(/előleg|eloleg|foglaló\p{L}{0,4}|deposit|anzahlung|akontacij|predplačil|predplacil/u.test(text))intent='deposit';
  else if(/érkez|távoz|check.?in|check.?out|anreise|abreise|prijava|odjava|kijelentkez|bejelentkez|elfoglal|elhagy|átvehet|átvenni|hánytól|hány\s+órá|meddig\s+kell/u.test(text)&&!/horgász|horgasz|jegy|dézsa|dezsa/u.test(text))intent='checkin';
  else if(mentionsHotTub&&!mentionsStay)intent='hotTub';

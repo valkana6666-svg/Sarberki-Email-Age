@@ -11,7 +11,7 @@
 import {BUSINESS} from '../../business-config.mjs';
 import {cabinFactAnswers} from './cabin-descriptions.mjs';
 
-export const GUEST_FACTS_VERSION='2026-12-03.1';
+export const GUEST_FACTS_VERSION='2026-12-03.2';
 const O=BUSINESS.operationalRules;
 const n=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const fee26=O.petFeeHufPerPetPerDay,fee27=O.petFeeHufPerPetPerDay2027;
@@ -48,7 +48,7 @@ export const GUEST_FACTS=Object.freeze([
   text:{hu:'A szálláshoz törölköző és huzatos ágynemű jár.',de:'Zur Unterkunft gehören Handtücher und bezogene Bettwäsche.',
    en:'Towels and bed linen with covers are provided with the accommodation.',si:'K nastanitvi spadajo brisače in posteljnina s prevlekami.'}},
  {id:'quietHours',approved:'owner 2026-11-29 (#9 7253709816)',
-  ask:/csend|csönd|zen[eé]|zenél|zenel|hangfal|hangos|zaj|buli|bulizn|parti(?!\p{L})|mulat|quiet|noise|noisy|music|speaker|party|loud|ruhe|lärm|larm|musik|laut(?!\p{L})|feier|hrup|glasb|tišin|tisin|zabav|nočni\s+mir|nocni\s+mir/iu,
+  ask:/csend|csönd|zen[eé]|zenél|zenel|hangfal|hangos|(?<!\p{L})zaj|buli|bulizn|parti(?!\p{L})|mulat|quiet|noise|noisy|music|speaker|party|loud|ruhe|lärm|larm|musik|laut(?!\p{L})|feier|hrup|glasb|tišin|tisin|zabav|nočni\s+mir|nocni\s+mir/iu,
   text:{hu:'Kötelező csendes pihenő nincs; napközben szólhat zene, 22 óra után kérjük, mérsékelt hangerővel.',
    de:'Es gibt keine vorgeschriebene Ruhezeit; tagsüber ist Musik erlaubt, nach 22 Uhr bitten wir um gedämpfte Lautstärke.',
    en:'There are no mandatory quiet hours; music is allowed during the day, after 10 pm please keep the volume moderate.',
