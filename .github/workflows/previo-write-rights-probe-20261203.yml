@@ -24,13 +24,13 @@ jobs:
         run: |
           test "$GITHUB_REF" = "refs/heads/gmail-test-subject-allowlist"
           cat > p.mjs <<'JS'
-          const hotel='73521',H={Authorization:'ApiKey '+process.env.KEY,'X-Previo-Hotel-Id':hotel};
+          const hotel='73521',H={Authorization:'ApiKey '+process.env.KEY,'X-Previo-Hotel-Id':hotel,'X-Previo-Language-ID':'2'};
           const xml=async(m,inner)=>{const r=await fetch('https://api.previo.app/x1/hotel/'+m,{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{...H,'Content-Type':'application/xml',Accept:'application/xml'},body:`<?xml version="1.0"?><request><hotId>${hotel}</hotId>${inner}</request>`});return {http:r.status,text:await r.text()};};
           const e=t=>({code:String(t).match(/<code>([^<]{0,20})/)?.[1]||null,message:String(t).match(/<message>([^<]{0,200})/)?.[1]||null});
           const pays=async()=>{const x=await xml('getPayments','<term><from>2026-01-01</from><to>2027-12-31</to></term>');return (x.text.match(/<payment>/g)||[]).length;};
           const before=await pays(),out={before};
-          const a=await xml('addAccountItem','<comId>1</comId><currency><code>HUF</code></currency><account><item><name>Jogosultsag-proba</name><count>1</count><price>0</price><taxRate>5</taxRate></item></account>');
-          out.addAccountItem={http:a.http,...e(a.text),raw:a.http===200?String(a.text).replace(/\s+/g,' ').slice(0,300):undefined};
+          // Run 2 (12-03): addAccountItem already answered 1022 in run 47125481511; only the REST payment probe is repeated
+          // (run 1 stopped at the missing X-Previo-Language-ID header, before any check).
           const r=await fetch('https://api.previo.app/rest/invoice/addPayment?pdf=false',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{...H,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({intId:2,resId:1,comId:null,gueId:null,payId:2})});
           out.restAddPayment={http:r.status,body:(await r.text()).replace(/\s+/g,' ').slice(0,300)};
           out.after=await pays();out.unchanged=out.after===before;
