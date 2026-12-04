@@ -162,45 +162,6 @@ test('encrypted isolated fixture snapshot restores policies, privileges, draft h
  }finally{if(restored)await restored.close();else await db.close();}
 });
 
-test('expanded Auth probe reaches every assertion with PostgreSQL-backed fixture transport (Auth simulated)',async()=>{
- const {createHandler}=await import('../netlify/functions/supabase-auth-test.mjs');
- const {db,as}=await fixture();const sessions=new Map();let number=0;
- const emails={'writer@sarberki-test.invalid':user1,'reader@sarberki-test.invalid':user2,'operator@demo-test.invalid':user3};
- const respond=(status,body)=>({ok:status>=200&&status<300,status,json:async()=>body});
- const fetchImpl=async(raw,options)=>{
-  const url=new URL(raw),body=options.body?JSON.parse(options.body):{};
-  if(url.searchParams.get('grant_type')==='password'){
-   const token='fixture-access-'+(++number),refresh='fixture-refresh-'+number; sessions.set(token,{user:emails[body.email],email:body.email,refresh,revoked:false});
-   return respond(200,{access_token:token,refresh_token:refresh,user:{email:body.email}});
-  }
-  if(url.searchParams.get('grant_type')==='refresh_token')return respond(400,{code:'refresh_token_not_found'});
-  const token=options.headers.Authorization?.slice(7),session=sessions.get(token);
-  if(!session)return respond(401,{});
-  if(url.pathname==='/auth/v1/logout'){session.revoked=true;return respond(204,{});}
-  if(url.pathname==='/auth/v1/user')return respond(200,{id:session.user});
-  if(options.method==='PATCH'||(url.pathname.endsWith('/sc_cases')&&options.method==='POST'))return respond(403,{code:'42501'});
-  try{
-   const result=await as(session.user,async()=>{
-    if(url.pathname.endsWith('/sc_memberships'))return (await db.query('select * from sc_memberships where user_id=$1',[session.user])).rows;
-    if(url.pathname.endsWith('/sc_write_case'))return (await db.query('select sc_write_case($1,$2,$3,$4) as ok',[body.p_tenant,body.p_case,body.p_expected,JSON.stringify(body.p_data)])).rows[0].ok;
-    const tenant=url.searchParams.get('tenant_id')?.slice(3),id=url.searchParams.get('case_id')?.slice(3);
-    if(url.pathname.endsWith('/sc_audit'))return (await db.query('select * from sc_audit where tenant_id=$1 and case_id=$2 order by revision',[tenant,id])).rows;
-    return (await db.query('select * from sc_cases where tenant_id=$1'+(id?' and case_id=$2':''),id?[tenant,id]:[tenant])).rows;
-   });return respond(200,result);
-  }catch(error){return respond(error.code==='42501'?403:400,{code:error.code});}
- };
- const env={CASE_STORE_ENABLED:'disabled',URL:'https://leafy-chimera-2403e5.netlify.app',SUPABASE_URL:'https://mojnqizbcaczstguikpv.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',SUPABASE_AUTH_TEST_UNTIL:'2026-10-10T09:00:00Z'};
- try{
-  const handler=createHandler({env,fetchImpl,now:()=>Date.parse('2026-10-10T08:00:00Z')});
-  const result=await handler({httpMethod:'POST',headers:{origin:env.URL,'content-type':'application/x-www-form-urlencoded'},body:'password0=fixture1&password1=fixture2&password2=fixture3'});
-  assert.equal(result.statusCode,200,result.body);assert.equal((result.body.match(/PASS —/g)||[]).length,36);
-  assert.equal(sessions.size,4);assert.ok([...sessions.values()].every(s=>s.revoked));
-  assert.doesNotMatch(result.body,/fixture-access|fixture-refresh|fixture1|fixture2|fixture3/);
-  assert.equal((await db.query('select count(*)::int as n from sc_cases')).rows[0].n,3);
-  assert.equal((await db.query('select count(*)::int as n from sc_audit')).rows[0].n,8);
- }finally{await db.close();}
-});
-
 test('reviewed synthetic drafts pass deployed PostgreSQL policy, append history and audit atomically',async()=>{
  const {createServerCaseService}=await import('../shared-core/server-case-service.mjs');
  const {createServerBookingRuntime}=await import('../shared-core/server-booking-runtime.mjs');

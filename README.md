@@ -31,24 +31,8 @@ a tesztoldal OAuth-ját.
 
 ## Pushover értesítés
 
-A tesztoldal böngészős Gmail-figyelése a bejelentkezés után kb. 60 másodpercenként
-ellenőrzi a tesztfiók Inboxát, és az új üzenet azonosítóját a
-`/api/pushover-gmail` tesztoldali Netlify-funkciónak adja át. A funkció újra
-ellenőrzi a Gmail-fiókot és az INBOX címkét, a feladót/tárgyat pedig kizárólag
-a Gmailből olvassa ki; tetszőleges kliensoldali értesítésszöveg nem küldhető be.
-A Pushover API-token és user key csak Netlify környezeti változó marad.
-
-Fontos korlát: ez a böngészős figyelés csak addig működik, amíg a tesztoldal
-nyitva van és az ideiglenes Gmail OAuth access token érvényes. Ez még NEM
-háttérben futó, oldalfüggetlen értesítés.
-
-Az oldal bezárása melletti azonnali értesítéshez jelenleg a legegyszerűbb
-tesztmegoldás a Gmail automatikus továbbítása a Pushover saját `@pomail.net`
-gateway-címére. A gateway közvetlen tesztje sikeres volt. A Gmail-fiókszintű
-továbbítás bekapcsolása azonban Google-fiók beállítás és ellenőrzés, ezért azt
-nem a repó kódja végzi. Hosszabb távú szerveroldali megoldásként Gmail push /
-Google Cloud Pub/Sub + Sárberki backend + Pushover API használható külön OAuth-
-és infrastruktúra-beállítással.
+A Gmail → Pushover böngészős figyelés 2026-11-15-én visszavonva, a kód 2026-12-04-én törölve.
+Pushover csak foglalási igénynél, Previo-írásnál és foglaló-határidőnél jelez (AGENTS.md).
 
 ## Ár és kapacitás
 

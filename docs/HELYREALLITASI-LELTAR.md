@@ -11,7 +11,7 @@
 | `ISOLATED_APPROVAL_ATTESTATION_KEY` | szerver-aláírás (mentés, ár, nincs hely) | **igen** | **egyeznie kell** az adatbázis `sc_isolated_approval_key` sorával: a visszaállított DB-ből kiolvasható, vagy mindkét helyen együtt cserélendő |
 | `OPENAI_TRANSLATION_API_KEY` / `AI_TRANSLATION_API_KEY` | magyar gépi fordítás | **igen** | OpenAI-fiók → API keys (új kulcs) |
 | `OPENAI_TRANSLATION_MODEL`, `SARBERKI_TRANSLATION_ENABLED` | fordítás modellje / kapcsoló | nem | a régi érték |
-| `PUSHOVER_*` (`USER_KEY`, `API_TOKEN`, `ENABLED`, `LEDGER_ENABLED`, `SUPABASE_*`) | értesítés (most KI) | **igen** | Pushover-fiók; csak ha újra kell |
+| `PUSHOVER_USER_KEY`, `PUSHOVER_API_TOKEN` | Pushover-jelzés (igény, Previo-írás, foglaló) | **igen** | Pushover-fiók. A régi `PUSHOVER_ENABLED`, `PUSHOVER_LEDGER_ENABLED`, `PUSHOVER_SUPABASE_*` és `SUPABASE_AUTH_TEST_UNTIL` 12-04 óta nem kell (kód törölve) |
 | `CASE_STORE_ENABLED=synthetic-only`, `CASE_STORE_TEST_TENANTS=sarberki-test,demo-test` | ügytár kapu | nem | fix érték |
 | `CASE_APPROVAL_ENABLED`, `CASE_CLARIFICATION_ENABLED`, `CASE_EXACT_*`, `CASE_TEST_MAILBOX_INGEST_ENABLED`, `CASE_TEST_MAILBOX_SEND_ENABLED`, `CASE_TEST_MAILBOX_SEND_LEDGER` | funkciókapcsolók | nem (kivéve `CASE_EXACT_RECEIPT_PRIVATE_JSON`: **igen**) | a régi értékek; a küldést csak tudatosan kapcsold vissza |
 | `PREVIO_*` (`READ_API_ENABLED`, `API_KEY`, `HOTEL_ID`, `RATE_PLAN_ID`, `ROOM_KIND_MAP`) | Previo-olvasás (most KI) | `PREVIO_API_KEY`: **igen** | Previo; csak ha be volt kapcsolva |
