@@ -36,6 +36,7 @@ await ctx.route('**/*',async route=>{
   if(expire)return route.fulfill({status:401,json:{error:'AUTH_REQUIRED'}});
   const a=u.searchParams.get('action');
   if(a==='daily-list')return route.fulfill({json:{result:ROWS}});
+  if(a==='test-mailbox-proforma')return route.fulfill({json:{result:{caseId:u.searchParams.get('caseId'),enabled:true,booked:true,list:[{invId:85203133,number:'DB-2026-001',issued:'2026-12-04',total:90750,currencyId:9}]}}});
   if(a==='test-mailbox-discount-preview')return route.fulfill({json:{result:{caseId:u.searchParams.get('caseId'),revision:1,enabled:true,plan:{...PLAN,pct:Number(u.searchParams.get('pct')),ok:u.searchParams.get('pct')==='20'}}}});
   if(a==='test-mailbox-record'){const c=u.searchParams.get('caseId');recordAsked=c;const r=ROWS.find(x=>x.caseId===c);
    return route.fulfill({json:{result:{tenantId:'sarberki-test',caseId:c,revision:1,approval:'approved_internal',channel:'chat',messages:[{text:'Fiktív tesztkérés.',received_at:iso(NOW-5*24*H)}],
@@ -112,6 +113,12 @@ const goBefore=await p.locator('#discount-go').isDisabled();
 await p.check('#discount-confirm');await p.click('#discount-go');await p.waitForTimeout(500);
 check('24 „%” button: preview shows the Previo line and totals, write only after the tick, result shown',wrapShown&&/Kedvezmény 20 % - Szállás” −24 200 Ft \(ÁFA 5 %\)/.test(prevText)&&/127 600 Ft → 103 400 Ft/.test(prevText)&&goBefore&&discountPosts===1&&/✅ Felvitve/.test(await text('#discount-summary')),
  JSON.stringify({wrapShown,prevText,goBefore,discountPosts}));
+// Owner 2026-12-04: the díjbekérő issued in Previo – found for this case, attach only after the tick (read-only here).
+const pfShown=await p.locator('#proforma-wrap').isVisible();
+await p.click('#proforma-find');await p.waitForTimeout(400);
+const pfText=await text('#proforma-summary'),pfEnabled=!(await p.locator('#proforma-attach').isDisabled());
+check('25 díjbekérő: Previo document found (number, date, total), attach box enabled, nothing written',pfShown&&/Díjbekérő: DB-2026-001, kelte: 2026\. 12\. 04\., összeg: 90 750 Ft/.test(pfText)&&pfEnabled&&discountPosts===1,
+ JSON.stringify({pfShown,pfText,pfEnabled}));
 check('17 no page errors',errors.length===0,errors.join(' | '));
 await browser.close();
 const failed=results.filter(r=>!r.ok).length;console.log(`\n${results.length-failed}/${results.length} PASS`);process.exit(failed?1:0);

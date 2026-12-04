@@ -189,7 +189,7 @@ function clearDetail(){
  el('send-approved').hidden=true;el('send-approved').disabled=false;el('send-approved').textContent=SEND_LABEL;approvedCase=null;
  el('price-panel').hidden=true;el('price-result').textContent='';el('price-insert').disabled=true;el('price-available').checked=false;el('price-available').disabled=true;priceCase=null;priceQuote=null;
  el('unavailable-confirm').checked=false;el('unavailable-confirm').disabled=true;el('unavailable-insert').disabled=true;el('unavailable-result').textContent='';
- el('booking-panel').hidden=true;bookingCase=null;resetDiscount(true);el('booking-state').textContent='';el('booking-result').textContent='';
+ el('booking-panel').hidden=true;bookingCase=null;resetDiscount(true);resetProforma(true);el('booking-state').textContent='';el('booking-result').textContent='';
  for(const id of ['booking-unit','previo-ref','previo-recorded','previo-auto','booking-finalize','deposit-date','deposit-confirm','deposit-mark','cancel-reason','cancel-confirm','booking-cancel','modify-arrival','modify-departure','modify-unit','modify-confirm','booking-modify'])el(id).disabled=true;
  el('booking-unit').replaceChildren();
  el('previo-ref').value='';el('previo-recorded').checked=false;el('previo-auto').checked=false;el('cancel-confirm').checked=false;el('cancel-reason').value='';el('deposit-confirm').checked=false;el('deposit-date').value='';
@@ -433,6 +433,7 @@ function showBooking(caseId,record){
  el('booking-state').textContent=intent+(b?(bookingStatus[b.status]||'Ismeretlen állapot')+(Array.isArray(b.units)?'\nEgységek: '+b.units.join(', '):b.unit?'\nEgység: '+b.unit:'')+(b.previoReference?'\nPrevio-hivatkozás: '+b.previoReference:'')+dep+(b.depositReceivedOn?'\nBeérkezett: '+b.depositReceivedOn:''):'Még nincs véglegesítve.');
  // Owner 2026-12-04: the „%” button for a booking that is in Previo under our number (V2-…).
  resetDiscount(!(b&&['finalized','deposit_received'].includes(b.status)&&/^V2-\d{1,12}$/.test(String(b.previoReference||''))));
+ resetProforma(!(b&&['finalized','deposit_received'].includes(b.status)&&/^V2-\d{1,12}$/.test(String(b.previoReference||''))));
  const fin=record.canFinalize===true,dpt=record.canMarkDeposit===true;
  // Units of the booking's cabin type only (V2 step 1b); the server and database re-check collisions.
  const cabinKey=Object.entries(CABIN_NAMES).find(([,n])=>n.hu.toLowerCase()===String(record.values?.unit||'').trim().toLowerCase())?.[0];
@@ -682,7 +683,7 @@ el('send-approved').addEventListener('click',()=>{
   if(approvedCase!==target||!authenticated)return;
   button.textContent='Küldés…';
   try{
-   const result=await request({tenantId:TENANT,caseId:target.caseId,action:'test-mailbox-send',expectedRevision:target.revision},'POST',{'X-Sarberki-Gmail-Token':token});
+   const result=await request({tenantId:TENANT,caseId:target.caseId,action:'test-mailbox-send',expectedRevision:target.revision,...proformaFor(target.caseId)},'POST',{'X-Sarberki-Gmail-Token':token});
    if(approvedCase!==target)return;
    if(result?.caseId!==target.caseId||!['sent','already_sent'].includes(result.status))throw Error('INVALID_DATA');
    button.textContent=result.status==='sent'?'Elküldve ✓':'Már el volt küldve ✓ – nem küldtük újra';
@@ -932,7 +933,7 @@ el('next-yes').addEventListener('click',()=>{
     if(r?.caseId!==n.caseId)throw Error('INVALID_DATA');saved=true;
     if(r.approved!==true||r.approval!=='approved_internal')return fail('NOT_APPROVED');
     el('next-result').textContent='Levél küldése…';
-    const m=await request({tenantId:TENANT,caseId:n.caseId,action:'test-mailbox-send',expectedRevision:r.revision},'POST',{'X-Sarberki-Gmail-Token':token});
+    const m=await request({tenantId:TENANT,caseId:n.caseId,action:'test-mailbox-send',expectedRevision:r.revision,...proformaFor(n.caseId)},'POST',{'X-Sarberki-Gmail-Token':token});
     if(m?.caseId!==n.caseId||!['sent','already_sent'].includes(m.status))throw Error('INVALID_DATA');
     actionBusy=false;const turn=epoch;const done='✅ Az emlékeztető elküldve a vendégnek.';
     await openTestMailboxCase(n.caseId,turn,done);if(current(turn))el('next-result').textContent=done;
@@ -954,7 +955,7 @@ el('next-yes').addEventListener('click',()=>{
     if(r?.caseId!==n.caseId)throw Error('INVALID_DATA');saved=true;
     if(r.approved!==true||r.approval!=='approved_internal')return fail('NOT_APPROVED');
     el('next-result').textContent='Levél küldése…';
-    const m=await request({tenantId:TENANT,caseId:n.caseId,action:'test-mailbox-send',expectedRevision:r.revision},'POST',{'X-Sarberki-Gmail-Token':token});
+    const m=await request({tenantId:TENANT,caseId:n.caseId,action:'test-mailbox-send',expectedRevision:r.revision,...proformaFor(n.caseId)},'POST',{'X-Sarberki-Gmail-Token':token});
     if(m?.caseId!==n.caseId||!['sent','already_sent'].includes(m.status))throw Error('INVALID_DATA');
     actionBusy=false;rows=[];listLoaded=false;updateCounts();el('case-list').replaceChildren();const turn=epoch;
     const done=(n.step.final?'✅ A végleges visszaigazolás elküldve a vendégnek.':n.step.sendNow?'✅ Az előzetes visszaigazolás elküldve a vendégnek.':'✅ A visszaigazoló levél elküldve a vendégnek.')+(r.optionExpiry==='extended'?' A Previo-opció lejárata a foglaló határidejére módosult.':r.optionExpiry==='manual'?' FIGYELEM: a Previóban az opció lejárata nem változott (48 óra) – hosszabbítsd meg a foglaló határidejéig, vagy erősítsd meg.':r.optionExpiry==='unverified'?' FIGYELEM: a Previo-opció lejáratát nem sikerült igazoltan módosítani – nézd meg a Previóban.':'');
@@ -980,7 +981,7 @@ el('next-yes').addEventListener('click',()=>{
     booked=true;
     if(r.approved!==true||r.approval!=='approved_internal')return fail('NOT_APPROVED');
     el('next-result').textContent='Visszaigazoló levél küldése…';
-    const m=await request({tenantId:TENANT,caseId:o.caseId,action:'test-mailbox-send',expectedRevision:r.revision},'POST',{'X-Sarberki-Gmail-Token':token});
+    const m=await request({tenantId:TENANT,caseId:o.caseId,action:'test-mailbox-send',expectedRevision:r.revision,...proformaFor(o.caseId)},'POST',{'X-Sarberki-Gmail-Token':token});
     if(m?.caseId!==o.caseId||!['sent','already_sent'].includes(m.status))throw Error('INVALID_DATA');
     actionBusy=false;rows=[];listLoaded=false;updateCounts();el('case-list').replaceChildren();const turn=epoch;
     const done='✅ Foglalás rögzítve a Previo-tesztben, a visszaigazoló levél elküldve.';
@@ -1005,7 +1006,7 @@ el('next-yes').addEventListener('click',()=>{
     const a=await request({tenantId:TENANT,caseId:base.caseId,action:'test-mailbox-decide',decision:'approve',expectedRevision:base.revision,reviewedDraftHash:base.hash});
     if(a?.caseId!==base.caseId||a.approval!=='approved_internal'||a.revision!==base.revision+1)throw Error('INVALID_DATA');
     el('next-result').textContent='Küldés…';
-    const r=await request({tenantId:TENANT,caseId:base.caseId,action:'test-mailbox-send',expectedRevision:a.revision},'POST',{'X-Sarberki-Gmail-Token':token});
+    const r=await request({tenantId:TENANT,caseId:base.caseId,action:'test-mailbox-send',expectedRevision:a.revision,...proformaFor(base.caseId)},'POST',{'X-Sarberki-Gmail-Token':token});
     if(r?.caseId!==base.caseId||!['sent','already_sent'].includes(r.status))throw Error('INVALID_DATA');
     actionBusy=false;const turn=epoch;
     await openTestMailboxCase(base.caseId,turn,r.status==='sent'?'Jóváhagyva és elküldve ✓':'Jóváhagyva; a levél már el volt küldve ✓');
@@ -1043,4 +1044,25 @@ el('discount-go').addEventListener('click',async()=>{
   discount=null;el('discount-summary').textContent=r?.discount?.status==='added'?'✅ Felvitve a Previo-tesztbe és visszaolvasva:\n'+discountText(r.discount):'A felvitel eredménye nem igazolt – nézd meg a Previóban.';
  }catch(error){if(!current(turn))return;if(error?.message==='AUTH_REQUIRED')failed(error);else el('discount-summary').textContent='⛔ '+(discountErrors[error?.message]||'A felvitel nem sikerült; nézd meg a Previóban, mielőtt újra próbálod.');}
  finally{actionBusy=false;}
+});
+
+// Owner 2026-12-04: the díjbekérő is issued in Previo; the system finds it and attaches Previo's own PDF to the next letter.
+let proforma=null;
+const proformaErrors={PROFORMA_DISABLED:'A díjbekérő-csatolás nincs bekapcsolva.',PROFORMA_NOT_FOUND:'A kiválasztott díjbekérő már nem ehhez a foglaláshoz tartozik a Previóban – keresd újra.',
+ PROFORMA_PDF_INVALID:'A Previo nem adott érvényes PDF-et – a levél nem ment el.',PREVIO_UNAVAILABLE:'A Previo most nem olvasható – a levél nem ment el.',
+ PREVIO_BOOKING_NOT_ACTIVE:'A foglalás a Previóban nem található vagy le van mondva.'};
+Object.assign(sendErrors,proformaErrors);
+function resetProforma(hide){proforma=null;el('proforma-wrap').hidden=!!hide;el('proforma-summary').textContent='';el('proforma-attach').checked=false;el('proforma-attach').disabled=true;el('proforma-find').disabled=false;}
+function proformaFor(caseId){return proforma&&proforma.caseId===caseId&&el('proforma-attach').checked?{proformaInvId:proforma.invId}:{};}
+el('proforma-find').addEventListener('click',async()=>{
+ const target=bookingCase;if(!authenticated||!target)return;const turn=epoch;
+ resetProforma(false);el('proforma-find').disabled=true;el('proforma-summary').textContent='Previo-dokumentumok olvasása…';
+ try{const r=await request({tenantId:TENANT,caseId:target.caseId,action:'test-mailbox-proforma'},'GET');if(!current(turn)||bookingCase?.caseId!==target.caseId)return;
+  if(r?.enabled===false){el('proforma-summary').textContent=proformaErrors.PROFORMA_DISABLED;return;}
+  const d=Array.isArray(r?.list)?r.list[0]:null;
+  if(!d){el('proforma-summary').textContent='Ehhez a foglaláshoz még nincs díjbekérő a Previóban. Állítsd ki a Previóban, majd keresd újra.';return;}
+  proforma={caseId:target.caseId,invId:d.invId};el('proforma-attach').disabled=false;
+  el('proforma-summary').textContent='Díjbekérő: '+(d.number||'(sorszám nélkül)')+(d.issued?', kelte: '+d.issued.replaceAll('-','. ')+'.':'')+(Number.isSafeInteger(d.total)?', összeg: '+huf(d.total)+(d.currencyId===9||d.currencyId==null?' Ft':''):'')+(r.list.length>1?'\n(A legfrissebb a '+r.list.length+' közül.)':'');
+ }catch(error){if(!current(turn))return;if(error?.message==='AUTH_REQUIRED')failed(error);else el('proforma-summary').textContent='Nem sikerült: '+(proformaErrors[error?.message]||'próbáld újra.');}
+ finally{if(current(turn))el('proforma-find').disabled=false;}
 });

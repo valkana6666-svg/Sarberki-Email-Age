@@ -255,6 +255,11 @@ test('test-mailbox-ingest: default off; only a cookie Writer with CSRF and a Gma
     const body=Buffer.from(mime.split('\r\n\r\n')[2].split('\r\n--')[0].replace(/\r\n/g,''),'base64') /* 2026-11-23: text/plain part of multipart/alternative */.toString('utf8').replace(/\r\n/g,'\n');
     assert.equal(body,(await latest(case3)).data.drafts.at(-1).text,'exactly the approved stored text');
     assert.equal((await latest(case3)).revision,2,'sending does not change the case');
+    // Owner 2026-12-04: the Previo díjbekérő attachment – a bad id is refused, and without the billing switch nothing is sent.
+    const sendPf=(invId,status)=>call('approver',sendEnv,{tenantId:'sarberki-test',action:'test-mailbox-send',caseId:case3,expectedRevision:2,proformaInvId:invId},{headers:gmail,status});
+    await sendPf('85203133',400);await sendPf(0,400);
+    assert.deepEqual((await sendPf(85203133,409)).json,{error:'PROFORMA_DISABLED'});
+    assert.equal(gmailSends.length,1,'no send without the díjbekérő when it was asked for');
    }finally{fromHeader='Teszt <sarberkito@gmail.com>';}
   });
   await t.test('send ledger switch: fails closed until the DB ledger exists; then one approved reply is sent once, a repeat is already_sent',async()=>{

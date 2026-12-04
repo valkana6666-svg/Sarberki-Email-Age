@@ -65,21 +65,30 @@ export function letterBody(text){
  return ['Content-Type: multipart/alternative; boundary="'+boundary+'"','','--'+boundary,...part('text/plain',plain),'--'+boundary,
   ...part('text/html',letterHtml(text)),'--'+boundary+'--',''];
 }
-export function newMessageMime({recipient,text,subject,marker}){
- return ['From: '+TEST_GMAIL_ACCOUNT,'To: '+recipient,'Subject: =?UTF-8?B?'+b64(subject)+'?=','X-Sarberki-Reply: '+marker,'MIME-Version: 1.0',
-  ...letterBody(text)].join('\r\n');
+// Owner 2026-12-04: the díjbekérő issued in Previo goes with the letter as Previo's own PDF (multipart/mixed).
+export function mailBody(text,attachment=null){
+ if(!attachment)return letterBody(text);
+ const boundary='sarberki-mix-'+sha(text).slice(0,20),name=attachment.filename;
+ if(!/^[A-Za-z0-9._-]{1,80}\.pdf$/.test(name)||!Buffer.isBuffer(attachment.bytes))fail('PROFORMA_PDF_INVALID');
+ return ['Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,...letterBody(text),'--'+boundary,
+  'Content-Type: application/pdf; name="'+name+'"','Content-Disposition: attachment; filename="'+name+'"','Content-Transfer-Encoding: base64','',
+  attachment.bytes.toString('base64').replace(/.{76}/g,'$&\r\n'),'--'+boundary+'--',''];
 }
-export function replyMime({recipient,text,subject,inReplyTo,marker}){
+export function newMessageMime({recipient,text,subject,marker,attachment=null}){
+ return ['From: '+TEST_GMAIL_ACCOUNT,'To: '+recipient,'Subject: =?UTF-8?B?'+b64(subject)+'?=','X-Sarberki-Reply: '+marker,'MIME-Version: 1.0',
+  ...mailBody(text,attachment)].join('\r\n');
+}
+export function replyMime({recipient,text,subject,inReplyTo,marker,attachment=null}){
  // A mail without subject is stored as '(nincs tárgy)'; the reply then carries a bare 'Re:' (same thread).
  const base=subject.trim()==='(nincs tárgy)'?'':subject.trim();
  const reSubject=/^re:/i.test(base)?base:('Re: '+base).trim();
  return ['From: '+TEST_GMAIL_ACCOUNT,'To: '+recipient,'Subject: =?UTF-8?B?'+b64(reSubject)+'?=','In-Reply-To: '+inReplyTo,'References: '+inReplyTo,
-  'X-Sarberki-Reply: '+marker,'MIME-Version: 1.0',...letterBody(text)].join('\r\n');
+  'X-Sarberki-Reply: '+marker,'MIME-Version: 1.0',...mailBody(text,attachment)].join('\r\n');
 }
 
-export async function sendApprovedTestMailboxReply({record,token,fetchImpl=globalThis.fetch,timeoutMs=10000,ledger=null}={}){
+export async function sendApprovedTestMailboxReply({record,token,fetchImpl=globalThis.fetch,timeoutMs=10000,ledger=null,attachment=null}={}){
  if(typeof token!=='string'||!/^[A-Za-z0-9._~+/-]{20,4096}={0,2}$/.test(token))fail('GMAIL_AUTH_REQUIRED');
- const reply=approvedTestMailboxReply(record);
+ const reply={...approvedTestMailboxReply(record),attachment};
  const call=async(path,options={})=>{
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
