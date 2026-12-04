@@ -189,7 +189,7 @@ function clearDetail(){
  el('send-approved').hidden=true;el('send-approved').disabled=false;el('send-approved').textContent=SEND_LABEL;approvedCase=null;
  el('price-panel').hidden=true;el('price-result').textContent='';el('price-insert').disabled=true;el('price-available').checked=false;el('price-available').disabled=true;priceCase=null;priceQuote=null;
  el('unavailable-confirm').checked=false;el('unavailable-confirm').disabled=true;el('unavailable-insert').disabled=true;el('unavailable-result').textContent='';
- el('booking-panel').hidden=true;bookingCase=null;el('booking-state').textContent='';el('booking-result').textContent='';
+ el('booking-panel').hidden=true;bookingCase=null;resetDiscount(true);el('booking-state').textContent='';el('booking-result').textContent='';
  for(const id of ['booking-unit','previo-ref','previo-recorded','previo-auto','booking-finalize','deposit-date','deposit-confirm','deposit-mark','cancel-reason','cancel-confirm','booking-cancel','modify-arrival','modify-departure','modify-unit','modify-confirm','booking-modify'])el(id).disabled=true;
  el('booking-unit').replaceChildren();
  el('previo-ref').value='';el('previo-recorded').checked=false;el('previo-auto').checked=false;el('cancel-confirm').checked=false;el('cancel-reason').value='';el('deposit-confirm').checked=false;el('deposit-date').value='';
@@ -431,6 +431,8 @@ function showBooking(caseId,record){
  const dep=b?.deposit&&Number.isSafeInteger(b.deposit.amount)?'\nFoglaló: '+b.deposit.pct+'% = '+huf(b.deposit.amount)+' Ft, határidő: '+new Date(b.deposit.deadlineUtc).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}):'';
  const intent=typeof record.bookingIntent==='string'&&record.bookingIntent?'🟢 A vendég foglalni szeretne („'+record.bookingIntent+'”). Rögzítsd a Previóban, majd: Véglegesítés.\n':'';
  el('booking-state').textContent=intent+(b?(bookingStatus[b.status]||'Ismeretlen állapot')+(Array.isArray(b.units)?'\nEgységek: '+b.units.join(', '):b.unit?'\nEgység: '+b.unit:'')+(b.previoReference?'\nPrevio-hivatkozás: '+b.previoReference:'')+dep+(b.depositReceivedOn?'\nBeérkezett: '+b.depositReceivedOn:''):'Még nincs véglegesítve.');
+ // Owner 2026-12-04: the „%” button for a booking that is in Previo under our number (V2-…).
+ resetDiscount(!(b&&['finalized','deposit_received'].includes(b.status)&&/^V2-\d{1,12}$/.test(String(b.previoReference||''))));
  const fin=record.canFinalize===true,dpt=record.canMarkDeposit===true;
  // Units of the booking's cabin type only (V2 step 1b); the server and database re-check collisions.
  const cabinKey=Object.entries(CABIN_NAMES).find(([,n])=>n.hu.toLowerCase()===String(record.values?.unit||'').trim().toLowerCase())?.[0];
@@ -1011,4 +1013,34 @@ el('next-yes').addEventListener('click',()=>{
    }catch(error){if(error?.message==='AUTH_REQUIRED'){actionBusy=false;failed(error);}else fail(error?.message);}
   },fail);
  }
+});
+
+// Owner 2026-12-04 („kezdd a százalék gombbal”): the Previo „%” button – preview (read only), then one confirmed write.
+let discount=null;
+const discountErrors={DISCOUNT_DISABLED:'A kedvezménygomb nincs bekapcsolva (tulajdonosi engedély szükséges).',ALREADY_DISCOUNTED:'A Previo-számlán már van kedvezménysor – másodikat nem viszünk fel.',
+ PRICE_ALREADY_DISCOUNTED:'Az ár már tartalmazza a törzsvendég- vagy 7=6-kedvezményt (Previo-megjegyzés) – kettős levonás nem lehet.',NO_ACCOMMODATION_LINE:'A Previo-számlán nincs szállássor.',
+ ACCOMMODATION_VAT_UNCLEAR:'A szállássorok ÁFA-ja nem egyértelmű – a Previóban kézzel vidd fel.',DISCOUNT_CHANGED:'A számla az előnézet óta megváltozott – kérj új előnézetet.',
+ NO_PREVIO_BOOKING:'Ehhez az ügyhöz nincs a rendszer által rögzített Previo-foglalás.',PREVIO_BOOKING_NOT_ACTIVE:'A foglalás a Previóban nem található vagy le van mondva.',
+ PREVIO_WRITE_UNCERTAIN:'A felvitel eredménye nem igazolt – nézd meg a Previóban, és ne nyomd meg újra.',CASE_CONFLICT:'A foglalás közben megváltozott; nyisd meg újra.',FORBIDDEN:'Ehhez jóváhagyói jog kell.'};
+function resetDiscount(hide){discount=null;el('discount-wrap').hidden=!!hide;el('discount-summary').textContent='';el('discount-confirm').checked=false;el('discount-confirm').disabled=true;el('discount-go').disabled=true;el('discount-preview').disabled=false;}
+const discountText=p=>'Szállás a Previóban: '+huf(p.accommodation)+' Ft\nÚj sor: „'+p.name+'” −'+huf(p.amount)+' Ft (ÁFA '+p.vatRate+' %)\nVégösszeg: '+huf(p.totalBefore)+' Ft → '+huf(p.totalAfter)+' Ft';
+el('discount-pct').addEventListener('change',()=>{if(!el('discount-wrap').hidden)resetDiscount(false);});
+el('discount-preview').addEventListener('click',async()=>{
+ const target=bookingCase;if(!authenticated||!target)return;const turn=epoch,pct=Number(el('discount-pct').value);
+ resetDiscount(false);el('discount-preview').disabled=true;el('discount-summary').textContent='Previo-számla olvasása…';
+ try{const r=await request({tenantId:TENANT,caseId:target.caseId,pct:String(pct),action:'test-mailbox-discount-preview'},'GET');if(!current(turn))return;
+  if(r?.enabled===false){el('discount-summary').textContent=discountErrors.DISCOUNT_DISABLED;return;}
+  const p=r?.plan;if(!p?.ok){el('discount-summary').textContent='⛔ '+(discountErrors[p?.reason]||'Most nem vihető fel kedvezmény.');return;}
+  discount={caseId:target.caseId,revision:target.revision,pct,amount:p.amount};el('discount-summary').textContent=discountText(p);el('discount-confirm').disabled=false;
+ }catch(error){if(!current(turn))return;if(error?.message==='AUTH_REQUIRED')failed(error);else el('discount-summary').textContent='Előnézet nem készült: '+(discountErrors[error?.message]||'próbáld újra.');}
+ finally{if(current(turn))el('discount-preview').disabled=false;}
+});
+el('discount-confirm').addEventListener('change',()=>{el('discount-go').disabled=!(discount&&bookingCase?.caseId===discount.caseId&&el('discount-confirm').checked);});
+el('discount-go').addEventListener('click',async()=>{
+ const d=discount;if(!d||!el('discount-confirm').checked||bookingCase?.caseId!==d.caseId||actionBusy)return;const turn=epoch;
+ actionBusy=true;el('discount-go').disabled=true;el('discount-confirm').disabled=true;el('discount-summary').textContent+='\n\nFelvitel a Previóba…';
+ try{const r=await request({tenantId:TENANT,caseId:d.caseId,expectedRevision:d.revision,action:'test-mailbox-discount',pct:d.pct,expectedAmount:d.amount,discountConfirmed:true});if(!current(turn))return;
+  discount=null;el('discount-summary').textContent=r?.discount?.status==='added'?'✅ Felvitve a Previo-tesztbe és visszaolvasva:\n'+discountText(r.discount):'A felvitel eredménye nem igazolt – nézd meg a Previóban.';
+ }catch(error){if(!current(turn))return;if(error?.message==='AUTH_REQUIRED')failed(error);else el('discount-summary').textContent='⛔ '+(discountErrors[error?.message]||'A felvitel nem sikerült; nézd meg a Previóban, mielőtt újra próbálod.');}
+ finally{actionBusy=false;}
 });

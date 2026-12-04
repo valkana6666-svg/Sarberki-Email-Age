@@ -1,1 +1,1 @@
-export const deployedCommit = "58d9104722178509475fefe83cd64ddd2d0b5e05";
+export const deployedCommit = "4a0a04571a8a83669deeda9536b36152a70c30db";
