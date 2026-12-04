@@ -17,7 +17,8 @@ export const ALLOWED=Object.freeze({
  PREVIO_WRITE_ENABLED:v=>v==='sandbox-73521-only'||v==='',
  PREVIO_SEND_GUEST_CONTACT:v=>v==='test-pair-only'||v==='',
  PREVIO_WRITE_PERMISSION_ID:v=>/^PERM-\d{8}-[A-Z0-9-]{2,40}$/.test(v)||v==='',
- CASE_TEST_MAILBOX_SEND_LEDGER:v=>v==='required'||v===''
+ CASE_TEST_MAILBOX_SEND_LEDGER:v=>v==='required'||v==='',
+ PREVIO_DISCOUNT:v=>v==='test-only'||v==='' // PERM-20261204-PREVIO-DISCOUNT-BUTTON
 });
 const fail=code=>{const e=Error(code);e.code=code;throw e;};
 const auth={Authorization:'Bearer PROXY_REPLACES_THIS',Accept:'application/json'};
