@@ -1050,10 +1050,12 @@ el('discount-go').addEventListener('click',async()=>{
 let proforma=null;
 const proformaErrors={PROFORMA_DISABLED:'A díjbekérő-csatolás nincs bekapcsolva.',PROFORMA_NOT_FOUND:'A kiválasztott díjbekérő már nem ehhez a foglaláshoz tartozik a Previóban – keresd újra.',
  PROFORMA_PDF_INVALID:'A Previo nem adott érvényes PDF-et – a levél nem ment el.',PREVIO_UNAVAILABLE:'A Previo most nem olvasható – a levél nem ment el.',
- PREVIO_BOOKING_NOT_ACTIVE:'A foglalás a Previóban nem található vagy le van mondva.'};
+ PREVIO_BOOKING_NOT_ACTIVE:'A foglalás a Previóban nem található vagy le van mondva.',PROFORMA_NOT_DUE:'Díjbekérő csak véglegesített, foglalóra váró foglaláshoz készül.',
+ PROFORMA_NO_DEPOSIT:'A foglalásban nincs foglaló-összeg vagy határidő.',NAME_REQUIRED:'Előbb add meg a vendég nevét.'};
 Object.assign(sendErrors,proformaErrors);
-function resetProforma(hide){proforma=null;el('proforma-wrap').hidden=!!hide;el('proforma-summary').textContent='';el('proforma-attach').checked=false;el('proforma-attach').disabled=true;el('proforma-find').disabled=false;}
-function proformaFor(caseId){return proforma&&proforma.caseId===caseId&&el('proforma-attach').checked?{proformaInvId:proforma.invId}:{};}
+function resetProforma(hide){proforma=null;el('proforma-wrap').hidden=!!hide;el('proforma-summary').textContent='';el('proforma-attach').checked=false;el('proforma-attach').disabled=true;el('proforma-find').disabled=false;el('proforma-own').disabled=false;
+ const a=el('proforma-open');if(String(a.href||'').startsWith('blob:'))URL.revokeObjectURL(a.href);a.href='';a.hidden=true;}
+function proformaFor(caseId){return proforma&&proforma.caseId===caseId&&el('proforma-attach').checked?(proforma.own?{ownProforma:true}:{proformaInvId:proforma.invId}):{};}
 el('proforma-find').addEventListener('click',async()=>{
  const target=bookingCase;if(!authenticated||!target)return;const turn=epoch;
  resetProforma(false);el('proforma-find').disabled=true;el('proforma-summary').textContent='Previo-dokumentumok olvasása…';
@@ -1065,4 +1067,16 @@ el('proforma-find').addEventListener('click',async()=>{
   el('proforma-summary').textContent='Díjbekérő: '+(d.number||'(sorszám nélkül)')+(d.issued?', kelte: '+d.issued.replaceAll('-','. ')+'.':'')+(Number.isSafeInteger(d.total)?', összeg: '+huf(d.total)+(d.currencyId===9||d.currencyId==null?' Ft':''):'')+(r.list.length>1?'\n(A legfrissebb a '+r.list.length+' közül.)':'');
  }catch(error){if(!current(turn))return;if(error?.message==='AUTH_REQUIRED')failed(error);else el('proforma-summary').textContent='Nem sikerült: '+(proformaErrors[error?.message]||'próbáld újra.');}
  finally{if(current(turn))el('proforma-find').disabled=false;}
+});
+el('proforma-own').addEventListener('click',async()=>{
+ const target=bookingCase;if(!authenticated||!target)return;const turn=epoch;
+ resetProforma(false);el('proforma-own').disabled=true;el('proforma-summary').textContent='Díjbekérő készítése…';
+ try{const r=await request({tenantId:TENANT,caseId:target.caseId,action:'test-mailbox-own-proforma'},'GET');if(!current(turn)||bookingCase?.caseId!==target.caseId)return;
+  if(typeof r?.pdf!=='string'||!r.pdf)throw Error('INVALID_DATA');
+  const bin=atob(r.pdf),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  const a=el('proforma-open');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.hidden=false;
+  proforma={caseId:target.caseId,own:true};el('proforma-attach').disabled=false;
+  el('proforma-summary').textContent='Díjbekérő: '+r.number+', fizetendő: '+huf(r.total)+' Ft. Nyisd meg és ellenőrizd, majd pipáld be a csatoláshoz.';
+ }catch(error){if(!current(turn))return;if(error?.message==='AUTH_REQUIRED')failed(error);else el('proforma-summary').textContent='Nem készült díjbekérő: '+(proformaErrors[error?.message]||'próbáld újra.');}
+ finally{if(current(turn))el('proforma-own').disabled=false;}
 });

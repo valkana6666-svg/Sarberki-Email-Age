@@ -28,6 +28,7 @@ import {previoPaymentReader} from '../../shared-core/server-previo-payments.mjs'
 import {previoFinanceReader,previoCaseLink} from '../../shared-core/server-previo-finance.mjs';
 import {paymentLinkLine} from '../../shared-core/server-previo-payment-link.mjs';
 import {previoProformaService} from '../../shared-core/server-previo-proforma.mjs';
+import {ownProformaAttachment} from '../../shared-core/server-proforma-pdf.mjs';
 import {previoGuestHistoryChecker} from '../../shared-core/server-previo-guest-history.mjs';
 import {readPrevioCaseStatus,previoCaseView,previoStatusLine} from '../../shared-core/server-previo-status.mjs';
 import {completeReturningContact} from '../../shared-core/server-returning-offer.mjs';
@@ -126,7 +127,7 @@ const TEST_MAILBOX_ERRORS=Object.freeze({FINAL_LETTER_ALREADY_SENT:409,FINAL_LET
  CANCEL_NOT_CONFIRMED:400,INVALID_REASON:400,NOT_ACTIVE_BOOKING:409,UNITS_INVALID:422,UNITS_COUNT_MISMATCH:422,UNITS_MIXED_SPLIT:422,PARTIES_REQUIRED:422,
  MODIFY_NOT_CONFIRMED:400,MULTI_UNIT_MODIFY_UNSUPPORTED:422,PREVIO_MANUAL_BOOKING:422,NOTHING_CHANGED:400,PREVIO_MODIFY_UNVERIFIED:502,PREVIO_MODIFY_NOT_REVERTED:502,
  DISCOUNT_PCT_INVALID:400,ALREADY_DISCOUNTED:409,PRICE_ALREADY_DISCOUNTED:409,NO_ACCOMMODATION_LINE:422,ACCOMMODATION_VAT_UNCLEAR:422,PREVIO_ITEMS_UNREADABLE:502,
- DISCOUNT_CHANGED:409,PROFORMA_DISABLED:409,PROFORMA_NOT_FOUND:409,PROFORMA_PDF_INVALID:502,PREVIO_UNAVAILABLE:502,DISCOUNT_DISABLED:409,NO_PREVIO_BOOKING:409,NAME_REQUIRED:409,PREVIEW_CHANGED:409,PREVIO_UNIT_UNVERIFIED:409,ONECLICK_NOT_CONFIRMED:400,ONECLICK_ROLE_REQUIRED:403,NO_FREE_UNIT:409,AUTO_UNIT_UNAVAILABLE:409});
+ DISCOUNT_CHANGED:409,PROFORMA_DISABLED:409,PROFORMA_NOT_FOUND:409,PROFORMA_PDF_INVALID:502,PROFORMA_NOT_DUE:409,PROFORMA_NO_DEPOSIT:409,PREVIO_UNAVAILABLE:502,DISCOUNT_DISABLED:409,NO_PREVIO_BOOKING:409,NAME_REQUIRED:409,PREVIEW_CHANGED:409,PREVIO_UNIT_UNVERIFIED:409,ONECLICK_NOT_CONFIRMED:400,ONECLICK_ROLE_REQUIRED:403,NO_FREE_UNIT:409,AUTO_UNIT_UNAVAILABLE:409});
 const TEST_MAILBOX_FIELDS=Object.freeze({
  'test-mailbox-ingest':['action,messageId,tenantId'],
  'test-mailbox-followup':['action,messageId,tenantId'],
@@ -134,7 +135,7 @@ const TEST_MAILBOX_FIELDS=Object.freeze({
  'test-mailbox-redraft':['action,caseId,draftText,expectedRevision,tenantId'],
  'test-mailbox-decide':['action,caseId,decision,expectedRevision,reviewedDraftHash,tenantId','action,caseId,decision,expectedRevision,reason,reviewedDraftHash,tenantId'],
  // Owner 2026-12-04: optionally with the díjbekérő issued in Previo (its invId, re-checked and fetched at send time).
- 'test-mailbox-send':['action,caseId,expectedRevision,tenantId','action,caseId,expectedRevision,proformaInvId,tenantId'],
+ 'test-mailbox-send':['action,caseId,expectedRevision,tenantId','action,caseId,expectedRevision,proformaInvId,tenantId','action,caseId,expectedRevision,ownProforma,tenantId'],
  'test-mailbox-price':['action,availabilityConfirmed,cabin,caseId,expectedRevision,tenantId'],
  'test-mailbox-unavailable':['action,caseId,expectedRevision,tenantId,unavailableConfirmed'],
  'test-mailbox-confirm':['action,caseId,expectedRevision,previoRecorded,previoReference,tenantId,unit','action,caseId,expectedRevision,previoAuto,tenantId,unit',
@@ -164,7 +165,7 @@ function validTestMailboxInput(input){
  if(input.action==='test-mailbox-triage')return Array.isArray(input.messageIds)&&input.messageIds.length>0&&input.messageIds.length<=25&&input.messageIds.every(id=>typeof id==='string'&&/^[a-f0-9]{12,32}$/.test(id));
  if(input.action==='test-mailbox-ingest'||input.action==='test-mailbox-followup')return typeof input.messageId==='string'&&/^[a-f0-9]{12,32}$/.test(input.messageId);
  if(typeof input.caseId!=='string'||!/^tm-[a-f0-9]{12,32}$/.test(input.caseId)||!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<1)return false;
- if(input.action==='test-mailbox-send')return input.proformaInvId===undefined||Number.isSafeInteger(input.proformaInvId)&&input.proformaInvId>0;
+ if(input.action==='test-mailbox-send')return (input.proformaInvId===undefined||Number.isSafeInteger(input.proformaInvId)&&input.proformaInvId>0)&&(input.ownProforma===undefined||input.ownProforma===true);
  if(input.action==='test-mailbox-unavailable')return input.unavailableConfirmed===true;
  if(input.action==='test-mailbox-oneclick'&&!(input.oneClickConfirmed===true&&typeof input.previewHash==='string'&&/^[a-f0-9]{64}$/.test(input.previewHash)&&typeof input.unit==='string'&&/^(?:[1-9]|1[0-5]|(?:7|8|9|10)\/[ABC])$/.test(input.unit)))return false;
  if(input.action==='test-mailbox-oneclick'&&input.units!==undefined&&!(Array.isArray(input.units)&&input.units.length>=2&&input.units.length<=6&&input.units.every(u=>typeof u==='string'&&/^(?:[1-9]|1[0-5]|(?:7|8|9|10)\/[ABC])$/.test(u))&&input.units[0]===input.unit))return false;
@@ -431,6 +432,25 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
      return cookieResponse(TEST_MAILBOX_ERRORS[code],{error:code});
     }
    }
+   // Owner 2026-12-04: preview of our own díjbekérő PDF for the signed-in operator (nothing is stored or sent).
+   if(input.action==='test-mailbox-own-proforma'){
+    if(event.httpMethod!=='GET'||!cookieMode||!mailboxOn||live||input.tenantId!==TENANT||Object.keys(input).sort().join(',')!=='action,caseId,tenantId')
+     return cookieResponse(403,{error:'FORBIDDEN'});
+    if(typeof input.caseId!=='string'||!/^tm-[a-f0-9]{12,32}$/.test(input.caseId))return cookieResponse(400,{error:'INVALID_INPUT'});
+    cookieSession=await createOperatorCookieSession({env,fetchImpl}).protectedRead(event);
+    rotatedCookie=cookieSession.setCookie;
+    try{
+     const rows=await cookieSession.transport('/rest/v1/sc_cases?select=*&tenant_id=eq.'+TENANT+'&case_id=eq.'+encodeURIComponent(input.caseId));
+     const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+     const record=row&&{tenantId:row.tenant_id,caseId:row.case_id,revision:Number(row.revision),data:row.data};
+     if(!record||!isTestMailboxCase(record,TENANT))return cookieResponse(404,{error:'NOT_FOUND'});
+     const a=ownProformaAttachment(record);
+     return cookieResponse(200,{result:{caseId:record.caseId,number:a.number,total:a.total,pdf:a.bytes.toString('base64')}});
+    }catch(error){
+     const code=TEST_MAILBOX_ERRORS[error?.code]?error.code:'TEST_MAILBOX_REJECTED';
+     return cookieResponse(TEST_MAILBOX_ERRORS[code],{error:code});
+    }
+   }
    // Owner 2026-12-04: the „%” button preview – read only (Previo folio lines → the discount line that would be added).
    if(input.action==='test-mailbox-discount-preview'){
     if(event.httpMethod!=='GET'||!cookieMode||!mailboxOn||live||input.tenantId!==TENANT||Object.keys(input).sort().join(',')!=='action,caseId,pct,tenantId')
@@ -665,6 +685,8 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
        const q=discountQuery(record);if(!q)return cookieResponse(409,{error:'NO_PREVIO_BOOKING'});
        attachment=await service.attachment({...q,invId:input.proformaInvId});
       }
+      // Owner 2026-12-04: our own díjbekérő PDF, built from the stored case at send time (TEST issuer data are fictional).
+      if(input.ownProforma===true){if(live)return cookieResponse(409,{error:'PROFORMA_DISABLED'});attachment=ownProformaAttachment(record);}
       const result=await sendApprovedTestMailboxReply({record,token:tokens[0],fetchImpl,ledger,attachment});
       return cookieResponse(200,{result:{caseId:record.caseId,status:result.status}});
      }catch(error){

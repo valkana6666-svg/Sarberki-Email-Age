@@ -260,6 +260,11 @@ test('test-mailbox-ingest: default off; only a cookie Writer with CSRF and a Gma
     await sendPf('85203133',400);await sendPf(0,400);
     assert.deepEqual((await sendPf(85203133,409)).json,{error:'PROFORMA_DISABLED'});
     assert.equal(gmailSends.length,1,'no send without the díjbekérő when it was asked for');
+    // Our own díjbekérő: only for a finalized booking waiting for its deposit; this e-mail case is not booked → nothing sent.
+    const sendOwn=(v,status)=>call('approver',sendEnv,{tenantId:'sarberki-test',action:'test-mailbox-send',caseId:case3,expectedRevision:2,ownProforma:v},{headers:gmail,status});
+    await sendOwn('true',400);
+    assert.deepEqual((await sendOwn(true,409)).json,{error:'PROFORMA_NOT_DUE'});
+    assert.equal(gmailSends.length,1);
    }finally{fromHeader='Teszt <sarberkito@gmail.com>';}
   });
   await t.test('send ledger switch: fails closed until the DB ledger exists; then one approved reply is sent once, a repeat is already_sent',async()=>{

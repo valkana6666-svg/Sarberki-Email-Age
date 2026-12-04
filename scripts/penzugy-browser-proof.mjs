@@ -36,6 +36,7 @@ await ctx.route('**/*',async route=>{
   if(expire)return route.fulfill({status:401,json:{error:'AUTH_REQUIRED'}});
   const a=u.searchParams.get('action');
   if(a==='daily-list')return route.fulfill({json:{result:ROWS}});
+  if(a==='test-mailbox-own-proforma')return route.fulfill({json:{result:{caseId:u.searchParams.get('caseId'),number:'DB-2026-777',total:90750,pdf:Buffer.from('%PDF-1.4 fictional').toString('base64')}}});
   if(a==='test-mailbox-proforma')return route.fulfill({json:{result:{caseId:u.searchParams.get('caseId'),enabled:true,booked:true,list:[{invId:85203133,number:'DB-2026-001',issued:'2026-12-04',total:90750,currencyId:9}]}}});
   if(a==='test-mailbox-discount-preview')return route.fulfill({json:{result:{caseId:u.searchParams.get('caseId'),revision:1,enabled:true,plan:{...PLAN,pct:Number(u.searchParams.get('pct')),ok:u.searchParams.get('pct')==='20'}}}});
   if(a==='test-mailbox-record'){const c=u.searchParams.get('caseId');recordAsked=c;const r=ROWS.find(x=>x.caseId===c);
@@ -119,6 +120,10 @@ await p.click('#proforma-find');await p.waitForTimeout(400);
 const pfText=await text('#proforma-summary'),pfEnabled=!(await p.locator('#proforma-attach').isDisabled());
 check('25 díjbekérő: Previo document found (number, date, total), attach box enabled, nothing written',pfShown&&/Díjbekérő: DB-2026-001, kelte: 2026\. 12\. 04\., összeg: 90 750 Ft/.test(pfText)&&pfEnabled&&discountPosts===1,
  JSON.stringify({pfShown,pfText,pfEnabled}));
+await p.click('#proforma-own');await p.waitForTimeout(400);
+const ownText=await text('#proforma-summary'),ownLink=await p.locator('#proforma-open').isVisible(),ownHref=await p.locator('#proforma-open').getAttribute('href');
+check('26 own díjbekérő: built for the case, PDF link to open, attach box enabled, nothing written',/Díjbekérő: DB-2026-777, fizetendő: 90 750 Ft/.test(ownText)&&ownLink&&/^blob:/.test(ownHref||'')&&!(await p.locator('#proforma-attach').isDisabled())&&discountPosts===1,
+ JSON.stringify({ownText,ownLink,ownHref}));
 check('17 no page errors',errors.length===0,errors.join(' | '));
 await browser.close();
 const failed=results.filter(r=>!r.ok).length;console.log(`\n${results.length-failed}/${results.length} PASS`);process.exit(failed?1:0);

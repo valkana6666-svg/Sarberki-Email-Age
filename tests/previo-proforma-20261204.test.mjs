@@ -54,3 +54,41 @@ test('letter MIME: without attachment unchanged; with it multipart/mixed carryin
  assert.ok(mime.includes(PDF.toString('base64').slice(0,60)));
  assert.throws(()=>mailBody('Szia',{filename:'../x.exe',bytes:PDF}),/PROFORMA_PDF_INVALID/);
 });
+
+// Owner 2026-12-04: our own díjbekérő PDF (not an invoice), from the stored case only; TEST issuer is fictional.
+import {proformaFromCase,ownProformaAttachment,TEST_SUPPLIER} from '../shared-core/server-proforma-pdf.mjs';
+const booked=(over={})=>({caseId:'tm-0123456789abcdef',data:{booking:{status:'finalized',previo:{reference:'V2-118814351'},deposit:{pct:50,amount:90750,deadlineUtc:'2026-12-06T17:00:00Z'}},
+ state:{values:{name:'Teszt Levél Hanna',email:'sarberkito@gmail.com',unit:'Deluxe faház',arrival:'2027-09-27',departure:'2027-10-04',adults:4,children:1}},...over}});
+test('own díjbekérő facts: number from the Previo booking, deposit amount and Budapest deadline, fictional TEST issuer',()=>{
+ const d=proformaFromCase(booked(),{now:new Date('2026-12-04T12:00:00Z')});
+ assert.equal(d.number,'DB-2026-118814351');assert.equal(d.reference,d.number);
+ assert.equal(d.total,90750);assert.equal(d.due,'2026. 12. 06. 18:00');assert.equal(d.issued,'2026. 12. 04.');
+ assert.match(d.items[0].name,/^Foglaló \(a szállásdíj 50 %-a\) – Deluxe faház, 2027\. 09\. 27\. – 2027\. 10\. 04\., 4 felnőtt, 1 gyermek$/);
+ assert.equal(d.supplier,TEST_SUPPLIER);assert.match(TEST_SUPPLIER.iban,/^HU00 0000/);
+ assert.ok(d.notes.some(n=>/nem számla/.test(n)));
+});
+test('own díjbekérő is refused when not due: not finalized, deposit received, no deposit, no name',()=>{
+ const b=booked();
+ for(const [mut,code] of [[r=>{r.data.booking.status='deposit_received';},'PROFORMA_NOT_DUE'],[r=>{r.data.booking.status='cancelled';},'PROFORMA_NOT_DUE'],
+  [r=>{r.data.booking.deposit={};},'PROFORMA_NO_DEPOSIT'],[r=>{r.data.state.values.name=' ';},'NAME_REQUIRED']]){
+  const r=structuredClone(b);mut(r);assert.throws(()=>proformaFromCase(r),new RegExp(code));
+ }
+});
+test('own díjbekérő PDF: valid structure (header, xref offsets, EOF), embedded font, Hungarian text via ToUnicode',async()=>{
+ const a=ownProformaAttachment(booked(),{now:new Date('2026-12-04T12:00:00Z')});
+ assert.equal(a.filename,'dijbekero-DB-2026-118814351.pdf');
+ const s=a.bytes.toString('latin1');
+ assert.ok(s.startsWith('%PDF-1.4'));assert.ok(s.trimEnd().endsWith('%%EOF'));
+ const start=Number(/startxref\n(\d+)/.exec(s)[1]);assert.ok(s.slice(start).startsWith('xref'));
+ for(const m of s.slice(start).matchAll(/^(\d{10}) 00000 n $/gm)){const off=Number(m[1]);assert.match(s.slice(off,off+12),/^\d+ 0 obj\n/);}
+ assert.match(s,/\/FontFile2 \d+ 0 R/);assert.match(s,/\/Encoding \/Identity-H/);
+ const {inflateSync}=await import('node:zlib');
+ const streams=[...s.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map(m=>{try{return inflateSync(Buffer.from(m[1],'latin1')).toString('latin1');}catch{return '';}});
+ const cmaps=streams.filter(x=>x.includes('beginbfchar')).join('\n');
+ for(const ch of 'ÍÉŐőáÖ')assert.ok(cmaps.includes('<'+ch.codePointAt(0).toString(16).padStart(4,'0')+'>'),ch);
+});
+test('letter with our own díjbekérő: multipart/mixed with the PDF named after its number',()=>{
+ const a=ownProformaAttachment(booked());
+ const mime=newMessageMime({recipient:'sarberkito@gmail.com',text:'Szia',subject:'Teszt',marker:'tm-x:1',attachment:a});
+ assert.match(mime,/filename="dijbekero-DB-\d{4}-118814351\.pdf"/);
+});
