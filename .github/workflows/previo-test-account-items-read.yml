@@ -1,0 +1,26 @@
+name: Previo TEST – account items read (read-only)
+# Read-only: account item fields of two TEST bookings.
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [scripts/previo-test-account-items-read.mjs]
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probe
+        env:
+          PREVIO_API_KEY: ${{ secrets.PREVIO_TEST_API_KEY }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/gmail-test-subject-allowlist"
+          node scripts/previo-test-account-items-read.mjs
