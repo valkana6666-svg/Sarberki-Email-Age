@@ -1,4 +1,4 @@
-name: Previo TEST write-rights probe (PERM-20261203 / PERM-20261204-PREVIO-WRITE-RIGHTS-PROBE)
+name: Previo TEST write-rights probe (PERM-20261203 / PERM-20261204-PREVIO-WRITE-RIGHTS-PROBE[-2])
 # Owner 2026-12-03, recorded in docs/V1-ALLAPOT.md before the run. TEST 73521 ONLY. Each write method is called once
 # with a NONEXISTENT id (comId=1 / resId=1), so nothing can be created: error 1022 "Unauthorized" = no right, any other
 # validation error = the right exists. Payments are counted before and after (must be equal). Output: status and error
@@ -29,13 +29,9 @@ jobs:
           const e=t=>({code:String(t).match(/<code>([^<]{0,20})/)?.[1]||null,message:String(t).match(/<message>([^<]{0,200})/)?.[1]||null});
           const pays=async()=>{const x=await xml('getPayments','<term><from>2026-01-01</from><to>2027-12-31</to></term>');return (x.text.match(/<payment>/g)||[]).length;};
           const before=await pays(),out={before};
-          // Run 3 (PERM-20261204, after Previo's 12-04 rights update): each write once, NONEXISTENT ids only.
-          let x=await xml('addAccountItem','<resId>1</resId><accountItem><name>probe</name><price>0</price><count>1</count></accountItem>');out.xmlAddAccountItem={http:x.http,...e(x.text)};
-          x=await xml('addPayment','<resId>1</resId><payment><price>0</price><payId>2</payId></payment>');out.xmlAddPayment={http:x.http,...e(x.text)};
-          const r=await fetch('https://api.previo.app/rest/invoice/addPayment?pdf=false',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{...H,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({intId:2,resId:1,comId:null,gueId:null,payId:2})});
-          out.restAddPayment={http:r.status,body:(await r.text()).replace(/\s+/g,' ').slice(0,300)};
-          const g=await fetch('https://api.previo.app/rest/guests/1',{method:'PUT',redirect:'error',signal:AbortSignal.timeout(20000),headers:{...H,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({note:'probe'})});
-          out.restGuestUpdate={http:g.status,body:(await g.text()).replace(/\s+/g,' ').slice(0,300)};
+          // Run 4 (PERM-20261204-...-2): the two XML methods with every required param, NONEXISTENT ids (comId=1, invId=1).
+          let x=await xml('addAccountItem','<comId>1</comId><currency><code>HUF</code></currency><account><item><name>probe</name><count>1</count><price>0</price><taxRate>0</taxRate></item></account>');out.xmlAddAccountItem={http:x.http,...e(x.text)};
+          x=await xml('addPayment','<payment><payId>2</payId><curId>1</curId><cptId>1</cptId><price>0</price><invId>1</invId></payment>');out.xmlAddPayment={http:x.http,...e(x.text)};
           out.after=await pays();out.unchanged=out.after===before;
           const text=JSON.stringify(out,null,1);console.log(text);
           (await import('node:fs')).appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n```json\n'+text+'\n```\n');
