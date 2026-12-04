@@ -5,6 +5,7 @@ name: Previo API rights matrix, read methods only (2026-12-03)
 # operation needed). Booking.getFreeCapacity (XML) is skipped: its stock side effect is not verified.
 # Output per call: HTTP status, Previo error code and a short error text ONLY on failure, and the response size –
 # never response content.
+# Re-run 2026-12-04: Previo (Gergő) updated the rights after our 12-03 letter – verify each one.
 on:
   push:
     branches: [gmail-test-subject-allowlist]
