@@ -1,0 +1,45 @@
+name: Previo proforma print shape, read-only (2026-12-04)
+# Owner 12-04 („Igen, meg kell csinálni a díjbekérőt a preview-ban.”): the operator issues the PRI in Previo, the
+# system attaches Previo's own PDF to the letter. This READ-only probe (TEST 73521) learns the print response shape:
+# content type, JSON key names, decoded PDF magic and size, and the TEST reservation ids a PRI is linked to.
+# No value of the document (number, amount, names, bank, tax) is printed.
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [.github/workflows/previo-proforma-print-shape-20261204.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read-only probe
+        env:
+          TEST_KEY: ${{ secrets.PREVIO_TEST_API_KEY }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/gmail-test-subject-allowlist"
+          cat > p.mjs <<'JS'
+          const day=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10);
+          const H={Authorization:'ApiKey '+process.env.TEST_KEY,'X-Previo-Hotel-Id':'73521','X-Previo-Language-ID':'2'};
+          const get=(q,accept)=>fetch('https://api.previo.app'+q,{redirect:'error',signal:AbortSignal.timeout(30000),headers:{...H,Accept:accept}});
+          const d=await get(`/rest/billing/documents?filterFrom=${day(-400)}T00:00:00&filterTo=${day(1)}T23:59:59&filterDateType=issueDate`,'application/json');
+          const j=await d.json();const list=Array.isArray(j)?j:(j?.data||j?.documents||[]);
+          for(const x of list)console.log('DOC',x.invoiceType,'id',x.id,'res',JSON.stringify(x.roomReservationIds),'parents',JSON.stringify(x.parentDocumentIds),'cur',x.currencyId,'items',Array.isArray(x.items)?x.items.length:'-','itemKeys',JSON.stringify(Object.keys(x.items?.[0]||{})));
+          const pri=list.find(x=>x.invoiceType==='PRI');
+          if(!pri){console.log('NO_PRI');process.exit(0);}
+          for(const [fmt,acc] of [['3','application/json'],['3','application/pdf'],['1','application/json']]){
+           const r=await get('/rest/billing/documents/print?invId='+pri.id+'&format='+fmt,acc);
+           const buf=Buffer.from(await r.arrayBuffer());const ct=r.headers.get('content-type');
+           let shape='raw',pdf=null;
+           if(/json/.test(ct||'')){try{const o=JSON.parse(buf.toString('utf8'));const keys=typeof o==='object'?Object.keys(o):[typeof o];shape='json keys '+JSON.stringify(keys);
+            const s=typeof o==='string'?o:Object.values(o).find(v=>typeof v==='string'&&v.length>1000);if(s){const b=Buffer.from(s,'base64');pdf=b.subarray(0,5).toString('latin1')+' '+b.length;}}catch{shape='json-unparsable';}}
+           else pdf=buf.subarray(0,5).toString('latin1')+' '+buf.length;
+           console.log('PRINT fmt',fmt,'accept',acc,'http',r.status,'ct',ct,'bytes',buf.length,shape,'decoded',pdf,'disposition',r.headers.get('content-disposition')?'present':'none');
+          }
+          JS
+          node p.mjs
