@@ -1,0 +1,26 @@
+name: Previo TEST – one 0 Ft account item (PERM-20261204-PREVIO-ACCOUNT-ITEM-PROBE)
+# Owner 2026-12-04, recorded in docs/V1-ALLAPOT.md before the run. TEST 73521 only, booking 118747509, one 0 Ft item.
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [scripts/previo-test-account-item-probe.mjs]
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probe
+        env:
+          PREVIO_API_KEY: ${{ secrets.PREVIO_TEST_API_KEY }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/gmail-test-subject-allowlist"
+          node scripts/previo-test-account-item-probe.mjs
