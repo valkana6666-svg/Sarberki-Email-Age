@@ -71,6 +71,7 @@ import {readPrevioFreeCapacity} from '../../shared-core/server-previo-rest-read.
 import {translateTestMailboxMessage} from '../../shared-core/server-translation.mjs';
 import {languageFromText} from '../../sarberki-core.mjs';
 import {translationErrorCode} from '../../translation-errors.mjs';
+import {previoDiscountService} from '../../shared-core/server-previo-discount.mjs';
 // Process-local cache of verified translations per case revision (no repeated provider calls on re-open).
 const testMailboxTranslations=new Map();
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
@@ -123,7 +124,8 @@ const TEST_MAILBOX_ERRORS=Object.freeze({FINAL_LETTER_ALREADY_SENT:409,FINAL_LET
  PREVIO_WRITE_DISABLED:409,PREVIO_WRITE_UNCERTAIN:502,PREVIO_BOOKING_NOT_ACTIVE:409,PREVIO_ORPHAN_OPTION:502,PREVIO_AUTH_REFUSED:502,PREVIO_REJECTED:502,PREVIO_SEARCH_FAILED:502,PREVIO_TIMEOUT:504,PREVIO_UNAVAILABLE:502,
  CANCEL_NOT_CONFIRMED:400,INVALID_REASON:400,NOT_ACTIVE_BOOKING:409,UNITS_INVALID:422,UNITS_COUNT_MISMATCH:422,UNITS_MIXED_SPLIT:422,PARTIES_REQUIRED:422,
  MODIFY_NOT_CONFIRMED:400,MULTI_UNIT_MODIFY_UNSUPPORTED:422,PREVIO_MANUAL_BOOKING:422,NOTHING_CHANGED:400,PREVIO_MODIFY_UNVERIFIED:502,PREVIO_MODIFY_NOT_REVERTED:502,
- NAME_REQUIRED:409,PREVIEW_CHANGED:409,PREVIO_UNIT_UNVERIFIED:409,ONECLICK_NOT_CONFIRMED:400,ONECLICK_ROLE_REQUIRED:403,NO_FREE_UNIT:409,AUTO_UNIT_UNAVAILABLE:409});
+ DISCOUNT_PCT_INVALID:400,ALREADY_DISCOUNTED:409,PRICE_ALREADY_DISCOUNTED:409,NO_ACCOMMODATION_LINE:422,ACCOMMODATION_VAT_UNCLEAR:422,PREVIO_ITEMS_UNREADABLE:502,
+ DISCOUNT_CHANGED:409,DISCOUNT_DISABLED:409,NO_PREVIO_BOOKING:409,NAME_REQUIRED:409,PREVIEW_CHANGED:409,PREVIO_UNIT_UNVERIFIED:409,ONECLICK_NOT_CONFIRMED:400,ONECLICK_ROLE_REQUIRED:403,NO_FREE_UNIT:409,AUTO_UNIT_UNAVAILABLE:409});
 const TEST_MAILBOX_FIELDS=Object.freeze({
  'test-mailbox-ingest':['action,messageId,tenantId'],
  'test-mailbox-followup':['action,messageId,tenantId'],
@@ -145,8 +147,17 @@ const TEST_MAILBOX_FIELDS=Object.freeze({
  'test-mailbox-previo-confirmed':['action,caseId,expectedRevision,letterConfirmed,tenantId','action,caseId,expectedRevision,letterConfirmed,sendNow,tenantId'],
  'test-mailbox-deposit-reminder':['action,caseId,expectedRevision,reminderConfirmed,tenantId'],
  // Owner 2026-11-27: after a preliminary letter, the staff confirmed the option in Previo → the final confirmation letter.
- 'test-mailbox-final-letter':['action,caseId,expectedRevision,finalLetterConfirmed,tenantId']
+ 'test-mailbox-final-letter':['action,caseId,expectedRevision,finalLetterConfirmed,tenantId'],
+ // Owner 2026-12-04: the „%” button – one discount line on the Previo TEST folio (PREVIO_DISCOUNT=test-only).
+ 'test-mailbox-discount':['action,caseId,discountConfirmed,expectedAmount,expectedRevision,pct,tenantId']
 });
+// A finalized (or deposit-received) case with our Previo number V2-<resId> → the Previo booking the „%” button acts on.
+function discountQuery(record){
+ const b=record.data?.booking||{},v=record.data?.state?.values||{};
+ const ref=/^V2-(\d{1,12})$/.exec(String(b.previo?.reference||''));
+ if(!ref||!['finalized','deposit_received'].includes(b.status)||!/^\d{4}-\d{2}-\d{2}$/.test(v.arrival||'')||!/^\d{4}-\d{2}-\d{2}$/.test(v.departure||''))return null;
+ return {resId:Number(ref[1]),arrival:v.arrival,departure:v.departure};
+}
 function validTestMailboxInput(input){
  if(input.action==='test-mailbox-triage')return Array.isArray(input.messageIds)&&input.messageIds.length>0&&input.messageIds.length<=25&&input.messageIds.every(id=>typeof id==='string'&&/^[a-f0-9]{12,32}$/.test(id));
  if(input.action==='test-mailbox-ingest'||input.action==='test-mailbox-followup')return typeof input.messageId==='string'&&/^[a-f0-9]{12,32}$/.test(input.messageId);
@@ -159,6 +170,7 @@ function validTestMailboxInput(input){
  if(input.action==='test-mailbox-previo-confirmed')return input.letterConfirmed===true&&(input.sendNow===undefined||input.sendNow===true);
  if(input.action==='test-mailbox-deposit-reminder')return input.reminderConfirmed===true;
  if(input.action==='test-mailbox-final-letter')return input.finalLetterConfirmed===true;
+ if(input.action==='test-mailbox-discount')return input.discountConfirmed===true&&Number.isInteger(input.pct)&&input.pct>=1&&input.pct<=50&&Number.isSafeInteger(input.expectedAmount)&&input.expectedAmount>0;
  if(input.action==='test-mailbox-confirm'&&input.units!==undefined&&!(Array.isArray(input.units)&&input.units.length>=2&&input.units.length<=6&&input.units.every(u=>typeof u==='string'&&/^(?:[1-9]|1[0-5]|(?:7|8|9|10)\/[ABC])$/.test(u))&&input.units[0]===input.unit))return false;
  if(input.action==='test-mailbox-confirm'&&input.previoAuto!==undefined)return input.previoAuto===true&&typeof input.unit==='string'&&/^(?:[1-9]|1[0-5]|(?:7|8|9|10)\/[ABC])$/.test(input.unit);
  if(input.action==='test-mailbox-confirm')return input.previoRecorded===true&&typeof input.previoReference==='string'&&/^[A-Za-z0-9\/_.-]{1,40}$/.test(input.previoReference)&&typeof input.unit==='string'&&/^(?:[1-9]|1[0-5]|(?:7|8|9|10)\/[ABC])$/.test(input.unit);
@@ -396,6 +408,28 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
     return cookieResponse(200,{result:{caseId:record.caseId,line:liveAvailabilityLine(q,await reader(q))}});
    }
    // #9 7005064928: the case's booking as Previo shows it now (staff approval/change/cancel), read-only, TEST only.
+   // Owner 2026-12-04: the „%” button preview – read only (Previo folio lines → the discount line that would be added).
+   if(input.action==='test-mailbox-discount-preview'){
+    if(event.httpMethod!=='GET'||!cookieMode||!mailboxOn||live||input.tenantId!==TENANT||Object.keys(input).sort().join(',')!=='action,caseId,pct,tenantId')
+     return cookieResponse(403,{error:'FORBIDDEN'});
+    const pct=Number(input.pct);
+    if(typeof input.caseId!=='string'||!/^tm-[a-f0-9]{12,32}$/.test(input.caseId)||!/^\d{1,2}$/.test(String(input.pct))||pct<1||pct>50)return cookieResponse(400,{error:'INVALID_INPUT'});
+    cookieSession=await createOperatorCookieSession({env,fetchImpl}).protectedRead(event);
+    rotatedCookie=cookieSession.setCookie;
+    const service=previoDiscountService(env,fetchImpl);
+    if(!service)return cookieResponse(200,{result:{caseId:input.caseId,enabled:false}});
+    try{
+     const rows=await cookieSession.transport('/rest/v1/sc_cases?select=*&tenant_id=eq.'+TENANT+'&case_id=eq.'+encodeURIComponent(input.caseId));
+     const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+     const record=row&&{tenantId:row.tenant_id,caseId:row.case_id,revision:Number(row.revision),data:row.data};
+     if(!record||!isTestMailboxCase(record,TENANT))return cookieResponse(404,{error:'NOT_FOUND'});
+     const q=discountQuery(record);if(!q)return cookieResponse(200,{result:{caseId:record.caseId,enabled:true,plan:{ok:false,reason:'NO_PREVIO_BOOKING'}}});
+     return cookieResponse(200,{result:{caseId:record.caseId,revision:record.revision,enabled:true,plan:await service.preview({...q,pct})}});
+    }catch(error){
+     const code=TEST_MAILBOX_ERRORS[error?.code]?error.code:'TEST_MAILBOX_REJECTED';
+     return cookieResponse(TEST_MAILBOX_ERRORS[code],{error:code});
+    }
+   }
    if(input.action==='test-mailbox-previo-status'){
     if(event.httpMethod!=='GET'||!cookieMode||!mailboxOn||live||input.tenantId!==TENANT||Object.keys(input).sort().join(',')!=='action,caseId,tenantId')
      return cookieResponse(403,{error:'FORBIDDEN'});
@@ -486,7 +520,7 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
      return cookieResponse(403,{error:'FORBIDDEN'});
     if(!validTestMailboxInput(input))return cookieResponse(400,{error:'INVALID_INPUT'});
     const session=createOperatorCookieSession({env,fetchImpl});
-    cookieSession=await (['test-mailbox-decide','test-mailbox-send','test-mailbox-oneclick','test-mailbox-previo-confirmed','test-mailbox-deposit-reminder','test-mailbox-final-letter'].includes(input.action)?session.protectedApproval(event):session.protectedWrite(event));
+    cookieSession=await (['test-mailbox-decide','test-mailbox-send','test-mailbox-oneclick','test-mailbox-previo-confirmed','test-mailbox-deposit-reminder','test-mailbox-final-letter','test-mailbox-discount'].includes(input.action)?session.protectedApproval(event):session.protectedWrite(event));
     rotatedCookie=cookieSession.setCookie;
     if(['test-mailbox-oneclick','test-mailbox-previo-confirmed','test-mailbox-deposit-reminder','test-mailbox-final-letter'].includes(input.action)&&!cookieSession.authority?.tenants?.[TENANT]?.includes('write'))return cookieResponse(403,{error:'ONECLICK_ROLE_REQUIRED'});
     // Owner 2026-11-23: deposit reminder 2 days before the deadline – prepared and approved here, sent by the same click.
@@ -501,6 +535,22 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
       const {saved,approved}=await prepareDepositReminder({record,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,transport:cookieSession.transport});
       if(!saved)return cookieResponse(409,{error:'CASE_CONFLICT'});
       return cookieResponse(200,{result:{caseId:saved.case_id,revision:Number(saved.revision),approval:saved.data?.state?.approval,approved}});
+     }catch(error){
+      const code=TEST_MAILBOX_ERRORS[error?.code]?error.code:'TEST_MAILBOX_REJECTED';
+      return cookieResponse(TEST_MAILBOX_ERRORS[code],{error:code});
+     }
+    }
+    if(input.action==='test-mailbox-discount'){
+     try{
+      const service=live?null:previoDiscountService(env,fetchImpl);if(!service)return cookieResponse(409,{error:'DISCOUNT_DISABLED'});
+      const rows=await cookieSession.transport('/rest/v1/sc_cases?select=*&tenant_id=eq.'+TENANT+'&case_id=eq.'+encodeURIComponent(input.caseId));
+      const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
+      const record=row&&{tenantId:row.tenant_id,caseId:row.case_id,revision:Number(row.revision),data:row.data};
+      if(!record||!isTestMailboxCase(record,TENANT))return cookieResponse(404,{error:'NOT_FOUND'});
+      if(record.revision!==input.expectedRevision)return cookieResponse(409,{error:'CASE_CONFLICT'});
+      const q=discountQuery(record);if(!q)return cookieResponse(409,{error:'NO_PREVIO_BOOKING'});
+      const result=await service.apply({...q,pct:input.pct,expectedAmount:input.expectedAmount});
+      return cookieResponse(200,{result:{caseId:record.caseId,revision:record.revision,discount:result}});
      }catch(error){
       const code=TEST_MAILBOX_ERRORS[error?.code]?error.code:'TEST_MAILBOX_REJECTED';
       return cookieResponse(TEST_MAILBOX_ERRORS[code],{error:code});
