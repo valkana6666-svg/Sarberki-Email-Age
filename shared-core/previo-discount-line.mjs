@@ -2,7 +2,8 @@
 // Previo's own line (Work's PMS test 11-28, read back 12-04 run 47332026178): name „Kedvezmény 20 % - Szállás”,
 // count 1, price = −(percent × the accommodation lines), VAT = the accommodation's (5 %), segment 14, item type 9.
 // The accommodation lines are item type 1; the tourist tax (type 4) is never discounted.
-export const DISCOUNT_PCT_MIN=1,DISCOUNT_PCT_MAX=50,DISCOUNT_SEGMENT=14;
+// Owner 2026-12-04: „Nekünk 20% kedvezménnyel kell csak számolni, más kedvezmény nincsen.”
+export const DISCOUNT_PCTS=Object.freeze([20]),DISCOUNT_SEGMENT=14;
 const num=s=>{const v=Number(s);return Number.isFinite(v)?v:null;};
 export function parseAccountItems(xml){
  return [...String(xml||'').matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m=>{const b=m[1],f=t=>(b.match(new RegExp('<'+t+'>([^<]{0,200})</'+t+'>'))||[])[1]??null;
@@ -15,7 +16,7 @@ const isDiscount=i=>i.itemType===9||/^kedvezmény\b/i.test(String(i.name||''));
 // get a second discount line: owner 11-28, „kettős levonás tilos”.
 const NOTE_DEDUCTED=/(?:törzsvendég kedvezmény[^.]{0,40}levonva|már le lett vonva|hetedik éjszaka ingyen[^.]{0,40}levonva)/i;
 export function discountPlan({items,note='',pct}){
- if(!Number.isInteger(pct)||pct<DISCOUNT_PCT_MIN||pct>DISCOUNT_PCT_MAX)return {ok:false,reason:'DISCOUNT_PCT_INVALID'};
+ if(!DISCOUNT_PCTS.includes(pct))return {ok:false,reason:'DISCOUNT_PCT_INVALID'};
  if(!Array.isArray(items))return {ok:false,reason:'PREVIO_ITEMS_UNREADABLE'};
  const existing=items.find(isDiscount);
  if(existing)return {ok:false,reason:'ALREADY_DISCOUNTED',existing:{name:existing.name,price:existing.price}};

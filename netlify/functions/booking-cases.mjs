@@ -170,7 +170,7 @@ function validTestMailboxInput(input){
  if(input.action==='test-mailbox-previo-confirmed')return input.letterConfirmed===true&&(input.sendNow===undefined||input.sendNow===true);
  if(input.action==='test-mailbox-deposit-reminder')return input.reminderConfirmed===true;
  if(input.action==='test-mailbox-final-letter')return input.finalLetterConfirmed===true;
- if(input.action==='test-mailbox-discount')return input.discountConfirmed===true&&Number.isInteger(input.pct)&&input.pct>=1&&input.pct<=50&&Number.isSafeInteger(input.expectedAmount)&&input.expectedAmount>0;
+ if(input.action==='test-mailbox-discount')return input.discountConfirmed===true&&input.pct===20&&Number.isSafeInteger(input.expectedAmount)&&input.expectedAmount>0;
  if(input.action==='test-mailbox-confirm'&&input.units!==undefined&&!(Array.isArray(input.units)&&input.units.length>=2&&input.units.length<=6&&input.units.every(u=>typeof u==='string'&&/^(?:[1-9]|1[0-5]|(?:7|8|9|10)\/[ABC])$/.test(u))&&input.units[0]===input.unit))return false;
  if(input.action==='test-mailbox-confirm'&&input.previoAuto!==undefined)return input.previoAuto===true&&typeof input.unit==='string'&&/^(?:[1-9]|1[0-5]|(?:7|8|9|10)\/[ABC])$/.test(input.unit);
  if(input.action==='test-mailbox-confirm')return input.previoRecorded===true&&typeof input.previoReference==='string'&&/^[A-Za-z0-9\/_.-]{1,40}$/.test(input.previoReference)&&typeof input.unit==='string'&&/^(?:[1-9]|1[0-5]|(?:7|8|9|10)\/[ABC])$/.test(input.unit);
@@ -413,7 +413,7 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
     if(event.httpMethod!=='GET'||!cookieMode||!mailboxOn||live||input.tenantId!==TENANT||Object.keys(input).sort().join(',')!=='action,caseId,pct,tenantId')
      return cookieResponse(403,{error:'FORBIDDEN'});
     const pct=Number(input.pct);
-    if(typeof input.caseId!=='string'||!/^tm-[a-f0-9]{12,32}$/.test(input.caseId)||!/^\d{1,2}$/.test(String(input.pct))||pct<1||pct>50)return cookieResponse(400,{error:'INVALID_INPUT'});
+    if(typeof input.caseId!=='string'||!/^tm-[a-f0-9]{12,32}$/.test(input.caseId)||String(input.pct)!=='20')return cookieResponse(400,{error:'INVALID_INPUT'});
     cookieSession=await createOperatorCookieSession({env,fetchImpl}).protectedRead(event);
     rotatedCookie=cookieSession.setCookie;
     const service=previoDiscountService(env,fetchImpl);

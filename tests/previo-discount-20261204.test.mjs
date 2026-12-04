@@ -11,16 +11,16 @@ test('plan = Previo\'s own „%” line: 20 % of the accommodation lines only, V
  const p=discountPlan({items:parseAccountItems(`<account>${ACC}${TAX}</account>`),pct:20});
  assert.deepEqual(p,{ok:true,pct:20,name:'Kedvezmény 20 % - Szállás',amount:73000,accommodation:365000,vatRate:5,totalBefore:376000,totalAfter:303000});
  assert.equal(discountItemXml({comId:'9001',plan:p}),'<comId>9001</comId><currency><code>HUF</code></currency><account><item><name>Kedvezmény 20 % - Szállás</name><count>1</count><price>-73000</price><taxRate>5</taxRate><segId>14</segId></item></account>');
- assert.equal(discountPlan({items:parseAccountItems(ACC.replace('73000','37714.285714286').replace('<count>5','<count>7')),pct:10}).amount,26400);
+ assert.equal(discountPlan({items:parseAccountItems(ACC.replace('73000','37714.285714286').replace('<count>5','<count>7')),pct:20}).amount,52800);
 });
 test('never a second discount: an existing discount line or a price that already carries our deduction',()=>{
- assert.equal(discountPlan({items:parseAccountItems(ACC+TAX+PREVIO_LINE),pct:10}).reason,'ALREADY_DISCOUNTED');
+ assert.equal(discountPlan({items:parseAccountItems(ACC+TAX+PREVIO_LINE),pct:20}).reason,'ALREADY_DISCOUNTED');
  assert.equal(discountPlan({items:parseAccountItems(ACC),note:'Visszatérő vendég. 20 százalék törzsvendég kedvezmény jár neki. Az árból a 20 százalék már le lett vonva (25200 Ft).',pct:20}).reason,'PRICE_ALREADY_DISCOUNTED');
  assert.equal(discountPlan({items:parseAccountItems(ACC),note:' Árbontás. Hetedik éjszaka ingyen 1 éjszaka levonva 37800 Ft.',pct:20}).reason,'PRICE_ALREADY_DISCOUNTED');
  assert.equal(discountPlan({items:parseAccountItems(TAX),pct:20}).reason,'NO_ACCOMMODATION_LINE');
  assert.equal(discountPlan({items:parseAccountItems(ACC+item(4,'Szállás 2',100,1,1,20,27)),pct:20}).reason,'ACCOMMODATION_VAT_UNCLEAR');
- for(const pct of [0,51,12.5,'20'])assert.equal(discountPlan({items:[],pct}).reason,'DISCOUNT_PCT_INVALID');
- assert.equal(discountName(15),'Kedvezmény 15 % - Szállás');
+ for(const pct of [0,10,15,25,30,51,12.5,'20'])assert.equal(discountPlan({items:parseAccountItems(ACC),pct}).reason,'DISCOUNT_PCT_INVALID','owner 12-04: only 20 %');
+ assert.equal(discountName(20),'Kedvezmény 20 % - Szállás');
 });
 const ENV={PREVIO_DISCOUNT:'test-only',PREVIO_HOTEL_ID:'73521',PREVIO_API_KEY:'k'.repeat(32)};
 function previo({added=true,note=''}={}){
