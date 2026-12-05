@@ -311,7 +311,8 @@ async function openTestMailboxCase(caseId,turn,status){
  // Chat/phone (owner 2026-11-14): the approved letter goes out by e-mail (if given) or is copied - not 'Válasz küldése'.
  const chanApproved=(record.channel==='phone'||record.channel==='chat')&&record.approval==='approved_internal'&&!status?'Belső jóváhagyás mentve. '+(reqMail?'A levél a „Küldés e-mailben” gombbal küldhető (csak a tesztcímre).':'A levél a „Jóváhagyott szöveg másolása” gombbal másolható; a vendéget hívd vissza.'):null;
  el('detail-status').textContent=source+(chanApproved||status||tmStatus[record.approval]);
- el('detail-draft').textContent=record.draft.text;
+ // Owner test 12-05: after the deposit arrived, the stored draft is the earlier (reminder) letter – say so, nothing to send.
+ el('detail-draft').textContent=(record.booking?.status==='deposit_received'?'ℹ️ A foglaló beérkezett – ez a korábbi levél, nem kell újra elküldeni.\n\n':'')+record.draft.text;
  el('detail-summary').textContent=reviewSummary(record.draft.text,record.draft.operatorReviewText);
  el('detail-capacity').textContent=record.previoRead===true
   ?'Tesztlevél-foglalás: a szabad helyet és az árat a rendszer a Previo-tesztből (73521) csak olvasva ellenőrzi; ez pillanatfelvétel, nem foglalás – küldés előtt a Previóban is nézd meg.'
@@ -428,9 +429,9 @@ const bookingStatus={finalized:'Véglegesítve (Previóban rögzítve) – a fog
 function showBooking(caseId,record){
  document.body?.classList?.remove?.('in-previo');
  const b=record.booking;bookingCase={caseId,revision:record.revision,intent:typeof record.bookingIntent==='string'&&record.bookingIntent.length>0};el('booking-panel').hidden=false;
- const dep=b?.deposit&&Number.isSafeInteger(b.deposit.amount)?'\nFoglaló: '+b.deposit.pct+'% = '+huf(b.deposit.amount)+' Ft, határidő: '+new Date(b.deposit.deadlineUtc).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}):'';
+ const dep=b?.deposit&&Number.isSafeInteger(b.deposit.amount)?'\nFoglaló: '+b.deposit.pct+'% = '+huf(b.deposit.amount)+' Ft, határidő: '+new Date(b.deposit.deadlineUtc).toLocaleString('hu-HU',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
  const intent=typeof record.bookingIntent==='string'&&record.bookingIntent?'🟢 A vendég foglalni szeretne („'+record.bookingIntent+'”). Rögzítsd a Previóban, majd: Véglegesítés.\n':'';
- el('booking-state').textContent=intent+(b?(bookingStatus[b.status]||'Ismeretlen állapot')+(Array.isArray(b.units)?'\nEgységek: '+b.units.join(', '):b.unit?'\nEgység: '+b.unit:'')+(b.previoReference?'\nPrevio-hivatkozás: '+b.previoReference:'')+dep+(b.depositReceivedOn?'\nBeérkezett: '+b.depositReceivedOn:''):'Még nincs véglegesítve.');
+ el('booking-state').textContent=intent+(b?(bookingStatus[b.status]||'Ismeretlen állapot')+(Array.isArray(b.units)?'\nEgységek: '+b.units.join(', '):b.unit?'\nEgység: '+b.unit:'')+(b.previoReference?'\nPrevio-hivatkozás: '+b.previoReference:'')+dep+(b.depositReceivedOn?'\nBeérkezett: '+(/^\d{4}-\d{2}-\d{2}$/.test(b.depositReceivedOn)?b.depositReceivedOn.replaceAll('-','. ')+'.':b.depositReceivedOn):''):'Még nincs véglegesítve.');
  // Owner 2026-12-04: the „%” button for a booking that is in Previo under our number (V2-…).
  resetDiscount(!(b&&['finalized','deposit_received'].includes(b.status)&&/^V2-\d{1,12}$/.test(String(b.previoReference||''))));
  resetProforma(!(b&&['finalized','deposit_received'].includes(b.status)&&/^V2-\d{1,12}$/.test(String(b.previoReference||''))));
