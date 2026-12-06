@@ -50,6 +50,9 @@ export function tubDays(text,stay){
  if(ALL_DAYS.test(t))return stayNights;
  const edge=edgeDays(t,stayNights);if(edge)return edge;
  const days=[];
+ // „14-től 15-ig” – the tub from the 14th for 24 hours: the days from the first up to the day before the last (at least one).
+ const rg=tubRange(t)&&t.match(/(\d{1,2})\.?\s*-?\s*(?:t[óő]l|jétől|ától|étől|ától)[^.?!\d]{0,40}?(\d{1,2})\.?\s*-?\s*(?:ig|éig|áig|jéig)(?!\p{L})/iu);
+ if(rg){const a=+rg[1],b=+rg[2];for(const x of stayNights){const d=+x.slice(8);if(d>=a&&d<Math.max(b,a+1))days.push(x);}if(days.length)return days.sort();}
  for(const d of namedDays(t)){const hit=stayNights.find(x=>+x.slice(8)===d);if(hit&&!days.includes(hit))days.push(hit);}
  return days.sort();
 }
@@ -68,7 +71,7 @@ export function namedDays(text){
 // „Melyik napokra szeretné?” → „Csak negyedikére.”: a day answer right after a tub request without days.
 export function isTubDayAnswer(prev,last){
  const p=String(prev||'');
- if(!isTubRequest(p))return false;
+ if(!isTubRequest(p)&&!isTubMention(p))return false;
  return dayAnswerShape(last);
 }
 function dayAnswerShape(last){
@@ -86,12 +89,19 @@ export function tubPricePer24h(persons){
 const nights=(a,d)=>{const out=[];for(let t=Date.parse(a+'T00:00:00Z');t<Date.parse(d+'T00:00:00Z');t+=86400000)out.push(new Date(t).toISOString().slice(0,10));return out;};
 
 // Is this utterance a tub request (not a refusal, not a whole stay statement)?
-const WISH=/szeretn|kér|kell|foglal|írja|írd|fel|want|like|need|book|reserve|möcht|hätte|bitte|buchen|želi|rad|rezerv/iu;
+const WISH=/szeretn|érdekel|interess|interested|zanima|kér|kell|foglal|írja|írd|fel|want|like|need|book|reserve|möcht|hätte|bitte|buchen|želi|rad|rezerv/iu;
 const PRICE_Q=/mennyibe|mennyi\s+(?:az\s+)?ár|how\s+much|price|cost|kostet|preis|koliko|cena|stane/iu;
 // A sentence that books or names the accommodation („le szeretném foglalni a faházat … és dézsát is”) is a stay turn
 // (the tub wish rides along with it), not a separate tub request.
 const STAY_TURN=/lefoglal|foglaln[áa]|foglalom|faház|(?<!\p{L})ház(?:at|ba|ra)?(?!\p{L})|cabin|house|haus|hišk|hiš[aoe]|apartm|book\s+it|we'?ll\s+take|buchen|nehmen|rezervir/iu;
-export function isTubRequest(text){const t=String(text||'');return TUB_WORD.test(t)&&!REFUSED.test(t)&&!RANGE.test(t)&&!STAY_TURN.test(t)&&WISH.test(t)&&!PRICE_Q.test(t);}
+// Owner's call 2026-12-06 12:06: „A dézsát csak április 14-től 15-éig szeretném.” – a range with the tub and no guests or
+// cabin is the tub's days (a stay statement names the cabin or the guests).
+const STAY_GUESTS=/felnőtt|gyer(?:e|m)|adult|child|kid|Erwachs|Kind|odrasl|otro|jönn|érkez|arriv|Anreise|prihod/iu;
+const tubRange=t=>RANGE.test(t)&&!STAY_GUESTS.test(t);
+export function isTubRequest(text){const t=String(text||'');return TUB_WORD.test(t)&&!REFUSED.test(t)&&(!RANGE.test(t)||tubRange(t))&&!STAY_TURN.test(t)&&WISH.test(t)&&!PRICE_Q.test(t);}
+// A tub mention that is not a request on its own („Igen, szeretném lefoglalni, és dézsa is érdekelne.”): the next day
+// answer belongs to the tub.
+export function isTubMention(text){const t=String(text||'');return TUB_WORD.test(t)&&!REFUSED.test(t)&&!PRICE_Q.test(t)&&!isTubRequest(t);}
 
 // The request in one utterance, against a known stay {arrival, departure, guests}.
 export function parseTubRequest(text,stay){
@@ -176,6 +186,7 @@ export function isTubTurn(utterances,i){return isTubRequest(utterances[i])||(i>0
  (isTubTimeAnswer(utterances[i])||dayAnswerShape(utterances[i])&&!RANGE.test(String(utterances[i]))&&!STAY_TURN.test(String(utterances[i])))&&isTubTurn(utterances,i-1)));}
 export function tubTexts(utterances){
  const out=[];
- utterances.forEach((u,i)=>{if(isTubRequest(u))out.push(u);else if(out.length&&i>0&&isTubTurn(utterances,i))out[out.length-1]=out[out.length-1]+' '+u;});
+ utterances.forEach((u,i)=>{if(isTubRequest(u))out.push(u);else if(i>0&&isTubTurn(utterances,i)){
+  if(isTubMention(utterances[i-1])&&!isTubTurn(utterances,i-1))out.push('Dézsát kérünk: '+u);else if(out.length)out[out.length-1]=out[out.length-1]+' '+u;}});
  return out;
 }

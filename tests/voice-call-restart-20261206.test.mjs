@@ -87,11 +87,30 @@ test('11:40 call: „Igen, és dézsát is” → in the booking, only the tub d
 });
 test('11:40 call: the days of several tub sentences are merged (14 + 15)',async()=>{
  const r=await wt(5);assert.match(r.reply,/Dézsafürdő: április 14\. és április 15\., öt főre, összesen hatvan ezer forint/);
- const a=await wt(6);assert.equal(a.source,'accept_email');assert.match(a.reply,/A dézsát is felírtam: április 14\. és április 15\. A foglaláshoz/);
+ const a=await wt(6);assert.equal(a.source,'accept_email');assert.match(a.reply,/A dézsát is felírtam \(április 14\. és április 15\.\)\. A foglaláshoz/);
 });
 test('11:40 call: „azt rögzítette?” → confirmed with the days; name and e-mail not asked again',async()=>{
  const r=await wt(9);assert.equal(r.source,'tub');
  assert.match(r.reply,/^Igen, a dézsát felírtam: április 14\. és április 15\./);
  assert.match(r.reply,/már megadta: ezekkel rögzíthetem a foglalási igényt\?$/);
  assert.doesNotMatch(r.reply,/melyik napokra|mondja meg a nevét/);
+});
+
+// Owner's call 2026-12-06 12:06: „…és dézsa is érdekelne” got the name question; „A dézsát csak április 14-től 15-éig
+// szeretném.” was read as a new stay → „melyik év?”.
+const X=['Deluxe faházat szeretnék. Április 14-től 18-ig. Három felnőtt, két gyermek. A gyermeknek négy és hat évesek.','Igen, szeretném lefoglalni, és dézsa is érdekelne.'];
+const xt=u=>voiceTurn({utterances:[...X,...u],clock,offerFn,intake:true});
+test('12:06 call: booking yes + tub interest → the deposit, then only the tub days asked (no name yet)',async()=>{
+ const r=await xt([]);assert.match(r.reply,/A faházfoglalási igényét felvettük\..*melyik napokra szeretné a dézsát\.$/);assert.doesNotMatch(r.reply,/nevét/);
+});
+test('12:06 call: „április 14-től 15-éig” is the tub (24 hours from the 14th), never a new stay or a year question',async()=>{
+ const r=await xt(['A dézsát csak ööö, április 14-től 15-éig szeretném.']);
+ assert.equal(r.source,'tub');assert.doesNotMatch(r.reply,/melyik év/);
+ assert.match(r.reply,/Dézsafürdő: április 14\., öt főre, összesen harminc ezer forint.*mondja meg a nevét/);
+ const b=await xt(['Tizennegyedikére és tizenötödikére.']);assert.equal(b.source,'tub');assert.match(b.reply,/április 14\. és április 15\./);
+});
+test('a stay sentence with a range and a tub stays a stay',async()=>{
+ const {isTubRequest}=await import('../shared-core/voice-tub.mjs');
+ assert.equal(isTubRequest('Április 14-től 18-ig jönnénk három felnőttel, dézsát is kérünk.'),false);
+ assert.equal(isTubRequest('A dézsát április 14-től 15-ig kérjük.'),true);
 });
