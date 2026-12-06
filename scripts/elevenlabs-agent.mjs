@@ -56,7 +56,7 @@ const body={name:NAME,tags:['sarberki-test'],conversation_config:{
   // Croatian speech setting (closest language the voice model has); our engine still writes the reply in Slovenian.
   hr:{overrides:{agent:{first_message:'Pozdravljeni! Sem samodejni asistent ribnika Sárberki. Kako vam lahko pomagam?',language:'hr'}}}},
  // Owner 2026-11-26: a call lasts at most 5 minutes (prepaid number + agent minutes).
- conversation:{max_duration_seconds:300},
+ conversation:{max_duration_seconds:600}, // owner 2026-12-06: „Igen emeld” (5 → 10 perc)
  // Owner's call 2026-11-26: „horgászjegyeket” was heard as „horgászigényeket” – our own words for the speech recogniser.
  asr:{keywords:['sarberkito','horgászjegy','napijegy','napijegyet','horgászjegyet','rekord tó','normál tó','dézsa','dézsafürdő','Deluxe','VIP','Családi','faház','Sárberki','kukac','pont','foglaló']}}};
 // The approved loyalty release updates the existing TEST agent only.
