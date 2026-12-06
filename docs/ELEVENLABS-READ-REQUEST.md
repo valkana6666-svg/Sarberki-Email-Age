@@ -20,3 +20,4 @@
 {"last":2}
 {"langInspect":true}
 {"agent":true}
+{"agent":true,"check":"disable_interruptions"}
