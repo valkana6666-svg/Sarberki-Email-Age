@@ -87,7 +87,7 @@ test('11:40 call: „Igen, és dézsát is” → in the booking, only the tub d
 });
 test('11:40 call: the days of several tub sentences are merged (14 + 15)',async()=>{
  const r=await wt(5);assert.match(r.reply,/A faház mellé dézsafürdőt is kért: április 14\. és április 15\., öt főre, összesen hatvan ezer forint/);
- const a=await wt(6);assert.equal(a.source,'accept_email');assert.match(a.reply,/A dézsát is felírtam \(április 14\. és április 15\.\): a dézsa díja összesen hatvan ezer forint, ezt a helyszínen kell rendezni\. A foglaláshoz/);
+ const a=await wt(6);assert.equal(a.source,'accept_email');assert.match(a.reply,/A dézsát is felírtam \(április 14\. és április 15\.\)\. A foglaló csak a faházra vonatkozik: a dézsa díját, összesen hatvan ezer forintot, a helyszínen külön kell fizetni\. A foglaláshoz/);
 });
 test('11:40 call: „azt rögzítette?” → confirmed with the days; name and e-mail not asked again',async()=>{
  const r=await wt(9);assert.equal(r.source,'tub');
@@ -113,4 +113,11 @@ test('a stay sentence with a range and a tub stays a stay',async()=>{
  const {isTubRequest}=await import('../shared-core/voice-tub.mjs');
  assert.equal(isTubRequest('Április 14-től 18-ig jönnénk három felnőttel, dézsát is kérünk.'),false);
  assert.equal(isTubRequest('A dézsát április 14-től 15-ig kérjük.'),true);
+});
+
+// Owner 2026-12-06: with a tub, the guest must hear that the deposit covers the cabin only and the tub is paid on site.
+test('tub wished at the booking yes: the deposit is said to cover the cabin only, the tub is paid on site, days still asked',async()=>{
+ const r=await xt([]);
+ assert.match(r.reply,/a foglaló csak a faházra vonatkozik, a dézsát a helyszínen külön kell fizetni\./);
+ assert.match(r.reply,/melyik napokra szeretné a dézsát\.$/);
 });
