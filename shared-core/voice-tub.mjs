@@ -23,6 +23,9 @@ function ordinalDays(t){
   const tens={tizen:10,huszon:20,harminc:30}[m[1]]||0,u=HU_UNIT[m[2]];
   if(m[2]==='elsej'&&tens)continue;out.push(tens+u);
  }
+ // Owner's retest 2026-12-06: the speech recognizer wrote „tizennegyedikére” as „Tizennégyikére” – a number word + „ik” + suffix.
+ for(const m of t.toLowerCase().matchAll(/(?<!\p{L})(tizen|huszon)?(egy|kett|két|három|négy|öt|hat|hét|nyolc|kilenc)ik(?:é|á|e|a)?r[ea](?!\p{L})/gu)){
+  const u={egy:1,kett:2,két:2,három:3,négy:4,öt:5,hat:6,hét:7,nyolc:8,kilenc:9}[m[2]];out.push(({tizen:10,huszon:20}[m[1]]||0)+u);}
  for(const w of t.toLowerCase().split(/[^\p{L}]+/u))if(ORD[w])out.push(ORD[w]);
  // Owner's call 2026-11-27 18:19: „Tizenegy és tizenkettedikére” – a plain number word before „és/meg/,” shares the
  // ordinal/suffix of the next day, so it is a day too (only when such a day follows).
@@ -52,6 +55,11 @@ export function tubDays(text,stay){
 }
 // Owner's call 2026-12-06: „Tizenegyedikére és ötödikére” (a stay of April 14–18) – the day numbers said, also those
 // outside the stay, so the answer can say they do not fit instead of repeating the same question.
+export function outsideDays(text,stay){
+ const t=String(text||''),stayNights=nights(stay.arrival,stay.departure);
+ if(ALL_DAYS.test(t)||edgeDays(t,stayNights))return [];
+ return namedDays(t).filter(d=>!stayNights.some(x=>+x.slice(8)===d)).sort((a,b)=>a-b);
+}
 export function namedDays(text){
  const t=String(text||'');
  const nums=[...t.replace(/(?:este|délután|abends|evening|zvečer)\s+\d{1,2}\s*-?\s*(?:t[óő]l|kor)?/giu,' ').matchAll(/(?<!\d)(\d{1,2})(?:\s*-?\s*(?:re|ra|én|án|ján|jén|ére|ára|ei|i)|\.|st|nd|rd|th)?(?!\d|\s*(?:fő|fos|fős|Person|guest|oseb|órá|óra|h\b|Uhr|o'clock|ur\b|pm\b|am\b|p\.m|nap|éj|day|night|Tag|dan|noč|felnőtt|gyer|adult|Erwachs|Kind|child|kid|odrasl|otro))/giu)].map(m=>+m[1]).filter(d=>d>=1&&d<=31);
@@ -59,8 +67,13 @@ export function namedDays(text){
 }
 // „Melyik napokra szeretné?” → „Csak negyedikére.”: a day answer right after a tub request without days.
 export function isTubDayAnswer(prev,last){
- const p=String(prev||''),l=String(last||'');
- if(!isTubRequest(p)||TUB_WORD.test(l)||REFUSED.test(l))return false;
+ const p=String(prev||'');
+ if(!isTubRequest(p))return false;
+ return dayAnswerShape(last);
+}
+function dayAnswerShape(last){
+ const l=String(last||'');
+ if(TUB_WORD.test(l)||REFUSED.test(l))return false;
  return ALL_DAYS.test(l)||/(?<!\p{L})(?:első|utolsó|first|last)\s/iu.test(l)||ordinalDays(l).length>0||/(?<!\d)\d{1,2}\s*-?\s*(?:re|ra|én|án|ére|ára|ján|jén)(?!\p{L})|\b\d{1,2}(?:st|nd|rd|th)\b/iu.test(l);
 }
 const NUMS={egy:1,két:2,kettő:2,három:3,négy:4,öt:5,hat:6,hét:7,nyolc:8,kilenc:9,tíz:10,ketten:2,hárman:3,négyen:4,öten:5,hatan:6,heten:7,nyolcan:8,
@@ -96,7 +109,7 @@ const days=tubDays(t,stay);
  let hour=null;const th=hourDigits(t),hm=th.match(/(\d{1,2})\s*(?:órától|óra|órakor|Uhr|o'?clock|h\b|uri|ure)/iu)||th.match(/(?:este|délután|abends|nachmittags|evening|afternoon|zvečer|popoldne)\s+(\d{1,2})\s*-?\s*(?:t[óő]l|kor)?/iu)||th.match(/(\d{1,2})\s*(?:pm)\b/iu);
  if(hm){hour=+hm[1];if(/este|délután|abends|nachmittags|evening|afternoon|pm|zvečer|popoldne/iu.test(th)&&hour<12)hour+=12;if(hour>23)hour=null;}
  const per=tubPricePer24h(persons);
- const outside=days.length||ALL_DAYS.test(t)?[]:namedDays(t).filter(d=>!stayNights.some(x=>+x.slice(8)===d)).sort((a,b)=>a-b);
+ const outside=outsideDays(t,stay);
  return {days,persons,hour,per24h:per,total:days.length?per*days.length:null,allStay:days.length===stayNights.length,outside,arrival:stay.arrival,departure:stay.departure};
 }
 const huDate=iso=>iso.replaceAll('-','.')+'.';
@@ -112,17 +125,19 @@ const MON={hu:['január','február','március','április','május','június','j�
  en:['January','February','March','April','May','June','July','August','September','October','November','December'],si:['januarja','februarja','marca','aprila','maja','junija','julija','avgusta','septembra','oktobra','novembra','decembra']};
 const dayList=(days,lang)=>days.map(d=>{const m=MON[lang]||MON.hu,mm=+d.slice(5,7)-1,dd=+d.slice(8);return lang==='hu'?`${m[mm]} ${dd}.`:lang==='en'?`${m[mm]} ${dd}`:`${dd}. ${m[mm]}`;}).join(lang==='hu'?' és ':lang==='de'?' und ':lang==='si'?' in ':' and ');
 // What the caller hears.
-export function tubReply(req,lang='hu'){
- if(!req)return null;
- if(!req.days.length&&req.outside?.length&&req.arrival&&req.departure){
+// Days the caller named that are outside the stay (owner's call 2026-12-06): said, with the stay, instead of the same question.
+function outsideNote(req,lang,ask=true){
   const m=MON[lang]||MON.hu,a=req.arrival,d=req.departure,am=+a.slice(5,7)-1,dm=+d.slice(5,7)-1,ad=+a.slice(8),dd=+d.slice(8);
   const span={hu:am===dm?`${m[am]} ${ad}–${dd}.`:`${m[am]} ${ad}. – ${m[dm]} ${dd}.`,en:am===dm?`${m[am]} ${ad}–${dd}`:`${m[am]} ${ad} – ${m[dm]} ${dd}`}[lang]??(am===dm?`${ad}.–${dd}. ${m[am]}`:`${ad}. ${m[am]} – ${dd}. ${m[dm]}`);
   const list=req.outside.map(x=>x+'.').join({hu:' és ',de:' und ',si:' in '}[lang]||' and '),many=req.outside.length>1;
-  return {hu:`${many?'Ezek a napok':'Ez a nap'} (${list}) nem ${many?'esnek':'esik'} a tartózkodás idejére (${span}). Melyik napokra kéri a dézsát?`,
-   de:`${many?'Diese Tage':'Dieser Tag'} (${list}) ${many?'liegen':'liegt'} nicht im Aufenthalt (${span}). Für welche Tage möchten Sie den Badezuber?`,
-   en:`${many?'These days':'This day'} (${list.replace(/\./g,'')}) ${many?'are':'is'} outside the stay (${span}). Which days would you like the hot tub?`,
-   si:`${many?'Ti dnevi':'Ta dan'} (${list}) ${many?'niso':'ni'} v času bivanja (${span}). Za katere dni želite masažno kad?`}[lang];
- }
+  return {hu:`${many?'Ezek a napok':'Ez a nap'} (${list}) nem ${many?'esnek':'esik'} a tartózkodás idejére (${span}). ${ask?'Melyik napokra kéri a dézsát?':''}`.trim(),
+   de:`${many?'Diese Tage':'Dieser Tag'} (${list}) ${many?'liegen':'liegt'} nicht im Aufenthalt (${span}). ${ask?'Für welche Tage möchten Sie den Badezuber?':''}`.trim(),
+   en:`${many?'These days':'This day'} (${list.replace(/\./g,'')}) ${many?'are':'is'} outside the stay (${span}). ${ask?'Which days would you like the hot tub?':''}`.trim(),
+   si:`${many?'Ti dnevi':'Ta dan'} (${list}) ${many?'niso':'ni'} v času bivanja (${span}). ${ask?'Za katere dni želite masažno kad?':''}`.trim()}[lang];
+}
+export function tubReply(req,lang='hu'){
+ if(!req)return null;
+ if(!req.days.length&&req.outside?.length&&req.arrival&&req.departure)return outsideNote(req,lang,true);
  if(!req.days.length)return {hu:`Rendben, a dézsafürdőt felírtam, ${req.persons} főre: 24 óránként ${req.per24h} forint. Melyik napokra szeretné?`,
   de:`Gerne, den Badezuber habe ich notiert, für ${req.persons} Personen: ${req.per24h} Forint pro 24 Stunden. Für welche Tage möchten Sie ihn?`,
   en:`Fine, I have noted the hot tub for ${req.persons} guests: ${req.per24h} forints per 24 hours. Which days would you like it?`,
@@ -130,6 +145,10 @@ export function tubReply(req,lang='hu'){
  const n=req.days.length,whole=n>2&&req.allStay;
  const at=req.hour!=null?{hu:`, ${req.hour} órától`,de:`, ab ${req.hour} Uhr`,en:`, from ${req.hour}:00`,si:`, od ${req.hour}. ure`}[lang]:'';
  const d=(whole?{hu:`a teljes tartózkodás minden napjára (${n} nap)`,de:`für jeden Tag des Aufenthalts (${n} Tage)`,en:`for every day of the stay (${n} days)`,si:`za vse dni bivanja (${n} dni)`}[lang]:dayList(req.days,lang))+at;
+ const off=req.outside?.length?' '+outsideNote(req,lang,false)+' '+({hu:'Ha más napra is kéri, mondja meg.',de:'Wenn Sie ihn auch an einem anderen Tag möchten, sagen Sie es bitte.',en:'If you would like it on another day too, please tell me.',si:'Če jo želite še kateri dan, mi povejte.'}[lang]||''):'';
+ const r=tubNoted(req,lang,d,whole,n);return r&&r+off;
+}
+function tubNoted(req,lang,d,whole,n){
  return {hu:`Rendben, felírtam: dézsafürdő ${d}${n>1?'':''}, ${req.persons} főre, ${whole?'összesen ':n>1?`${n} napra, összesen `:''}${req.total} forint. ${req.hour!=null?'':'Ha konkrét időpontot szeretne, munkatársunk egyezteti Önnel.'}`.trim(),
   de:`Gerne, notiert: Badezuber am ${d}, für ${req.persons} Personen, ${req.total} Forint. ${req.hour!=null?'':'Die genaue Uhrzeit stimmt unser Team mit Ihnen ab.'}`.trim(),
   en:`Fine, noted: hot tub on ${d}, for ${req.persons} guests, ${req.total} forints. ${req.hour!=null?'':'Our team will agree the exact time with you.'}`.trim(),
@@ -150,7 +169,10 @@ export function hourDigits(text){
 // Owner's call 2026-11-27 14:54: „Délután 4-től szeretném kérni.” right after the tub request is its start hour.
 const TIME_ANSWER=/(?<!\d)\d{1,2}\s*(?:órától|órakor|óra(?!\p{L})|Uhr|o'?clock|pm|am)\b|(?:reggel|délelőtt|délután|este|morgens|vormittags|nachmittags|abends|morning|afternoon|evening|zjutraj|dopoldne|popoldne|zvečer)\s+\d{1,2}(?!\d)/iu;
 export function isTubTimeAnswer(last){const l=hourDigits(last);return TIME_ANSWER.test(l)&&!TUB_WORD.test(l)&&!REFUSED.test(l)&&!RANGE.test(l)&&!STAY_TURN.test(l)&&!PRICE_Q.test(l);}
-export function isTubTurn(utterances,i){return isTubRequest(utterances[i])||(i>0&&(isTubDayAnswer(utterances[i-1],utterances[i])||(isTubTimeAnswer(utterances[i])&&isTubTurn(utterances,i-1))));}
+// Owner's retest 2026-12-06: a second day answer („Tizedik évre, és tizenötödik évre.”) after a day answer that did not fit
+// the stay is still a tub turn, never a new stay.
+export function isTubTurn(utterances,i){return isTubRequest(utterances[i])||(i>0&&(isTubDayAnswer(utterances[i-1],utterances[i])||
+ (isTubTimeAnswer(utterances[i])||dayAnswerShape(utterances[i])&&!RANGE.test(String(utterances[i]))&&!STAY_TURN.test(String(utterances[i])))&&isTubTurn(utterances,i-1)));}
 export function tubTexts(utterances){
  const out=[];
  utterances.forEach((u,i)=>{if(isTubRequest(u))out.push(u);else if(out.length&&i>0&&isTubTurn(utterances,i))out[out.length-1]=out[out.length-1]+' '+u;});

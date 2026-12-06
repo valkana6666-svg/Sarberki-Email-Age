@@ -40,3 +40,22 @@ test('tub reply: one day outside, other languages; days inside unchanged',()=>{
  const ok=parseTubRequest('Dézsát is kérünk tizenötödikére.',stay);assert.deepEqual(ok.days,['2027-04-15']);assert.deepEqual(ok.outside,[]);
  const none=parseTubRequest('Dézsát is szeretnénk.',stay);assert.match(tubReply(none,'hu'),/Melyik napokra szeretné\?/);
 });
+
+// Owner's retest 2026-12-06 11:23Z: accepted first, then the tub; „Tizennégyikére” (recognizer's form of 14th) was not
+// read; the second day answer („Tizedik évre, és tizenötödik évre.”) restarted the stay summary.
+const V=['2027. április 14-től 18-ig szeretnénk jönni. Három felnőtt és két gyermek. A gyermekek ööö, négy és hat évesek.','Deluxe faházat szeretnék.','Igen, szeretném lefoglalni.','Dézsát is szeretnék foglalni.','Tizennégyikére és ötödikére.','Tizedik évre, és tizenötödik évre.','Kovács Teszt vagyok.'];
+const vt=n=>voiceTurn({utterances:V.slice(0,n),clock,offerFn,intake:true});
+test('retest: „Tizennégyikére” is April 14; the 5th is named as outside',async()=>{
+ const r=await vt(5);assert.equal(r.source,'tub');assert.match(r.reply,/április 14\./);assert.match(r.reply,/Ez a nap \(5\.\) nem esik/);
+});
+test('retest: the second day answer stays a tub turn (no stay summary), the earlier wrong day is not repeated',async()=>{
+ const r=await vt(6);assert.equal(r.source,'tub');assert.match(r.reply,/április 14\. és április 15\./);
+ assert.doesNotMatch(r.reply,/keresnek szállást/);assert.doesNotMatch(r.reply,/\(5\.\)/);
+});
+test('retest: the name after the tub → the e-mail is asked, not the stay',async()=>{
+ const r=await vt(7);assert.equal(r.source,'ask_email');
+});
+test('tub after an accepted booking, days fine → the name and e-mail asked again',async()=>{
+ const r=await voiceTurn({utterances:[...V.slice(0,4),'Tizennegyedikére.'],clock,offerFn,intake:true});
+ assert.equal(r.source,'tub');assert.match(r.reply,/április 14\..*mondja meg a nevét/);
+});

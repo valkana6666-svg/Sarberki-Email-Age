@@ -12,7 +12,7 @@ import {PLACEHOLDER} from './inquiry-channel-adapters.mjs';
 import {depositPolicyForBooking} from '../sarberki-core.mjs';
 import {cabinPriceInfo} from '../business/sarberki/cabin-price-info.mjs';
 import {cabinQuestionAnswer} from '../business/sarberki/cabin-question.mjs';
-import {isTubTurn,tubTexts,parseTubRequest,tubReply} from './voice-tub.mjs';
+import {isTubTurn,tubTexts,parseTubRequest,tubReply,outsideDays} from './voice-tub.mjs';
 import {chatbotReply} from '../chatbot-v1.mjs';
 const cabinPriceQuestion=t=>chatbotReply({message:t}).intent==='price';
 
@@ -137,7 +137,7 @@ const TERMS_ASK=/le\s+(?:\p{L}+\s+){0,2}mond|foglaló|foglalo|előleg|eloleg|bef
 const PRICE_ONLY=/mennyi|mennyibe|(?<!\p{L})ár(?:a|at)?(?!\p{L})|kerül|kerul|how\s+much|price|cost|kostet|preis|koliko|cena|stane/iu;
 const AVAIL_WORDS=/szabad|kiadó|kiado|available|frei|prost/iu;
 const YES_ONLY=/^\s*(?:(?:igen|persze|jó|jo|rendben|mehet|természetesen|termeszetesen|szeretném|szeretnem|szeretnénk|yes|yeah|sure|ja|gerne|da|seveda)[\s,.!]*)+(?:(?:szeretném|szeretnénk|kérem|kérjük|foglaljuk|legyen|please|bitte|prosim)[\s,.!]*)*$/iu;
-const NAME_ONLY=/^\s*(?:(?:a\s+)?nevem\s+|én\s+|my\s+name\s+is\s+|ich\s+heiße\s+|ime\s+mi\s+je\s+)?\p{Lu}\p{Ll}+(?:[\s-]+\p{Lu}\p{Ll}+){1,2}\s*[.!]?\s*$/u;
+const NAME_ONLY=/^\s*(?:(?:a\s+)?nevem\s+|én\s+|my\s+name\s+is\s+|ich\s+heiße\s+|ime\s+mi\s+je\s+)?\p{Lu}\p{Ll}+(?:[\s-]+\p{Lu}\p{Ll}+){1,2}(?:\s+vagyok)?\s*[.!]?\s*$/u;
 const ASK_EMAIL_ONLY={hu:'Köszönöm. Kérem, most mondja meg lassan és tagoltan az e-mail-címét is.',de:'Danke. Bitte nennen Sie mir jetzt langsam und deutlich auch Ihre E-Mail-Adresse.',
  en:'Thank you. Now please tell me your e-mail address, slowly and clearly.',si:'Hvala. Prosim, zdaj počasi in razločno povejte še svoj e-poštni naslov.'};
 const ASK_BOOK={hu:'Szeretné lefoglalni?',de:'Möchten Sie buchen?',en:'Would you like to book it?',si:'Želite rezervirati?'};
@@ -204,7 +204,11 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
   const sn=s.snapshot(),f=requestFacts(sn),lang0=s.language;
   const guests=Number.isInteger(sn.adults)?sn.adults+(Number.isInteger(sn.children)?sn.children:0):null;
   const req=f?parseTubRequest(normalizeSpoken(tubTexts(utterances).at(-1)),{arrival:f.arrival,departure:f.departure,guests}):null;
-  if(req)return {reply:speakable(tubReply(req,lang0),450,lang0),language:lang0,source:'tub',tub:{days:req.days,persons:req.persons,hour:req.hour,total:req.total},
+  // Owner's retest 2026-12-06: only the caller's latest answer counts for the days outside the stay (an earlier wrong
+  // day, already corrected, is not repeated); after an accepted booking the name and e-mail are asked again.
+  if(req)req.outside=outsideDays(normalizeSpoken(utterances.at(-1)),{arrival:f.arrival,departure:f.departure});
+  const accepted=req&&intake&&!booked&&req.days.length&&!req.outside.length&&utterances.slice(0,-1).some((u,i)=>!isTubTurn(utterances,i)&&(ACCEPT.test(normalizeSpoken(u))||YES_ONLY.test(normalizeSpoken(u))));
+  if(req)return {reply:speakable(tubReply(req,lang0)+(accepted?' '+(ASK_EMAIL[lang0]||ASK_EMAIL.hu):''),450,lang0),language:lang0,source:'tub',tub:{days:req.days,persons:req.persons,hour:req.hour,total:req.total},
    facts:{arrival:f.arrival,departure:f.departure,adults:Number.isInteger(sn.adults)?sn.adults:null,children:Number.isInteger(sn.children)?sn.children:null,cabin:sn.cabin||null},offer:null};
  }
  const lang=s.language,snap=s.snapshot(),facts=requestFacts(snap),last=normalizeSpoken(utterances.at(-1));
