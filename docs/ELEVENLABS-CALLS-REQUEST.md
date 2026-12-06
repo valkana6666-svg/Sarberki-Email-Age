@@ -1,4 +1,4 @@
-# ElevenLabs TEST calls read (owner 2026-12-06 afternoon: date and e-mail reinterpreted mid-call – check)
+# ElevenLabs TEST calls read (owner 2026-12-06 afternoon: cabin information call – review)
 DAY=2026-12-06
 
 ```
