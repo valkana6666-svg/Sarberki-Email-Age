@@ -29,3 +29,5 @@ Request 2026-11-29 (owner: „Jóvá hagyom”): update the existing ElevenLabs 
 Request 2026-12-02 (owner: „kapcsold be a nyelveket”): German and English language presets + automatic language detection on the existing TEST agent; voice unchanged.
 Request 2026-12-02 (2): language detection as a system tool in the tools list (the built_in_tools form was not kept).
 Request 2026-12-02 (3) (owner: „Ha szlovén nem szerepel, állítsd horvátra”): Croatian language preset for Slovenian callers.
+
+update 2026-12-06: prompt 14. pont – dézsa-kitérő után a már megadott névvel/e-mail-címmel „igen” → sarberki_request consent (tulajdonosi hívás 11:40)

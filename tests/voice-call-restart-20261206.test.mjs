@@ -77,3 +77,21 @@ test('tub in the booking: days missing → „felvettük” + which days; a wron
  const e=await voiceTurn({utterances:[...V.slice(0,2),'Dézsát is kérünk tizenötödikére.'],clock,offerFn,intake:true});
  assert.doesNotMatch(e.reply,/Összefoglalom|felvettük/,'no booking wish yet → the plain tub answer');
 });
+
+// Owner's call 2026-12-06 11:40: „Igen, és dézsát is” was not a booking wish; the 15th replaced the 14th; „azt
+// rögzítette?” asked the days again and then the name and e-mail already given.
+const W=['Április 14-étől 18-áig jönnénk. Három felnőtt, két gyermek. A gyermek négy és hat évesek.','Deluxe. Deluxe faházat szeretnénk.','Igen, és dézsát is szeretnénk.','Tizennegyedikére és ötödikére.','Április 15-ére és 15-ére szeretném a dézsát.','Rendben. Szeretnék foglalni.','Nagy Péter a név.','Az e-mail cím: teszt kukac gmail.com.','Dézsa fürdőt is foglaltam, azt rögzítette?'];
+const wt=n=>voiceTurn({utterances:W.slice(0,n),clock,offerFn,intake:true});
+test('11:40 call: „Igen, és dézsát is” → in the booking, only the tub days asked',async()=>{
+ assert.match((await wt(3)).reply,/^A faházfoglalási igényét felvettük\./);
+});
+test('11:40 call: the days of several tub sentences are merged (14 + 15)',async()=>{
+ const r=await wt(5);assert.match(r.reply,/Dézsafürdő: április 14\. és április 15\., öt főre, összesen hatvan ezer forint/);
+ const a=await wt(6);assert.equal(a.source,'accept_email');assert.match(a.reply,/A dézsát is felírtam: április 14\. és április 15\. A foglaláshoz/);
+});
+test('11:40 call: „azt rögzítette?” → confirmed with the days; name and e-mail not asked again',async()=>{
+ const r=await wt(9);assert.equal(r.source,'tub');
+ assert.match(r.reply,/^Igen, a dézsát felírtam: április 14\. és április 15\./);
+ assert.match(r.reply,/már megadta: ezekkel rögzíthetem a foglalási igényt\?$/);
+ assert.doesNotMatch(r.reply,/melyik napokra|mondja meg a nevét/);
+});
