@@ -1,4 +1,4 @@
-# ElevenLabs TEST calls read (owner 2026-12-06 retest: hot tub question failed again)
+# ElevenLabs TEST calls read (owner 2026-12-06 retest 3: tub asked twice, name and e-mail asked again)
 DAY=2026-12-06
 
 ```
