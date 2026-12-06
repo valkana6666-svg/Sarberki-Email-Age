@@ -1,16 +1,16 @@
-# ElevenLabs TEST calls read (owner 2026-12-02: latest call, owner says the end went badly)
-DAY=2026-12-02
+# ElevenLabs TEST calls read (owner 2026-12-06: phone booking restarted the whole flow after the hot tub question)
+DAY=2026-12-06
 
 ```
 -----BEGIN PUBLIC KEY-----
-MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAsOAkDh49zM7aXsadgKeD
-hI5vhAtm/Ks95ZNWL+8aQUo3e8ncDyoTkB0xcltIw4NgVV4qsU/Obr9A0hL695Wn
-Ib3Tb7o05PHkwDVL0R9Da/QQoEDN8oz50UGV9l36Ut/0l31PE/lQQ7WtzMgCqcGO
-dPa7exMVhHEnz5xOmsUbZCsNGWTsnSPnie7Jy4Htx9p3pqOPgfAyqjLX21W3elye
-sFjD5rIrNqsp6N9y40RrgR84KnALJCysrCNCukQg4jvOOizOnaFId3nwhIV9vQuN
-+cwDB9P08TIgWYyUEkk5WloCeDlalCoMDou7YXksmgKf5EEdx3hsMXFSj6bHjEaI
-63b0xOkpo8yhvgxc2h3TL1/cMfSrL6jI+2SF0gaccyb7MDHl+aDGhfVFHSSmNxoA
-bs8MO4Xnn4LbG3/y/9O/7blxHLUzAGxzyUTSMWBt3QmBaYDJVBg+tOk501+McTLt
-fAs2CKjq6Kj4RPuS5GuXMM67QEjCLjaGnfxp7VPt5BzbAgMBAAE=
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqrmjXUaXG4cmMahtT434
+ujlkLqfDSFzBFSE7Fkd0g/wrHSt0SvpUVz8oE8/xLiMz3tKjsmeMUM2Nc4DOmCgR
+JAgyhCD+0yW6VNrPfnj1fDJVytyzMYsqXuhcvuoVanTwPsdvKUtUXrFAL7fR05Qk
+Yau5NIxX2z149PE0jP8ymyz22yg/KkKza+OEb2RRdgM5V+iv5wCUSHddWeICotLY
+rT/P4Kb2JA+HOyMb4eqxP6b4jSzkOwmrccBYEO487eKorFlNnWriH9fP0pFGI6TK
+tHJ5iKiPEW9hDcnM0XH5KEuIgpVbDgJdlNvLyE71zZb76Jdw6UsZQOU8SYGgLqVM
+rEgPcj2/8KsbOE6xRLWl+E/CEC7Wtg4aiYlYeSezLur0sthKzibOXba+rf2fY9AM
+xwpZML3GRdfGrsFTwzUeHAWj1GIo03dvKNIAifLHBPRZCfkwZ6NL9sRrhf8AmHiW
+M4yBdRxAsZP8+NSSTUanqmoVkJh0Y+4bpnHNhE4abdiRAgMBAAE=
 -----END PUBLIC KEY-----
 ```
