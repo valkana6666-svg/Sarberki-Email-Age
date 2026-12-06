@@ -4,6 +4,15 @@ const API='https://api.elevenlabs.io',AGENT='agent_4101m8aea94kfw6srp83xe9mn2d6'
 const key=process.env.XI_KEY;if(!key){console.log('BLOCKED');process.exit(1);}
 const H={'xi-api-key':key,Accept:'application/json'},cut=(s,n)=>{s=typeof s==='string'?s:JSON.stringify(s??'');return s.length>n?s.slice(0,n)+'…':s;};
 const req=JSON.parse(process.argv[2]||'{}');
+// 12-06: {"agent":true} prints the live agent's tool settings (keys, booleans, timeouts – never the api_schema, which can
+// hold the webhook secret) and the conversation limits, to see which interruption fields the platform offers.
+if(req.agent){
+ const a=await fetch(API+'/v1/convai/agents/'+AGENT,{headers:H}).then(r=>r.json());
+ const tools=a?.conversation_config?.agent?.prompt?.tools||[];
+ for(const t of tools){const o={};for(const [k,v] of Object.entries(t))if(k!=='api_schema'&&k!=='description'&&(v===null||['boolean','number','string'].includes(typeof v)||Array.isArray(v)&&!v.length))o[k]=v;else if(k!=='api_schema'&&k!=='description')o[k]='{'+Object.keys(v||{}).join(',')+'}';console.log('TOOL',JSON.stringify(o));}
+ const c=a?.conversation_config||{};console.log('CONVCFG',JSON.stringify({conversation:c.conversation,turn:c.turn}));
+ process.exit(0);
+}
 const list=await fetch(API+'/v1/convai/conversations?page_size='+(Number(req.last)||2)+'&agent_id='+AGENT,{headers:H}).then(r=>r.json());
 for(const c of list.conversations||[]){
  const d=await fetch(API+'/v1/convai/conversations/'+c.conversation_id,{headers:H}).then(r=>r.json());

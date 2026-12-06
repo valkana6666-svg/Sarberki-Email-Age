@@ -19,3 +19,4 @@
 {"last":1}       
 {"last":2}
 {"langInspect":true}
+{"agent":true}
