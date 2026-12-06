@@ -71,11 +71,20 @@ export function spokenName(value){
 
 // The stay is what the caller said UP TO the booking decision; the e-mail dictation and the „yes” after it are not
 // replayed (an address like „anna2027@…” must not become a date or a guest count).
+const mailLike=u=>/@|(?<!\p{L})(?:kukac|at|afna)(?!\p{L})[\s\S]*(?<!\p{L})(?:pont|dot|punkt|pika)(?!\p{L})/iu.test(u);
 export function stayUtterances(utterances){
  const list=utterances.map(String);
  let last=-1;list.forEach((u,i)=>{if(ACCEPT.test(normalizeSpoken(u)))last=i;});
- const mailLike=u=>/@|(?<!\p{L})(?:kukac|at|afna)(?!\p{L})[\s\S]*(?<!\p{L})(?:pont|dot|punkt|pika)(?!\p{L})/iu.test(u);
  return (last>=0?list.slice(0,last+1):list).filter(u=>!mailLike(u));
+}
+
+// The stay up to the booking decision; when the booking wish came in the very first sentence („szeretnék foglalni … május
+// 25-től 30-ig”) the guests follow it, so an incomplete cut falls back to every non-tub, non-address sentence (call 12-06 13:25).
+function stayFacts(utterances,stay,opts){
+ const cut=voiceFacts(stay.length?stay:utterances,opts);
+ if(cut.facts)return cut;
+ const all=utterances.filter((u,i)=>!isTubTurn(utterances,i)).map(String).filter(u=>!mailLike(u));
+ return all.length?voiceFacts(all,opts):cut;
 }
 
 const REPLY={
@@ -126,7 +135,7 @@ export function stayTubLines(utterances,facts){
 // After the booking is saved (owner 2026-11-27): a hot tub request goes into the same case's Previo option note.
 export async function voiceAddTub({utterances,questions=null,email,conversationId,language='auto',clock=()=>new Date(),noteFn,notifyFn=null}){
  const stay=stayUtterances(utterances.filter((u,i)=>!isTubTurn(utterances,i)));
- const {facts,language:lang}=voiceFacts(stay.length?stay:utterances,{language,clock,questions});
+ const {facts,language:lang}=stayFacts(utterances,stay,{language,clock,questions});
  const last=tubTexts(utterances).at(-1);
  const address=normalizeSpokenEmail(email);
  const stayG={arrival:facts?.arrival,departure:facts?.departure,guests:facts?(facts.adults||0)+(facts.children||0)||null:null};
@@ -229,7 +238,7 @@ export async function voiceBookingPreview({utterances,questions=null,email,name,
  const guest={name:spokenName(name),email:confirmation.email,phone:contactPhone({phone,callerId}).phone};
  if(!completeReturningContact(guest))return confirmation;
  const stay=stayUtterances(utterances.filter((u,i)=>!isTubTurn(utterances,i)));
- const {facts,language:lang}=voiceFacts(stay.length?stay:utterances,{language,clock,questions});
+ const {facts,language:lang}=stayFacts(utterances,stay,{language,clock,questions});
  if(!facts)return confirmation;
  let offer;try{offer=await offerFn({facts,language:lang,guest});}catch{return confirmation;}
  return offer?.status==='AVAILABLE'?voicePriceConfirmation(confirmation,offer,lang):confirmation;
@@ -245,7 +254,7 @@ function voicePriceConfirmation(confirmation,offer,language){
 export async function voiceRequest({utterances,questions=null,email,name=null,phone:spokenNumber=null,consent,conversationId,callerId=null,language='auto',clock=()=>new Date(),
  offerFn,createFn,prefillFn=null,notifyFn=null,acceptedTotal}){
  const stay=stayUtterances(utterances.filter((u,i)=>!isTubTurn(utterances,i)));
- const {facts,language:lang}=voiceFacts(stay.length?stay:utterances,{language,clock,questions});
+ const {facts,language:lang}=stayFacts(utterances,stay,{language,clock,questions});
  const address=normalizeSpokenEmail(email);
  if(!address)return {ok:false,status:'EMAIL_INVALID',reply:say('email',lang)};
  if(consent!==true)return {ok:false,status:'CONSENT_REQUIRED',reply:say('consent',lang)};

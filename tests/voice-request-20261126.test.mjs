@@ -230,3 +230,16 @@ test('owner 2026-11-27: the phone price answer is short – price per type, extr
  const all=await vt({utterances:['Mennyibe kerülnek a faházak?'],clock:C});
  assert.ok(all.reply.length<450);assert.match(all.reply,/ötvenöt ezer/);assert.match(all.reply,/huszonnégy ezer forinttól/);assert.match(all.reply,/mondja meg az érkezés/);
 });
+
+// Call 2026-12-06 13:25 (fictional wording): the booking wish was in the very first sentence, the guests came after it –
+// the save must still find the whole stay (it used to cut at „szeretnék foglalni” and lose the guest count).
+test('booking wish in the first sentence, guests later, tub, then name + e-mail: the save keeps the whole stay',async()=>{
+ const U=['Ööö, szeretnék foglalni családi faházat május 25-től május 30-ig.','Négy felnőtt érkezik, gyermek nélkül.','Dézsát szeretnék az első két napra.',
+  'A név Teszt Maki. Az e-mail cím kitalalt kukac example pont test.','Igen, jól értette, és rögzítheti a foglalási igényt.'];
+ let offerFacts=null;const created=[];
+ const r=await voiceRequest({utterances:U,email:'kitalalt kukac example pont test',name:'Teszt Maki',consent:true,conversationId:'conv_test_1325',clock:()=>new Date('2026-12-06T13:25:00Z'),
+  offerFn:async({facts})=>{offerFacts=facts;return {status:'AVAILABLE',total:286000,deposit:143000,depositPct:50,arrival:'2027-05-25',text:'Jó hír.'};},
+  createFn:async a=>{created.push(a);return {caseId:'tm-bbbbbbbbbbbbbbbbbbbbbbbb'};}});
+ assert.notEqual(r.status,'FACTS_INCOMPLETE');assert.equal(r.ok,true);
+ assert.deepEqual(offerFacts,{arrival:'2027-05-25',departure:'2027-05-30',adults:4,children:0,cabin:'family',units:1});
+});
