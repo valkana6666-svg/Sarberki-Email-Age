@@ -16,7 +16,7 @@ const body={name:NAME,tags:['sarberki-test'],conversation_config:{
   prompt:{prompt,llm:'gemini-2.5-flash',temperature:0,
    built_in_tools:{language_detection:{type:'system',name:'language_detection',description:'',params:{system_tool_type:'language_detection'}}},tools:[{type:'system',name:'language_detection',description:'',params:{system_tool_type:'language_detection'}},{type:'webhook',name:'sarberki_reply',
    description:'A Sárberki saját rendszerének válasza. Minden hívói megszólalás után kötelező meghívni; a válasz reply mezőjét szó szerint kell elmondani.',
-   response_timeout_secs:8,
+   response_timeout_secs:8,disable_interruptions:true,
    api_schema:{url:URL,method:'POST',request_headers:{'x-sarberki-voice-key':voiceKey},
     request_body_schema:{type:'object',description:'A hívás eddigi hívói mondatai',properties:{
      caller_messages:{type:'array',description:'A hívó EDDIGI ÖSSZES mondata szó szerint, időrendben (a legutóbbi is).',items:{type:'string',description:'Egy hívói mondat szó szerint'}},
@@ -30,7 +30,7 @@ const body={name:NAME,tags:['sarberki-test'],conversation_config:{
    // Owner 2026-11-26 (PERM-20261126-VOICE-OPTION): the booking request with the e-mail address (voice-request).
    {type:'webhook',name:'sarberki_request',
    description:'Foglalási igény rögzítése. Csak akkor hívd, ha a hívó elfogadta az ajánlatot, megadta az e-mail-címét, a visszaolvasott címet megerősítette és hozzájárult a rögzítéshez. A válasz reply mezőjét szó szerint mondd el; rögzítést csak ok:true esetén állíts.',
-   response_timeout_secs:20,
+   response_timeout_secs:20,disable_interruptions:true,
    api_schema:{url:REQUEST_URL,method:'POST',request_headers:{'x-sarberki-voice-key':voiceKey},
     request_body_schema:{type:'object',description:'A foglalási igény',properties:{
      caller_messages:{type:'array',description:'A hívó EDDIGI ÖSSZES mondata szó szerint, időrendben.',items:{type:'string',description:'Egy hívói mondat szó szerint'}},

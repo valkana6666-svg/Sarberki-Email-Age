@@ -31,3 +31,4 @@ Request 2026-12-02 (2): language detection as a system tool in the tools list (t
 Request 2026-12-02 (3) (owner: „Ha szlovén nem szerepel, állítsd horvátra”): Croatian language preset for Slovenian callers.
 
 update 2026-12-06: prompt 14. pont – dézsa-kitérő után a már megadott névvel/e-mail-címmel „igen” → sarberki_request consent (tulajdonosi hívás 11:40)
+- 2026-12-06 (ismerős hívásai 14:13/14:19): sarberki_reply és sarberki_request `disable_interruptions:true` – a hívó hangja nem szakítja meg a futó választ (eddig „Tool execution was abandoned due to user input” → csend).

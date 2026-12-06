@@ -93,7 +93,7 @@ export function tubPricePer24h(persons){
 const nights=(a,d)=>{const out=[];for(let t=Date.parse(a+'T00:00:00Z');t<Date.parse(d+'T00:00:00Z');t+=86400000)out.push(new Date(t).toISOString().slice(0,10));return out;};
 
 // Is this utterance a tub request (not a refusal, not a whole stay statement)?
-const WISH=/szeretn|érdekel|rögzít|felír|felvett|beír|benne\s+van|megvan|interess|interested|zanima|kér|kell|foglal|írja|írd|fel|want|like|need|book|reserve|möcht|hätte|bitte|buchen|želi|rad|rezerv/iu;
+const WISH=/szeretn|érdekel|rögzít|felír|felvett|beír|benne\s+van|megvan|interess|interested|zanima|kér(?!d)|kell|foglal|írja|írd|fel|want|like|need|book|reserve|möcht|hätte|bitte|buchen|želi|rad|rezerv/iu;
 const PRICE_Q=/mennyibe|mennyi\s+(?:az\s+)?ár|how\s+much|price|cost|kostet|preis|koliko|cena|stane/iu;
 // A sentence that books or names the accommodation („le szeretném foglalni a faházat … és dézsát is”) is a stay turn
 // (the tub wish rides along with it), not a separate tub request.
@@ -102,7 +102,11 @@ const STAY_TURN=/lefoglal|foglaln[áa]|foglalom|faház|(?<!\p{L})ház(?:at|ba|ra
 // cabin is the tub's days (a stay statement names the cabin or the guests).
 const STAY_GUESTS=/felnőtt|gyer(?:e|m)|adult|child|kid|Erwachs|Kind|odrasl|otro|jönn|érkez|arriv|Anreise|prihod/iu;
 const tubRange=t=>RANGE.test(t)&&!STAY_GUESTS.test(t);
-export function isTubRequest(text){const t=String(text||'');return TUB_WORD.test(t)&&!REFUSED.test(t)&&(!RANGE.test(t)||tubRange(t))&&!STAY_TURN.test(t)&&WISH.test(t)&&!PRICE_Q.test(t);}
+// „Dézsa jár a házhoz, vagy külön van?” (call 2026-12-06 14:13) is a question about the tub, not a wish: answered, not noted.
+const TUB_INFO_Q=/(?<!\p{L})(?:jár(?:-e)?|tartozik(?:-e)?|külön(?:\s+(?:van|kell|fizet|bérel)\p{L}*)?|benne\s+van(?:-e)?\s+(?:az\s+)?ár\p{L}*|included|separate(?:ly)?|extra|inklusive|inbegriffen|extra\s+kost|vključen\p{L}*|posebej)(?!\p{L})/iu;
+const STRONG_WISH=/szeretn|kérn?(?:ek|énk|ünk|em)|foglal|felír|írja|írd|rögzít|want|would\s+like|book|möcht|buchen|želi|rezerv/iu;
+export function isTubQuestion(text){const t=String(text||'');return TUB_WORD.test(t)&&TUB_INFO_Q.test(t)&&/\?|-e(?!\p{L})/u.test(t)&&!STRONG_WISH.test(t)&&!namedDays(t).length;}
+export function isTubRequest(text){const t=String(text||'');return TUB_WORD.test(t)&&!REFUSED.test(t)&&(!RANGE.test(t)||tubRange(t))&&!STAY_TURN.test(t)&&WISH.test(t)&&!PRICE_Q.test(t)&&!isTubQuestion(t);}
 // A tub mention that is not a request on its own („Igen, szeretném lefoglalni, és dézsa is érdekelne.”): the next day
 // answer belongs to the tub.
 export function isTubMention(text){const t=String(text||'');return TUB_WORD.test(t)&&!REFUSED.test(t)&&!PRICE_Q.test(t)&&!isTubRequest(t);}

@@ -466,7 +466,7 @@ function parseDateRange(text='', now=new Date(), timeZone='Europe/Budapest'){
   }
   // "vom 3. bis 7. Juni", "5-8 May", "from 5 to 8 May", "from the 5th to the 8th of May".
   const dayFirst=text.match(new RegExp(`\\b(?:vom\\s+|from\\s+(?:the\\s+)?)?(\\d{1,2})(?:st|nd|rd|th)?\\.?\\s*(?:bis|to|until|till|[-–])\\s*(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\.?\\s+(?:of\\s+)?(${names})\\b`,'iu'));
-  const r=text.match(new RegExp(`(?<![\\p{L}\\d])(?:20\\d{2}\\s*[.\\/-]?\\s*)?(${names})\\.?\\s+(\\d{1,2})\\.?\\s*(?:[-–—]|to|bis|do|(?:-?(?:j?[éá]?től|j?[éá]?tól|tol)))\\s*(?:(?:20\\d{2}\\.?\\s*)?(${names})\\s+)?(\\d{1,2})\\.?(?:-?j?[éá]?ig)?\\b`,'iu'));
+  const r=text.match(new RegExp(`(?<![\\p{L}\\d])(?:20\\d{2}\\s*[.\\/-]?\\s*)?(${names})\\.?\\s+(\\d{1,2})\\.?\\s*(?:[-–—]|to|bis|do|(?:-?(?:j?[éá]?től|j?[éá]?tól|tol)))\\s*(?:(?:(?!(?:${names})(?![\\p{L}]))\\p{L}+\\s+){1,2}(?=(?:(?:20\\d{2}\\.?\\s*)?(?:${names})\\s+)?\\d{1,2}\\.?-?j?[éá]?ig(?![\\p{L}])))?(?:(?:20\\d{2}\\.?\\s*)?(${names})\\s+)?(\\d{1,2})\\.?(?:-?j?[éá]?ig)?\\b`,'iu'));
   if(!r&&!dayFirst) return null;
   const month=monthNumber(r ? r[1] : dayFirst[3]); if(!month) return null;
   const explicit=text.match(/\b20\d{2}\b/u)?.[0];
@@ -475,6 +475,8 @@ function parseDateRange(text='', now=new Date(), timeZone='Europe/Budapest'){
   let year=explicit?Number(explicit):local[0]+(next?1:0);
   const startDay=Number(r ? r[2] : dayFirst[1]);
   const endDay=Number(r ? r[4] : dayFirst[2]);
+  // Call 2026-12-06 14:13: „február 10-étől mennénk február 14-éig” – one or two words (a verb) may stand between the
+  // two dates when the second one ends in „-ig”.
   // Owner's phone battery 2026-12-06: „október 29-től november 3-ig” – the second month name was dropped (departure
   // 10-03 → no dates at all). The departure month is the one said, the year rolls over after December.
   const endMonth=r&&r[3]?monthNumber(r[3]):month;if(!endMonth)return null;
