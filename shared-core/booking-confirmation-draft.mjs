@@ -52,14 +52,19 @@ export function buildVoucherBlock({lang,bookingNumber,name,values,cabin,party,qu
 // Pure: facts + server-computed quote + operator-attested Previo recording -> confirmation text and deposit.
 // bookingNumber (optional, V2 owner/ChatGPT 2026-11-11): the Previo voucher number of this very reservation (the
 // SC-… value Previo stores and prints on its own voucher). Shown to the guest; the internal resId never is.
-export function buildBookingConfirmation({values,quote,previo,language,bookingNumber=null,modified=false,confirmed=false,rules=BUSINESS.bookingRules,paymentInstructions=BUSINESS.paymentInstructions}={}){
+export function buildBookingConfirmation({values,quote,previo,language,bookingNumber=null,modified=false,confirmed=false,depositFrom=null,rules=BUSINESS.bookingRules,paymentInstructions=BUSINESS.paymentInstructions}={}){
  const lang=LANGS.includes(language)?language:'hu';
  const adults=Number(values?.adults),children=Number(values?.children||0),guests=adults+children;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(values?.arrival||'')||!/^\d{4}-\d{2}-\d{2}$/.test(values?.departure||'')||!Number.isInteger(adults)||adults<1||!Number.isInteger(children)||children<0)fail('CONFIRMATION_FACTS_MISSING');
  if(quote?.status!=='public_reference'||!Number.isSafeInteger(quote.accommodation)||!Number.isSafeInteger(quote.tourismTax)||!Number.isSafeInteger(quote.total)||quote.accommodation<=0)fail('CONFIRMATION_PRICE_MISSING');
  const reference=typeof previo?.reference==='string'?previo.reference.trim():'';
  if(!/^[A-Za-z0-9\/_.-]{1,40}$/.test(reference)||typeof previo?.recordedAt!=='string')fail('PREVIO_RECORDING_REQUIRED');
- const policy=depositReceiptDeadline({guestCount:guests,bookingAt:previo.recordedAt,arrivalDate:values.arrival});
+ // Owner 2026-12-06: the payment window counts from when the BOOKING came in (chat / phone / e-mail), not from the
+ // operator's approval or the Previo confirmation; without that time, from the recording (as before).
+ // A deadline from the arrival that has already passed at the recording falls back to the recording (as before).
+ let from=typeof depositFrom==='string'&&!Number.isNaN(Date.parse(depositFrom))&&Date.parse(depositFrom)<=Date.parse(previo.recordedAt)?depositFrom:previo.recordedAt;
+ let policy=depositReceiptDeadline({guestCount:guests,bookingAt:from,arrivalDate:values.arrival});
+ if(from!==previo.recordedAt&&!(Date.parse(policy.receiptDeadlineUtc)>Date.parse(previo.recordedAt))){from=previo.recordedAt;policy=depositReceiptDeadline({guestCount:guests,bookingAt:from,arrivalDate:values.arrival});}
  if(policy.status!=='calculated')fail('DEPOSIT_POLICY_UNVERIFIED');
  const amount=Math.round(quote.accommodation*policy.depositPct/100);
  const due=localDeadline(policy.receiptDeadlineUtc);
@@ -112,7 +117,7 @@ export function buildBookingConfirmation({values,quote,previo,language,bookingNu
  const text=T[lang].join('\n\n')+(voucher?'\n\n'+voucher:'');
  const operatorReviewText=(lang==='hu'?'':T.hu.join('\n\n')+'\n\n')+'Kezelői (a vendég nem látja):\n'+
   `Previo-hivatkozás: ${reference}; rögzítve: ${previo.recordedAt}.\n`+(bookingNumber?`Previo-voucherszám (a vendég látja, a Previo saját voucherén is ez áll): ${bookingNumber}.\n`:'')+
-  `Foglaló: ${policy.depositPct}% × ${huf(quote.accommodation)} Ft = ${huf(amount)} Ft; határidő: ${policy.paymentWindowHours} óra a rögzítéstől (${policy.daysUntilArrival} nap az érkezésig) → ${due.date} ${due.time}.\n`+
+  `Foglaló: ${policy.depositPct}% × ${huf(quote.accommodation)} Ft = ${huf(amount)} Ft; határidő: ${policy.paymentWindowHours} óra a ${from===previo.recordedAt?'rögzítéstől':'foglalás beérkezésétől'} (${policy.daysUntilArrival} nap az érkezésig) → ${due.date} ${due.time}.\n`+
   (pay?'':'Teendő: a bankszámlaszámot és a fizetés módját külön üzenetben küldd el a vendégnek (tulajdonosi döntés 2026-11-06: a V1 levél nem tartalmazza).\n')+
   'A Previo-rögzítés nem fizetés: a „Foglaló beérkezett” külön lépés.';
  return {text,operatorReviewText,deposit:{pct:policy.depositPct,amount,receiptDeadlineUtc:policy.receiptDeadlineUtc,windowHours:policy.paymentWindowHours},previo:{reference,recordedAt:previo.recordedAt}};

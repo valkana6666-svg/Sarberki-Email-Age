@@ -138,6 +138,17 @@ export function previoTotalHuf(quote){
  return Number.isSafeInteger(t)&&t>=a?t:a;
 }
 export const previoAccommodationHuf=previoTotalHuf; // old name, same meaning now (gross incl. tourist tax)
+// Owner 2026-12-06: „… a chatbotos foglalás, telefonos foglalás, vagy az e-mailes foglalás időpontjának a beérkezésétől
+// fog számítani a 7 nap. Nem onnantól fogva, hogy átállítjuk 48 órás opcióról végleges opcióra.” The booking's arrival:
+// chat / phone = the intake receipt; e-mail = the latest guest message received up to `until` (the booking request the
+// staff acted on; later replies do not move it). null when unknown (then the recording time is used, as before).
+const validAt=x=>typeof x==='string'&&!Number.isNaN(Date.parse(x));
+export function bookingReceivedAt(data,until=null){
+ const r=data?.sourceReceipt?.received_at;if(['chat','phone'].includes(data?.sourceReceipt?.provider)&&validAt(r))return r; // an e-mail case's receipt is its first letter
+ const limit=validAt(until)?Date.parse(until):Infinity;
+ const at=(Array.isArray(data?.messages)?data.messages:[]).map(m=>m?.received_at).filter(x=>validAt(x)&&Date.parse(x)<=limit).sort((a,b)=>Date.parse(a)-Date.parse(b));
+ return at.at(-1)??null;
+}
 export async function confirmTestMailboxBooking({record,previoReference,previoRecorded,previoAuto=false,previoWriter=null,unit,units=null,attestationKey,transport,
  quoteFn=fetchPublicPriceReference,unitCheckFn=null,clock=()=>new Date().toISOString(),expectedPreviewHash=null,requireFree=false,bookingNumber=null,confirmedLetter=false}={}){
  if(previoAuto===true){if(!previoWriter)fail('PREVIO_WRITE_DISABLED');}
@@ -145,7 +156,7 @@ export async function confirmTestMailboxBooking({record,previoReference,previoRe
  const {values,list,cabin,quote,previoUnit,language}=await prepareConfirmation({record,unit,units,transport,quoteFn,unitCheckFn,previoReference,requireFree});
  // One-click: the facts must still be exactly what the operator approved in the preview - checked BEFORE any write.
  if(expectedPreviewHash!==null){
-  const deposit=buildBookingConfirmation({values,quote,previo:{reference:'V2-0',recordedAt:clock()},language}).deposit;
+  const deposit=buildBookingConfirmation({values,quote,previo:{reference:'V2-0',recordedAt:clock()},language,depositFrom:bookingReceivedAt(record.data,clock())}).deposit;
   if(oneClickPreviewHash({record,list,cabin,quote,deposit,language})!==expectedPreviewHash)fail('PREVIEW_CHANGED');
  }
  // Owner 2026-11-15: a Previo booking needs the guest's real name (no placeholder); checked before any write.
@@ -153,7 +164,7 @@ export async function confirmTestMailboxBooking({record,previoReference,previoRe
  let previoCreated=null,sentContact=null;
  if(previoAuto===true){
   // Option expiry = the deposit deadline of this very confirmation (pure; computed before the write).
-  const depositDeadline=buildBookingConfirmation({values,quote,previo:{reference:'V2-0',recordedAt:clock()},language}).deposit.receiptDeadlineUtc;
+  const depositDeadline=buildBookingConfirmation({values,quote,previo:{reference:'V2-0',recordedAt:clock()},language,depositFrom:bookingReceivedAt(record.data,clock())}).deposit.receiptDeadlineUtc;
   // Owner 2026-12-02 („Az e-maileknél is 48 óra”, „Minden opcionális foglalás 48 óráig legyen érvényes”): every
   // option lives at most 48 hours (earlier if the deposit is due earlier); an existing chat/phone option is never
   // extended. Not confirmed in Previo by then → the expiry job cancels it.
@@ -170,7 +181,7 @@ export async function confirmTestMailboxBooking({record,previoReference,previoRe
   previoReference='V2-'+previoCreated.resId;
  }
  const recordedAt=clock();
- const built=buildBookingConfirmation({values,quote,previo:{reference:previoReference,recordedAt},language,bookingNumber:previoCreated?.voucher??bookingNumber,confirmed:confirmedLetter===true});
+ const built=buildBookingConfirmation({values,quote,previo:{reference:previoReference,recordedAt},language,bookingNumber:previoCreated?.voucher??bookingNumber,confirmed:confirmedLetter===true,depositFrom:bookingReceivedAt(record.data,recordedAt)});
  const draft={text:built.text,operatorReviewText:built.operatorReviewText};
  const booking={previoReference:built.previo.reference,previoRecordedAt:recordedAt,depositPct:built.deposit.pct,depositAmount:built.deposit.amount,depositDeadlineUtc:built.deposit.receiptDeadlineUtc,unit};
  if(list.length>1)booking.units=list;
@@ -202,7 +213,7 @@ export async function previewTestMailboxBooking({record,unit,units=null,transpor
  const {values,list,cabin,quote,previoUnit,language}=await prepareConfirmation({record,unit,units,transport,quoteFn,unitCheckFn,
   previoReference:undefined});
  const voucher=voucherFor({tenantId:record.tenantId,caseId:record.caseId});
- const built=buildBookingConfirmation({values,quote,previo:{reference:'V2-0',recordedAt:clock()},language,bookingNumber:voucher});
+ const built=buildBookingConfirmation({values,quote,previo:{reference:'V2-0',recordedAt:clock()},language,bookingNumber:voucher,depositFrom:bookingReceivedAt(record.data,clock())});
  const blockers=[];
  if(previoWriterOn!==true)blockers.push('PREVIO_WRITE_DISABLED');
  if(typeof unitCheckFn!=='function'||previoUnit?.status!=='free')blockers.push('PREVIO_UNIT_UNVERIFIED');
@@ -340,7 +351,7 @@ export async function modifyTestMailboxBooking({record,arrival,departure,unit,mo
  if(typeof unitCheckFn==='function'){let r;try{r=await unitCheckFn({unit,arrival,departure,previoReference:voucher});}catch{r={status:'unknown'};}
   if(r?.status==='taken')fail('UNIT_TAKEN_IN_PREVIO');}
  const language=/^(hu|de|en|si)$/.test(values.language||'')?values.language:'hu';
- const built=buildBookingConfirmation({values,quote,previo:{reference:b.previo.reference,recordedAt:b.previo.recordedAt},language,bookingNumber:voucher,modified:true});
+ const built=buildBookingConfirmation({values,quote,previo:{reference:b.previo.reference,recordedAt:b.previo.recordedAt},language,bookingNumber:voucher,modified:true,depositFrom:bookingReceivedAt(record.data,b.previo.recordedAt)});
  const resId=Number(v2[1]);
  const changedInPrevio=await previoWriter.modifyBooking({tenantId:record.tenantId,caseId:record.caseId,resId,oldValues:old,values,cabin,unit,totalHuf:previoAccommodationHuf(quote)});
  const draft={text:built.text,operatorReviewText:built.operatorReviewText+
@@ -385,9 +396,14 @@ export async function prepareFinalLetter({record,previo,attestationKey,transport
  const quote=quoteFn(quoteInputFromCase(values,splitCabinFromUnits(values.unit,[previo.unit])??cabinKeyFromUnit(values.unit)));
  if(Number.isSafeInteger(previo.price)&&Number.isSafeInteger(quote?.accommodation)&&previo.price!==previoTotalHuf(quote))fail('PREVIO_PRICE_EDITED');
  const language=/^(hu|de|en|si)$/.test(values.language||'')?values.language:'hu';
- const built=buildBookingConfirmation({values,quote,previo:{reference:b.previo?.reference,recordedAt:b.previo?.recordedAt},language,
-  bookingNumber:voucherFor({tenantId:record.tenantId,caseId:record.caseId}),confirmed:true});
- if(built.deposit.amount!==b.deposit?.amount||built.deposit.receiptDeadlineUtc!==b.deposit?.deadlineUtc)fail('FINAL_LETTER_FACTS_CHANGED');
+ // The final letter keeps the deadline of the preliminary one: from the booking's arrival (12-06 rule), or – a booking
+ // finalized before that rule – from the recording time.
+ const finalBuild=depositFrom=>buildBookingConfirmation({values,quote,previo:{reference:b.previo?.reference,recordedAt:b.previo?.recordedAt},language,
+  bookingNumber:voucherFor({tenantId:record.tenantId,caseId:record.caseId}),confirmed:true,depositFrom});
+ const same=x=>x.deposit.amount===b.deposit?.amount&&x.deposit.receiptDeadlineUtc===b.deposit?.deadlineUtc;
+ let built=finalBuild(bookingReceivedAt(data,b.previo?.recordedAt));
+ if(!same(built))built=finalBuild(null);
+ if(!same(built))fail('FINAL_LETTER_FACTS_CHANGED');
  const draft={text:built.text,operatorReviewText:built.operatorReviewText+'\nVégleges visszaigazolás: a Previóban az opció véglegesített foglalásra váltva (előzetes levél után).'};
  const proof=attestFinalLetter({key:attestationKey,tenantId:record.tenantId,caseId:record.caseId,expectedRevision:record.revision,draft,previoReference:String(b.previo?.reference||''),checkedAt:clock()});
  const saved=await transport('/rest/v1/rpc/sc_tm_final_letter',{method:'POST',body:{p_tenant:record.tenantId,p_case:record.caseId,p_expected:record.revision,p_draft:draft,p_proof:proof}});
