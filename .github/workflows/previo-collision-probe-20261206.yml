@@ -1,0 +1,27 @@
+name: Previo TEST – collision probe A+B (owner PERM-20261206-COLLISION-PROBE)
+# Owner 2026-12-06: „Mindkettőt engedélyezem, próbáld ki a TEST-ben.” TEST 73521 only; one run; every created
+# reservation is cancelled and read back by the script.
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [scripts/previo-collision-probe-20261206.mjs]
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Probe A and B, cancel and read back
+        env:
+          PREVIO_API_KEY: ${{ secrets.PREVIO_TEST_API_KEY }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/gmail-test-subject-allowlist"
+          node scripts/previo-collision-probe-20261206.mjs
