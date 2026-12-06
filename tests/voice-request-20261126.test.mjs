@@ -37,7 +37,7 @@ test('acceptance with the phone request on: deposit terms + ONE e-mail question 
  const offerFn=async()=>OFFER;
  const on=await voiceTurn({utterances:CALL,clock:C,offerFn,intake:true});
  assert.equal(on.source,'accept_email');assert.match(on.reply,/^Foglalóként a szállásdíj ötven százalékát/);
- assert.match(on.reply,/A dézsát is felírtam \(a teljes tartózkodás minden napjára\)\./);assert.ok(on.reply.endsWith(ASK_EMAIL.hu));assert.doesNotMatch(on.reply,/chatjében|nem tudjuk véglegesíteni/);
+ assert.match(on.reply,/A dézsát is felírtam \(a teljes tartózkodás minden napjára\): a dézsa díja összesen százhúsz ezer forint, ezt a helyszínen kell rendezni\./);assert.ok(on.reply.endsWith(ASK_EMAIL.hu));assert.doesNotMatch(on.reply,/chatjében|nem tudjuk véglegesíteni/);
  const off=await voiceTurn({utterances:CALL,clock:C,offerFn});assert.equal(off.source,'accept');assert.match(off.reply,/nem tudjuk véglegesíteni/);
  const noOffer=await voiceTurn({utterances:CALL,clock:C,offerFn:async()=>({status:'UNKNOWN'}),intake:true});
  assert.equal(noOffer.source,'accept','no checked free cabin → no e-mail question, no promise');

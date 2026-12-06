@@ -132,8 +132,10 @@ const ft=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 export function tubNoteLines(req){
  if(!req)return [];
  const who=`${req.persons??'?'} fő – ${ft(req.per24h)} Ft`;
- if(!req.days.length)return [`DÉZSAFÜRDŐ napok egyeztetendők 1x24 óra/nap, ${who}/24 óra (telefonos igény)`];
- return req.days.map(d=>`DÉZSAFÜRDŐ ${huDate(d)} ${req.hour!=null?req.hour+' ÓRÁTÓL ':''}1x24 óra, ${who} (telefonos igény)`);
+ // owner 2026-12-06: the hot tub fee is paid on site
+ const site=' – helyszínen fizetendő';
+ if(!req.days.length)return [`DÉZSAFÜRDŐ napok egyeztetendők 1x24 óra/nap, ${who}/24 óra${site} (telefonos igény)`];
+ return req.days.map(d=>`DÉZSAFÜRDŐ ${huDate(d)} ${req.hour!=null?req.hour+' ÓRÁTÓL ':''}1x24 óra, ${who}${site} (telefonos igény)`);
 }
 const MON={hu:['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'],de:['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],
  en:['January','February','March','April','May','June','July','August','September','October','November','December'],si:['januarja','februarja','marca','aprila','maja','junija','julija','avgusta','septembra','oktobra','novembra','decembra']};
@@ -153,7 +155,7 @@ function outsideNote(req,lang,ask=true){
 export function tubReply(req,lang='hu'){
  if(!req)return null;
  if(!req.days.length&&req.outside?.length&&req.arrival&&req.departure)return outsideNote(req,lang,true);
- if(!req.days.length)return {hu:`Rendben, a dézsafürdőt felírtam, ${req.persons} főre: 24 óránként ${req.per24h} forint. Melyik napokra szeretné?`,
+ if(!req.days.length)return {hu:`Rendben, a dézsafürdőt felírtam, ${req.persons} főre: 24 óránként ${req.per24h} forint, a díjat a helyszínen kell rendezni. Melyik napokra szeretné?`,
   de:`Gerne, den Badezuber habe ich notiert, für ${req.persons} Personen: ${req.per24h} Forint pro 24 Stunden. Für welche Tage möchten Sie ihn?`,
   en:`Fine, I have noted the hot tub for ${req.persons} guests: ${req.per24h} forints per 24 hours. Which days would you like it?`,
   si:`V redu, masažno kad sem zabeležil za ${req.persons} oseb: ${req.per24h} forintov na 24 ur. Za katere dni jo želite?`}[lang];
@@ -164,7 +166,7 @@ export function tubReply(req,lang='hu'){
  const r=tubNoted(req,lang,d,whole,n);return r&&r+off;
 }
 function tubNoted(req,lang,d,whole,n){
- return {hu:`Rendben, felírtam: dézsafürdő ${d}${n>1?'':''}, ${req.persons} főre, ${whole?'összesen ':n>1?`${n} napra, összesen `:''}${req.total} forint. ${req.hour!=null?'':'Ha konkrét időpontot szeretne, munkatársunk egyezteti Önnel.'}`.trim(),
+ return {hu:`Rendben, felírtam: dézsafürdő ${d}${n>1?'':''}, ${req.persons} főre, ${whole?'összesen ':n>1?`${n} napra, összesen `:''}${req.total} forint, ezt a helyszínen kell rendezni. ${req.hour!=null?'':'Ha konkrét időpontot szeretne, munkatársunk egyezteti Önnel.'}`.trim(),
   de:`Gerne, notiert: Badezuber am ${d}, für ${req.persons} Personen, ${req.total} Forint. ${req.hour!=null?'':'Die genaue Uhrzeit stimmt unser Team mit Ihnen ab.'}`.trim(),
   en:`Fine, noted: hot tub on ${d}, for ${req.persons} guests, ${req.total} forints. ${req.hour!=null?'':'Our team will agree the exact time with you.'}`.trim(),
   si:`V redu, zabeleženo: masažna kad ${d}, za ${req.persons} oseb, ${req.total} forintov. ${req.hour!=null?'':'Točen čas bo z vami uskladila naša ekipa.'}`.trim()}[lang];

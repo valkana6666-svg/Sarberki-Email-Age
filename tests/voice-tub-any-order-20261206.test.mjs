@@ -17,8 +17,8 @@ const S={arrival:'2027-04-14',departure:'2027-04-18',guests:5};
 test('all in one sentence: the offer names the tub with its days; the yes keeps them; the note has those days',async()=>{
  const U=[STAY+', és dézsát csak 14-ére és 15-ére.'];
  const o=await turn(U);assert.equal(o.source,'offer');
- assert.match(o.reply,/A faház mellé dézsát is kért \(április 14\. és április 15\.\), öt főre, összesen hatvan ezer forint\. Szeretné lefoglalni\?$/);
- const a=await turn([...U,'Igen, lefoglalnám.']);assert.match(a.reply,/A dézsát is felírtam \(április 14\. és április 15\.\)\. A foglaláshoz/);
+ assert.match(o.reply,/A faház ára: .*A faház mellé dézsát is kért \(április 14\. és április 15\.\), öt főre: a dézsa díja összesen hatvan ezer forint, ezt a helyszínen kell rendezni\. Szeretné lefoglalni\?$/);
+ const a=await turn([...U,'Igen, lefoglalnám.']);assert.match(a.reply,/A dézsát is felírtam \(április 14\. és április 15\.\): a dézsa díja összesen hatvan ezer forint, ezt a helyszínen kell rendezni\. A foglaláshoz/);
  assert.deepEqual(note([...U,'Igen, lefoglalnám.']).map(l=>l.slice(11,21)),['2027.04.14','2027.04.15']);
 });
 test('tub with the stay but no days: never every day – the days are asked at the booking, a bare day answer is the tub',async()=>{

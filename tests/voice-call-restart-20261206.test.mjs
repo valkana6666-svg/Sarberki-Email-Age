@@ -87,7 +87,7 @@ test('11:40 call: „Igen, és dézsát is” → in the booking, only the tub d
 });
 test('11:40 call: the days of several tub sentences are merged (14 + 15)',async()=>{
  const r=await wt(5);assert.match(r.reply,/A faház mellé dézsafürdőt is kért: április 14\. és április 15\., öt főre, összesen hatvan ezer forint/);
- const a=await wt(6);assert.equal(a.source,'accept_email');assert.match(a.reply,/A dézsát is felírtam \(április 14\. és április 15\.\)\. A foglaláshoz/);
+ const a=await wt(6);assert.equal(a.source,'accept_email');assert.match(a.reply,/A dézsát is felírtam \(április 14\. és április 15\.\): a dézsa díja összesen hatvan ezer forint, ezt a helyszínen kell rendezni\. A foglaláshoz/);
 });
 test('11:40 call: „azt rögzítette?” → confirmed with the days; name and e-mail not asked again',async()=>{
  const r=await wt(9);assert.equal(r.source,'tub');

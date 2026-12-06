@@ -13,7 +13,7 @@ test('tub tariff has one source: chatbot data equals the business rules',()=>{
 
 test('confirmed tariff: one sentence with the price; unconfirmed: no amount at all',()=>{
  const priced=buildReplyDraft({...ask,operationalRules:BUSINESS.operationalRules});
- assert.match(priced,/Dézsa külön bérelhető: 30 000 Ft\/24 óra 6 főig, felette \+4 000 Ft\/fő; a szabad időpontot külön ellenőrizzük\./);
+ assert.match(priced,/Dézsa külön bérelhető: 30 000 Ft\/24 óra 6 főig, felette \+4 000 Ft\/fő, a díjat a helyszínen kell rendezni; a szabad időpontot külön ellenőrizzük\./);
  const unpriced=buildReplyDraft({...ask,operationalRules:{...BUSINESS.operationalRules,hotTubFeeVerified:false}});
  assert.match(unpriced,/Dézsa külön bérelhető; a szabad időpontot és a díjat külön ellenőrizzük\./);
  assert.doesNotMatch(unpriced,/30 000|4 000/);

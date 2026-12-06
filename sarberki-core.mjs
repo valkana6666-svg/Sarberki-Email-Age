@@ -1003,15 +1003,15 @@ export function capacityOptionText(guests,language='hu'){
 }
 
 // One short hot-tub sentence for every channel (owner principle 2026-11-04). The tariff comes only from
-// BUSINESS.hotTubRentalRules; without the confirmation flag no amount is ever stated.
+// BUSINESS.hotTubRentalRules (owner 2026-12-06: the hot tub fee is paid on site); without the confirmation flag no amount is ever stated.
 export function hotTubSentence(lang='hu',priced=BUSINESS.operationalRules.hotTubFeeVerified===true){
   const t=BUSINESS.hotTubRentalRules,ft=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' Ft';
   const l=['hu','de','en','si'].includes(lang)?lang:'hu';
   return (priced?{
-    hu:`Dézsa külön bérelhető: ${ft(t.baseHufPer24Hours)}/24 óra ${t.includedPeople} főig, felette +${ft(t.extraPersonHufPer24Hours)}/fő; a szabad időpontot külön ellenőrizzük.`,
-    de:`Das Badefass kann separat gemietet werden: ${ft(t.baseHufPer24Hours)}/24 Stunden bis ${t.includedPeople} Personen, darüber +${ft(t.extraPersonHufPer24Hours)}/Person; den freien Termin prüfen wir gesondert.`,
-    en:`The hot tub can be rented separately: ${ft(t.baseHufPer24Hours)}/24 hours for up to ${t.includedPeople} guests, then +${ft(t.extraPersonHufPer24Hours)} per person; we will check the free time slot separately.`,
-    si:`Masažno kad lahko najamete posebej: ${ft(t.baseHufPer24Hours)}/24 ur za največ ${t.includedPeople} oseb, nato +${ft(t.extraPersonHufPer24Hours)}/osebo; prost termin preverimo posebej.`
+    hu:`Dézsa külön bérelhető: ${ft(t.baseHufPer24Hours)}/24 óra ${t.includedPeople} főig, felette +${ft(t.extraPersonHufPer24Hours)}/fő, a díjat a helyszínen kell rendezni; a szabad időpontot külön ellenőrizzük.`,
+    de:`Das Badefass kann separat gemietet werden: ${ft(t.baseHufPer24Hours)}/24 Stunden bis ${t.includedPeople} Personen, darüber +${ft(t.extraPersonHufPer24Hours)}/Person, zahlbar vor Ort; den freien Termin prüfen wir gesondert.`,
+    en:`The hot tub can be rented separately: ${ft(t.baseHufPer24Hours)}/24 hours for up to ${t.includedPeople} guests, then +${ft(t.extraPersonHufPer24Hours)} per person, payable on site; we will check the free time slot separately.`,
+    si:`Masažno kad lahko najamete posebej: ${ft(t.baseHufPer24Hours)}/24 ur za največ ${t.includedPeople} oseb, nato +${ft(t.extraPersonHufPer24Hours)}/osebo, plačljivo na kraju samem; prost termin preverimo posebej.`
   }:{
     hu:'Dézsa külön bérelhető; a szabad időpontot és a díjat külön ellenőrizzük.',
     de:'Das Badefass kann separat gemietet werden; freien Termin und Preis prüfen wir gesondert.',

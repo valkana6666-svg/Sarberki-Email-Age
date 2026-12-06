@@ -895,7 +895,7 @@ test('hot-tub questions always state separate rental when business rules say so'
     cabin:'Deluxe',
     operationalRules:BUSINESS.operationalRules
   });
-  assert.match(reply,/Dézsa külön bérelhető: 30 000 Ft\/24 óra 6 főig, felette \+4 000 Ft\/fő; a szabad időpontot külön ellenőrizzük\./u);
+  assert.match(reply,/Dézsa külön bérelhető: 30 000 Ft\/24 óra 6 főig, felette \+4 000 Ft\/fő, a díjat a helyszínen kell rendezni; a szabad időpontot külön ellenőrizzük\./u);
 });
 
 
