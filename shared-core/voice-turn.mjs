@@ -13,6 +13,7 @@ import {depositPolicyForBooking} from '../sarberki-core.mjs';
 import {cabinPriceInfo} from '../business/sarberki/cabin-price-info.mjs';
 import {cabinQuestionAnswer} from '../business/sarberki/cabin-question.mjs';
 import {allCabinsFollowUp} from '../business/sarberki/cabin-descriptions.mjs';
+import {normalizeSpokenEmail,speakEmail} from './voice-request.mjs';
 import {callTubState,tubDays,tubPricePer24h,isTubTurn,isTubRequest,tubTexts,parseTubRequest,tubReply,outsideDays,tubDayList,namedDays} from './voice-tub.mjs';
 import {chatbotReply} from '../chatbot-v1.mjs';
 const cabinPriceQuestion=t=>chatbotReply({message:t}).intent==='price';
@@ -238,6 +239,28 @@ export function voiceFacts(utterances,{language='auto',clock=()=>new Date(),ques
  const facts=requestFacts(s.snapshot());
  return {facts,language:s.language,hotTub:!!facts&&hotTubWished(utterances)};
 }
+// „Még egyszer olvasd vissza az e-mail-címet” (owner's call 2026-12-06 13:38): the caller's OWN address is read back,
+// never the guest-house address. A question about our address („Mi az e-mail-címetek?”) is not a read-back.
+const READ_BACK=/(?:vissza\p{L}*|még\s+egyszer|ismét\p{L}*|megismétel\p{L}*|ellenőriz\p{L}*|címem\p{L}*|amit\s+(?:meg)?(?:adtam|mondtam)|általam|megadott|read\s+(?:it\s+)?back|repeat|again|my\s+(?:e-?mail|address)|wiederhol\p{L}*|nochmal|noch\s+einmal|meine\s+(?:e-?mail|adresse)|ponovi\p{L}*|še\s+enkrat|moj\p{L}*\s+(?:e-?pošt|naslov))/iu;
+const MAIL_WORD=/e-?\s?mail|imél|címe?m?\p{L}*|address|adresse|e-?pošt\p{L}*|naslov\p{L}*/iu;
+const OUR_ADDRESS=/címetek|címük|elérhetőség|info|your\s+(?:e-?mail|address)|ihre?\s+(?:e-?mail|adresse)|vaš\p{L}*\s+(?:e-?pošt|naslov)/iu;
+const MARKER=/^(?:e-?mail\p{L}*|email\p{L}*|imél\p{L}*|cím\p{L}*|address|adresse|naslov\p{L}*|e-?pošt\p{L}*|pedig|az|a|is|ist|is:|je|:)$/iu;
+// The address the caller dictated last (the words after „e-mail-cím …” or the written address), or null.
+export function dictatedEmail(utterances){
+ for(const u of [...utterances].reverse().map(String)){
+  const w=u.match(/[^\s@<>"(),;:]+@[^\s@<>"(),;:]+/);if(w){const a=normalizeSpokenEmail(w[0].replace(/[.!?]+$/,''));if(a)return a;}
+  if(!/(?<!\p{L})(?:kukac|at|afna)(?!\p{L})/iu.test(u))continue;
+  const words=u.replace(/[,;!?]/g,' ').split(/\s+/).filter(Boolean);
+  let start=-1;words.forEach((x,i)=>{if(/^(?:e-?mail|email|imél|cím|address|adresse|naslov|e-?pošt)/iu.test(x.replace(/[.:]+$/,'')))start=i;});
+  if(start<0)continue;
+  while(start+1<words.length&&MARKER.test(words[start+1].replace(/[.:]+$/,'')))start++;
+  const a=normalizeSpokenEmail(words.slice(start+1).join(' '));if(a)return a;
+ }
+ return null;
+}
+const NO_MAIL_YET={hu:'Még nem adott meg e-mail-címet. Kérem, mondja meg lassan és tagoltan.',de:'Sie haben noch keine E-Mail-Adresse genannt. Bitte sagen Sie sie langsam und deutlich.',
+ en:'You have not given an e-mail address yet. Please say it slowly and clearly.',si:'E-poštnega naslova še niste navedli. Prosim, povejte ga počasi in razločno.'};
+const READ_BACK_TEXT={hu:a=>`Az Ön által megadott e-mail-cím: ${a}.`,de:a=>`Die von Ihnen angegebene E-Mail-Adresse: ${a}.`,en:a=>`The e-mail address you gave: ${a}.`,si:a=>`E-poštni naslov, ki ste ga navedli: ${a}.`};
 export async function voiceTurn({utterances,language='auto',clock=()=>new Date(),offerFn=null,assistFn=null,classifyFn=null,intake=false,booked=false}){
  if(!Array.isArray(utterances)||!utterances.length)return {reply:null,reason:'NO_UTTERANCE'};
  // Owner 2026-12-02: the language model first reads what each sentence is (question / booking details / …).
@@ -287,6 +310,9 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  }
  const lang=s.language,snap=s.snapshot(),facts=requestFacts(snap),last=normalizeSpoken(utterances.at(-1));
  const changed=JSON.stringify(facts)!==before;
+ {const said=String(utterances.at(-1)),ask=MAIL_WORD.test(said)&&READ_BACK.test(said)&&!OUR_ADDRESS.test(said),addr=ask?dictatedEmail(utterances.slice(0,-1)):null;
+  if(addr)return {reply:(READ_BACK_TEXT[lang]||READ_BACK_TEXT.hu)(speakEmail(addr,lang)),language:lang,source:'email_read_back',facts,offer:null};
+  if(ask)return {reply:NO_MAIL_YET[lang]||NO_MAIL_YET.hu,language:lang,source:'email_read_back',facts,offer:null};}
  if(facts&&hotTubWished(utterances))facts.hotTub=true;
  let text=r.text,source='engine',offer=null;
  const stayAsk=stayQuestion(utterances,last);

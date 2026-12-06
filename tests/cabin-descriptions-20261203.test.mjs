@@ -16,7 +16,7 @@ const all=async(q,re)=>{const c=chat(q);assert.equal(c.decision,null,q);assert.m
 test('general question: the introduction, with the own rentable tub for VIP, Family and Deluxe',async()=>{
  await all('Milyen a VIP faház?',/kétszintes, klimatizált, prémium.*saját dézsa.*külön bérelhető/s);
  await all('Mitől VIP a VIP faház?',/prémium belső kialakítású/);
- await all('Mesélne a családi faházról?',/A Családi faház kétszintes.*Saját dézsa/s);
+ await all('Mesélne a családi faházról?',/A Családi faház kétszintes.*Saját stégje.*saját dézsa/s);
  await all('Milyen a deluxe faház?',/finn stílusú, földszintes.*Saját stégje.*saját dézsa/s);
  await all('Mi az az osztott faház?',/három külön foglalható.*saját dézsa nincs/s);
 });

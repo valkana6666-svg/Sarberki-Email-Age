@@ -1,0 +1,32 @@
+// Owner's call 2026-12-06 13:38: after the booking was saved, „Még egyszer olvasd vissza az e-mail címet.” was answered
+// with the guest-house address. The caller's OWN dictated address is read back (digits one by one); never ours.
+// Same call: „De a Lux faházhoz tartozik klíma?” = Deluxe. Owner 12-06: the Family introduction names its own jetty.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {voiceTurn,dictatedEmail} from '../shared-core/voice-turn.mjs';
+import {cabinFactAnswers,cabinsIn} from '../business/sarberki/cabin-descriptions.mjs';
+
+const clock=()=>new Date('2026-12-06T13:40:00Z');
+const B=['Szeretnék foglalni egy Deluxe faházat április 22-től április 25-éig, négy felnőtt részére, gyerek nélkül.','Igen, szeretném lefoglalni.'];
+const turn=u=>voiceTurn({utterances:[...B,...u],clock,intake:true});
+
+test('read back after the save: the dictated address, never info@',async()=>{
+ const r=await turn(['Teszt Pista a név. Az e-mail cím pedig teszt6666@example.test.','Igen, jól értetted és rögzítheted.','Még egyszer olvasd vissza az e-mail címet.']);
+ assert.equal(r.source,'email_read_back');assert.equal(r.reply,'Az Ön által megadott e-mail-cím: teszt hat hat hat hat kukac example pont test.');
+ assert.doesNotMatch(r.reply,/info|sarberkito/);
+});
+test('spoken address (kukac/pont) and other wordings; the latest dictation wins',async()=>{
+ assert.match((await turn(['Teszt Elek vagyok, az e-mail-címem kovacs pont anna kukac gmail pont com.','Mi is volt az e-mail címem?'])).reply,/kovacs pont anna kukac gmail pont com\.$/);
+ assert.equal(dictatedEmail(['e-mail: elso kukac example pont test','javítom, az e-mail-cím masodik kukac example pont test']),'masodik@example.test');
+ assert.equal(dictatedEmail(['Teszt Elek a név, minden rendben.']),null);
+});
+test('no address yet → asked for it; a question about OUR address is not a read-back',async()=>{
+ assert.match((await turn(['Még egyszer olvasd vissza az e-mail címet.'])).reply,/^Még nem adott meg e-mail-címet/);
+ assert.notEqual((await turn(['Teszt Elek, e-mail kitalalt kukac example pont test','Mi az e-mail címetek?'])).source,'email_read_back');
+});
+test('„De a Lux” / „de luxe” = Deluxe; the Family introduction names the own jetty (HU/DE/EN/SI)',()=>{
+ assert.deepEqual(cabinsIn('De a Lux faházhoz tartozik klíma?'),['deluxe']);assert.deepEqual(cabinsIn('a de luxe házban'),['deluxe']);
+ assert.deepEqual(cabinFactAnswers('De a Lux faházhoz tartozik klíma?','hu').lines,['A Deluxe faház klimatizált.']);
+ for(const [q,l,re] of [['Milyen a családi faház?','hu',/Saját stégje van/],['Wie ist das Familienhaus?','de',/eigenen Steg/],['What is the family cabin like?','en',/own jetty/],['Kakšna je družinska hiška?','si',/lasten pomol/]])
+  assert.match(cabinFactAnswers(q,l).lines[0]||'',re,q);
+});
