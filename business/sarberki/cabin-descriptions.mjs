@@ -23,6 +23,14 @@ export function cabinsIn(text){
  if(/osztott|oszt\s*haz|split|geteilt|deljen|apartman|apartment|apartma|wohnung|(^|[^a-z])[abc][ -]?(egyseg|einheit|unit|enot|apartman|apartment)/.test(t))out.push('split');
  return out;
 }
+// A self-correction („a családi… bocsánat, az osztott faháznak”, „nem a VIP, hanem a Deluxe”, „sorry, I mean”) → only
+// the cabin named after the last correction word is answered (owner 2026-12-06, call 13:38).
+const CORRECTION=/(?<![a-z])(?:bocsanat|elnezest|pardon|vagyis|azaz|helyesebben|javitom|hanem|sorry|i\s+mean|rather|entschuldigung|ich\s+meine|oprostite|pravzaprav)(?![a-z])/g;
+export function correctedCabins(text){
+ const t=fold(text);let last=-1;for(const m of t.matchAll(CORRECTION))last=m.index+m[0].length;
+ if(last>=0){const after=cabinsIn(t.slice(last));if(after.length)return after;}
+ return cabinsIn(text);
+}
 function splitUnit(t){
  const m=t.match(/(^|[^a-z])([abc])[ -]?(egyseg|einheit|unit|enot|apartman|apartment|apartma|-?ban|-?ben|-?ba|-?be)([^a-z]|$)/);
  if(m)return m[2].toUpperCase();
@@ -147,7 +155,7 @@ function featureAnswer(cabin,feature,lang,t){
 
 // Cabin lines for a guest message: {lines, covers} – covers: the general fact ids these lines replace.
 export function cabinFactAnswers(text='',language='hu'){
- const lang=LANGS.includes(language)?language:'hu',t=fold(text),all=ALL.test(t),cabins=all?ALL_TYPES:cabinsIn(text);
+ const lang=LANGS.includes(language)?language:'hu',t=fold(text),all=ALL.test(t),cabins=all?ALL_TYPES:correctedCabins(text);
  const out={lines:[],covers:new Set()};
  if(!cabins.length)return out; // no cabin named: the general facts (and the approved pier line in sarberki-core.mjs)
  const asked=Object.keys(FEATURES).filter(f=>FEATURES[f].test(t)&&!(f==='beds'&&/hany\s*(fo|fot|szemely)|fer(nek)?\s*el|how many|wie viele|koliko/.test(t)&&!/agy|bed|bett|postelj/.test(t)));

@@ -30,3 +30,13 @@ test('„De a Lux” / „de luxe” = Deluxe; the Family introduction names the
  for(const [q,l,re] of [['Milyen a családi faház?','hu',/Saját stégje van/],['Wie ist das Familienhaus?','de',/eigenen Steg/],['What is the family cabin like?','en',/own jetty/],['Kakšna je družinska hiška?','si',/lasten pomol/]])
   assert.match(cabinFactAnswers(q,l).lines[0]||'',re,q);
 });
+
+// Owner 2026-12-06 („legyen csak a javított ház”): a self-correction answers only the cabin named after it.
+test('self-correction: only the corrected cabin; „illetve” (= and) keeps both',async()=>{
+ const q='Milyen elosztása van a családi faháznak? Olyan, ami a csa-- ööö, bocsánat, milyen elosztása van az osztott faháznak?';
+ const r=await voiceTurn({utterances:[q],clock});assert.match(r.reply,/^Az A és a B egység lent van/);assert.doesNotMatch(r.reply,/Családi/);
+ assert.deepEqual(cabinFactAnswers('Nem a VIP, hanem a Deluxe faházban van mosogatógép?','hu').lines,['A Deluxe faházban nincs mosogatógép, mosogatógép csak a VIP faházban van.']);
+ assert.deepEqual(cabinFactAnswers('Is there a dishwasher in the family cabin, sorry, I mean the VIP cabin?','en').lines,['The VIP cabin has a dishwasher.']);
+ assert.equal(cabinFactAnswers('Van klíma a VIP-ben, illetve a családi faházban?','hu').lines.length,2);
+ assert.equal(cabinFactAnswers('Elnézést, a VIP faházban van klíma?','hu').lines[0],'A VIP faház klimatizált.');
+});
