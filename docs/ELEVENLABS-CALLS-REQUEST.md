@@ -1,4 +1,4 @@
-# ElevenLabs TEST calls read (owner 2026-12-06: phone booking restarted the whole flow after the hot tub question)
+# ElevenLabs TEST calls read (owner 2026-12-06 retest: hot tub question failed again)
 DAY=2026-12-06
 
 ```
