@@ -121,7 +121,8 @@ function stayQuestion(utterances,last){
  return !(short&&utterances.length>1&&SIDE_TOPIC.test(String(utterances.at(-2))));
 }
 const STAY_ASK=/mennyi|mennyibe|(?<!\p{L})ár(?:a|at)?(?!\p{L})|összesen|osszesen|kerül|kerul|szabad|kiadó|kiado|kost|preis|insgesamt|frei|how\s+much|price|cost|total|available|koliko|cena|stane|skupaj|prost/iu;
-const ACCEPT=/lefoglal|foglaln[áa]|foglalom|szeretném\s+(?:lefoglalni|foglalni)|elfogad|megfelel|ezt\s+kér|azt\s+kér|book\s+it|we'?ll\s+take|i'?ll\s+take|let'?s\s+book|buchen|nehmen\s+(?:wir|es)|rezerviral|rezervirati|vzamemo/iu;
+// Owner's call 2026-12-06: „Rendben, akkor szeretnék foglalni.” was not a booking wish → the whole stay was asked again.
+const ACCEPT=/lefoglal|foglaln[áa]|foglalom|szeretn[ée]\p{L}*\s+(?:most\s+)?(?:le)?foglalni|(?:akar\p{L}*|kívánunk|kívánok)\s+(?:le)?foglalni|foglalni\s+(?:szeretn|akar)|(?:like|want)\s+to\s+(?:book|reserve)|reservieren|elfogad|megfelel|ezt\s+kér|azt\s+kér|book\s+it|we'?ll\s+take|i'?ll\s+take|let'?s\s+book|buchen|nehmen\s+(?:wir|es)|rezerviral|rezervirati|vzamemo/iu;
 const ACCEPT_REPLY={hu:'Köszönjük, örülünk, hogy megfelel! Ezen a vonalon most nem tudjuk véglegesíteni a foglalást. Kérjük, küldje el az igényét a honlapunk chatjében vagy e-mailben, és munkatársunk visszaigazolja.',
  de:'Vielen Dank, schön, dass es passt! Über diese Leitung können wir die Buchung derzeit nicht abschließen. Bitte senden Sie Ihre Anfrage über den Chat auf unserer Website oder per E-Mail – unser Team bestätigt sie.',
  en:"Thank you, glad it suits you! We can't complete the booking on this line yet. Please send your request through the chat on our website or by e-mail, and our team will confirm it.",
@@ -213,7 +214,9 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  const stayAsk=stayQuestion(utterances,last);
  const nameOnly=facts&&!changed&&!booked&&NAME_ONLY.test(String(utterances.at(-1)))&&!/\d|@|kukac/iu.test(String(utterances.at(-1)))&&utterances.slice(0,-1).some(u=>{const n=normalizeSpoken(u);return ACCEPT.test(n)||YES_ONLY.test(n);});
  if(nameOnly)return {reply:speakable(ASK_EMAIL_ONLY[s.language]||ASK_EMAIL_ONLY.hu,450,s.language),language:s.language,source:'ask_email',facts:{arrival:snap.dates?.arrival??null,departure:snap.dates?.departure??null,adults:Number.isInteger(snap.adults)?snap.adults:null,children:Number.isInteger(snap.children)?snap.children:null,cabin:snap.cabin||null},offer:null};
- if(facts&&!changed&&(ACCEPT.test(last)||!booked&&YES_ONLY.test(last))&&!stayAsk){
+ // A booking wish the shared engine read as „booking” while the stay is complete: never ask the whole stay again.
+ const bookWish=facts&&!changed&&!stayAsk&&r.response?.intent==='booking'&&!/\?|hogyan|hogy\s+lehet|how|wie|kako/iu.test(last);
+ if(facts&&!changed&&(ACCEPT.test(last)||bookWish||!booked&&YES_ONLY.test(last))&&!stayAsk){
   // Wants to book: now the deposit and the deadline (owner 2026-11-25), then the honest „this line cannot book yet”.
   let terms='';
   if(offerFn){try{const o=await offerFn({facts,language:lang});
