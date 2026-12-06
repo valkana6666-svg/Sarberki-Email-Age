@@ -56,7 +56,8 @@ function capacity(ks,lang){
 const CHOICE=/erdekel|legyen|kern[ea]|kerem|kerjuk|szeretn|valaszt|inkabb|lefoglal|foglaln|interessier|nehmen|mochten|hatten gern|interested|we'?ll take|i'?d like|zanima|vzeli|zelimo|zelim/;
 export function cabinChoice(message){
  const t=fold(message);
- return cabinOf(t).length===1&&(CHOICE.test(t)||PRICE.test(t))&&!CAPACITY.test(t)&&!LAYOUT.test(t)&&!TUB.test(t);
+ const bare=t.replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).length<=3&&!/\?/.test(t); // „Deluxe faház” (a chip or a typed answer)
+ return cabinOf(t).length===1&&(bare||CHOICE.test(t)||PRICE.test(t))&&!CAPACITY.test(t)&&!LAYOUT.test(t)&&!TUB.test(t);
 }
 // The answer to a cabin question without stay facts, or null (then the message goes on as before).
 // hasStayFacts: the message itself carries dates or a party size (then it is a booking update, not a question).

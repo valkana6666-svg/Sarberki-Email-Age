@@ -112,12 +112,12 @@ test('booking FAQ without new stay facts remains informational in an active inqu
  assert.equal(result.response.intent,'booking');assert.equal(result.decision,null);
  assert.match(result.text,/külön visszaigazolás/u);assert.deepEqual(chat.snapshot(),before);
 });
-test('standalone booking FAQ and date message do not create an active inquiry',()=>{
- for(const message of ['Hogyan válik érvényessé a foglalás?','2026. november 26-tól 28-ig szeretnénk foglalni.']){
-  const chat=createChatInquirySession({clock:()=>now}),result=chat.reply(message);
-  assert.equal(result.response.intent,'booking');assert.equal(result.decision,null);
-  assert.deepEqual(chat.snapshot(),{});
- }
+test('standalone booking FAQ does not create an active inquiry; dates with a booking wish open it (owner 2026-12-06)',()=>{
+ const chat=createChatInquirySession({clock:()=>now}),result=chat.reply('Hogyan válik érvényessé a foglalás?');
+ assert.equal(result.response.intent,'booking');assert.equal(result.decision,null);assert.deepEqual(chat.snapshot(),{});
+ // Owner chat test 2026-12-06: „… szeretnénk foglalni” with the dates asked for the dates again; now the party is asked.
+ const dated=createChatInquirySession({clock:()=>now}),r=dated.reply('2026. november 26-tól 28-ig szeretnénk foglalni.');
+ assert.ok(r.decision);assert.ok(r.decision.missing.includes('adults')||r.decision.missing.includes('children_status'));
 });
 
 test('demo check 2026-11-11: dates + party in the first message open the booking conversation in all four languages',()=>{

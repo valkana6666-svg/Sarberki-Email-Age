@@ -82,7 +82,7 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
  function showChips(list){
   chipBox.replaceChildren();chipBox.hidden=!list.length;
   for(const text of list){const b=document.createElement('button');b.type='button';b.className='chat-chip';b.textContent=text;
-   b.addEventListener('click',()=>{input.value=text;input.setCustomValidity('');form.requestSubmit();});chipBox.append(b);}
+   b.addEventListener('click',()=>{input.value=text;input.setCustomValidity('');chipSent=text;form.requestSubmit();});chipBox.append(b);}
  }
  // Owner 2026-11-19: as soon as dates, party and type are clear, the chat checks the free cabin and the price at once.
  let autoOffer=null; // {key, offer}
@@ -216,10 +216,13 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
  }
  // Owner 2026-12-02: the language model first reads what the message is (question / booking details / …); a pure
  // question never changes the stay. Without the model (or after 4 s) the rules answer alone, as before.
- let asking=0;
+ let asking=0,chipSent=null;
  function submit(event){
   event.preventDefault();const question=input.value.trim();if(!question||input.readOnly)return;
-  if(!intentProvider)return answer(question,null);
+  // Owner chat test 2026-12-06: a tapped chip („Deluxe faház”, „2 felnőtt, gyerek nélkül”) is the guest's answer to the
+  // stay question, never a separate question – it goes straight to the booking engine (no model label).
+  const chip=chipSent===question;chipSent=null;
+  if(!intentProvider||chip)return answer(question,null);
   const my=++asking;input.readOnly=true;
   intentProvider({messages:[...said,question]}).catch(()=>null).then(label=>{if(my!==asking)return;input.readOnly=false;answer(question,label);});
  }

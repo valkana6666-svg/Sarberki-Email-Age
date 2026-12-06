@@ -36,3 +36,19 @@ test('cabin questions stay questions: capacity, layout, tub, two cabins; no stay
  assert.ok(cabinQuestionAnswer('Mennyibe kerül a VIP faház egy éjszakára?','hu'));
  const s=start();const r=s.reply('Hány fő fér el a Deluxe faházban?');assert.equal(r.decision,null);
 });
+// Owner 2026-12-06 (second test): the chips lost the thread – „Deluxe faház” (labelled a question by the model) got
+// the cabin's base price, and „Szeptember 13-tól 16-ig szeretnénk foglalni.” asked for the dates again.
+const fresh=()=>createChatInquirySession({clock:()=>new Date('2026-12-06T10:00:00Z')});
+test('dates with a booking wish open the booking; the party chip and the cabin chip continue it (any model label)',()=>{
+ for(const asked of [false,true]){
+  const s=fresh();
+  const d=s.reply('Szeptember 13-tól 16-ig szeretnénk foglalni.');assert.ok(d.decision);assert.doesNotMatch(d.text,/írja meg az érkezés és távozás/);
+  assert.ok(s.reply('2 felnőtt és 2 gyerek',{question:asked}).decision);
+  assert.ok(s.reply('5 és 8 évesek').decision); // typed by the guest
+  const c=s.reply('Deluxe faház',{question:asked});assert.ok(c.decision);
+  assert.deepEqual(requestFacts(s.snapshot()),{arrival:'2027-09-13',departure:'2027-09-16',adults:2,children:2,childAges:[5,8],cabin:'deluxe',units:1});
+ }
+});
+test('a bare cabin name without a stay is still the general answer path (no stay invented)',()=>{
+ const s=fresh();const r=s.reply('Deluxe faház',{question:true});assert.equal(requestFacts(s.snapshot()),null);void r;
+});

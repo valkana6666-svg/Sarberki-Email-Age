@@ -162,7 +162,10 @@ export function createChatInquirySession({language='auto',clock=()=>new Date()}=
     // Chat test 2026-11-16: a stay given in pieces ("foglalnék" → "Deluxe" → "június 1-4" → "négyen") opens the booking
     // once the dates and a cabin or party size are known, instead of answering each piece as a separate question.
     const party=Number.isInteger(early.adults)||Number.isInteger(early.guests);
-    if(!(early.dates&&(party||early.cabin)&&(faq.intent==='unknown'||faq.intent==='booking'||faq.intent==='cabins'||seen.dates||Number.isInteger(seen.adults)||Number.isInteger(seen.guests))))
+    // Owner chat test 2026-12-06: „Szeptember 13-tól 16-ig szeretnénk foglalni.” asked for the dates again – dates with a
+    // booking wish open the booking (the party is asked next, the dates kept).
+    const datesToBook=!!seen.dates&&(faq.intent==='booking'||/foglal|book|buchen|reserv|rezerv/iu.test(message));
+    if(!(early.dates&&(party||early.cabin||datesToBook)&&(faq.intent==='unknown'||faq.intent==='booking'||faq.intent==='cabins'||seen.dates||Number.isInteger(seen.adults)||Number.isInteger(seen.guests))))
      return {response:faq,text:faq.reply,operatorReviewText:renderChatbotIntent(faq.intent,'hu'),decision:null,noAssist:FIXED_FACT_INTENTS.has(faq.intent)};
     bookingContext=true;
    }
