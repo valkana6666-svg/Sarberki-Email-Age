@@ -77,7 +77,7 @@ export function previoBookingWriter(env,fetchImpl=globalThis.fetch,{pauseMs=5000
   },
   // Modification: find the reservation by its voucher (old dates), require exactly one room, send the change, then
   // read it back at the new dates. A changed outcome that cannot be read back -> PREVIO_MODIFY_UNVERIFIED.
-  async modifyBooking({tenantId,caseId,resId,oldValues,values,cabin,unit,totalHuf}){
+  async modifyBooking({tenantId,caseId,resId,oldValues,values,cabin,unit,totalHuf,optionExpiresUtc=null}){
    const voucher=voucherFor({tenantId,caseId});
    const rows=async v=>{const text=await post('/x1/hotel/searchReservations',buildVoucherSearchXml({hotelId:'73521',voucher,arrival:v.arrival,departure:v.departure}));
     if(/<error>/.test(text))fail('PREVIO_SEARCH_FAILED');
@@ -86,7 +86,7 @@ export function previoBookingWriter(env,fetchImpl=globalThis.fetch,{pauseMs=5000
       from:b.match(/<term>\s*<from>(\d{4}-\d{2}-\d{2})/)?.[1],to:b.match(/<term>[\s\S]*?<to>(\d{4}-\d{2}-\d{2})/)?.[1]}));};
    const before=await rows(oldValues);
    if(before.length!==1||![1,2].includes(before[0].statusId))fail('PREVIO_BOOKING_NOT_ACTIVE');
-   const req=buildModifyXml({resId,comId:before[0].comId,cabin,unit,values,totalHuf});
+   const req=buildModifyXml({resId,comId:before[0].comId,cabin,unit,values,totalHuf,optionExpiresUtc});
    const result=parseReservationResponse(await post('/x1/hotel/reservation',req.xml));
    if(!result.ok)fail(result.code);
    const after=await rows(values);
@@ -119,6 +119,18 @@ export function previoBookingWriter(env,fetchImpl=globalThis.fetch,{pauseMs=5000
    const after=(await find()).find(r=>r.resId===before[0].resId);
    if(!after||!add.every(l=>flat(after.note).includes(flat(l))))fail('PREVIO_NOTE_UNVERIFIED');
    return {resId:before[0].resId,added:add.length};
+  },
+  // Owner 2026-12-06 (PERM-20261206-COLLISION-SELF-CANCEL): cancel the case's OWN option (status 1, by its voucher and
+  // resId) that lost a concurrent collision, then read back status 7. Never another reservation, never a confirmed one.
+  async cancelOwnOption({tenantId,caseId,resId,arrival,departure}){
+   const req={hotelId:'73521',voucher:voucherFor({tenantId,caseId}),arrival,departure};
+   const before=(await findOwn(req)).filter(r=>r.resId===resId);
+   if(before.length!==1||before[0].statusId!==1)fail('PREVIO_BOOKING_NOT_ACTIVE');
+   const result=parseReservationResponse(await post('/x1/hotel/reservation',buildStatusXml({resId,status:'cancelled'}).xml));
+   if(!result.ok)fail(result.code);
+   const after=(await findOwn(req)).filter(r=>r.resId===resId);
+   if(after.length!==1||after[0].statusId!==7)fail('PREVIO_CANCEL_UNVERIFIED');
+   return true;
   },
   async setStatus({resId,status}){
    const result=parseReservationResponse(await post('/x1/hotel/reservation',buildStatusXml({resId,status}).xml));

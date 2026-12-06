@@ -6,7 +6,7 @@
 // one case = one booking number. Any failure leaves the case as it is (the one-click step still works).
 import {previoBookingWriter} from './server-previo-booking-sync.mjs';
 import {previoTotalHuf} from './server-test-mailbox-confirm.mjs';
-import {previoUnitChecker} from './server-previo-unit-check.mjs';
+import {previoUnitChecker,previoCollisionChecker} from './server-previo-unit-check.mjs';
 import {offerCheck} from './server-chat-offer.mjs';
 import {unitsForCabin} from './server-test-mailbox-confirm.mjs';
 import {fetchPublicPriceReference} from '../price-source/public-price-fallback.mjs';
@@ -20,7 +20,7 @@ export const PREFILL_OPTION_HOURS=48;
 // Owner 2026-11-26 (PERM-20261126-VOICE-OPTION): the phone assistant uses the same pre-fill with channel 'phone' – own
 // switch VOICE_INTAKE=test-only, Previo source „telefon” and its own staff note.
 export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantId,caseId,facts,name,email,phone,channel='chat',mainNote=null,
- quoteFn=fetchPublicPriceReference,writer=undefined,unitCheckFn=undefined,historyFn=undefined,pricing=null,now=()=>Date.now()}={}){
+ quoteFn=fetchPublicPriceReference,writer=undefined,unitCheckFn=undefined,historyFn=undefined,collideFn=undefined,collisionPauseMs=1500,pricing=null,now=()=>Date.now()}={}){
  if(!['chat','phone'].includes(channel))return {status:'off'};
  if((channel==='phone'?env?.VOICE_INTAKE:env?.CHAT_PREVIO_PREFILL)!==PREFILL_SWITCH)return {status:'off'};
  const w=writer===undefined?previoBookingWriter(env,fetchImpl):writer,check=unitCheckFn===undefined?previoUnitChecker(env,fetchImpl):unitCheckFn;
@@ -42,15 +42,22 @@ export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantI
  // P0 collision safety (owner 2026-12-01): each unit is checked fresh just before the write. If Previo still refuses the
  // unit (another request or an outside booking took it in between: 1001 → UNIT_TAKEN), the next free unit of the SAME
  // type is tried; nothing else is retried, and success is reported only after Previo's own answer.
+ // Owner 2026-12-06 (PERM-20261206-COLLISION-SELF-CANCEL): Previo accepted two concurrent options on one unit, so every
+ // new option is checked after the write; the later one (higher resId) moves to the next free unit of the same type,
+ // or is cancelled (read back) when none is free. Real checker only with the real writer (tests inject their own).
+ const collide=collideFn===undefined?(writer===undefined?previoCollisionChecker(env,fetchImpl):null):collideFn;
+ const cabinUnits=unitsForCabin(input.cabin);
  let found=false,lastError=null;
- for(const unit of unitsForCabin(input.cabin)){
+ for(const unit of cabinUnits){
   let r=null;try{r=await check({unit,arrival:input.arrival,departure:input.departure});}catch{}
   if(r?.status!=='free')continue;
   found=true;
   try{
    const o=await w.createOption({tenantId,caseId,values,cabin:input.cabin,unit,contactName,contact,totalHuf:previoTotalHuf(quote), // owner 2026-11-27: Previo's price is gross (stay + tourist tax),
     optionExpiresUtc:new Date(now()+PREFILL_OPTION_HOURS*3600000).toISOString(),channel,note,...(mainNote?{mainNote}:{})});
-   return {status:'created',unit,resId:o.resId,created:o.created,returning:returning?.status??null};
+   if(o.created!==true||typeof collide!=='function')return {status:'created',unit,resId:o.resId,created:o.created,returning:returning?.status??null};
+   return await settleCollision({w,collide,check,tenantId,caseId,values,cabin:input.cabin,unit,rest:cabinUnits.slice(cabinUnits.indexOf(unit)+1),
+    resId:o.resId,totalHuf:previoTotalHuf(quote),optionExpiresUtc:new Date(now()+PREFILL_OPTION_HOURS*3600000).toISOString(),pauseMs:collisionPauseMs,returning:returning?.status??null});
   }catch(error){
    lastError=typeof error?.code==='string'?error.code:'WRITE';
    if(lastError!=='UNIT_TAKEN')return {status:'failed',reason:lastError};
@@ -58,6 +65,30 @@ export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantI
  }
  if(!found)return {status:'skipped',reason:'NO_FREE_UNIT'};
  return {status:'failed',reason:lastError||'UNIT_TAKEN'};
+}
+
+const pause=ms=>ms>0?new Promise(r=>setTimeout(r,ms)):Promise.resolve();
+// After our write: clear → keep; unknown (asked twice) → keep and say so (the staff check it); lost → move to the next
+// free unit of the same type (modify + read back, checked again), none left → cancel our own option (read back).
+export async function settleCollision({w,collide,check,tenantId,caseId,values,cabin,unit,rest,resId,totalHuf,optionExpiresUtc,pauseMs=1500,returning=null}){
+ let at=unit;const left=[...rest];
+ for(let round=0;round<=rest.length;round++){
+  let v='unknown';
+  for(let i=0;i<2&&v==='unknown';i++){await pause(pauseMs);try{v=await collide({unit:at,arrival:values.arrival,departure:values.departure,resId});}catch{v='unknown';}}
+  if(v!=='lost')return {status:'created',unit:at,resId,created:true,returning,...(v==='clear'?{}:{collision:'unknown'})};
+  let moved=false;
+  while(left.length&&!moved){
+   const u=left.shift();let r=null;try{r=await check({unit:u,arrival:values.arrival,departure:values.departure});}catch{}
+   if(r?.status!=='free')continue;
+   try{await w.modifyBooking({tenantId,caseId,resId,oldValues:values,values,cabin,unit:u,totalHuf,optionExpiresUtc});at=u;moved=true;}catch{}
+  }
+  if(!moved){
+   try{await w.cancelOwnOption({tenantId,caseId,resId,arrival:values.arrival,departure:values.departure});}
+   catch{return {status:'failed',reason:'COLLISION_CANCEL_FAILED',resId};}
+   return {status:'failed',reason:'UNIT_TAKEN',collisionCancelled:true,resId};
+  }
+ }
+ return {status:'created',unit:at,resId,created:true,returning,collision:'unknown'};
 }
 
 // Phone note: no comma/colon/dash (Previo drops them). „Telefonról érkezett” also marks it for the 48-hour expiry cancel (owner 2026-12-02).

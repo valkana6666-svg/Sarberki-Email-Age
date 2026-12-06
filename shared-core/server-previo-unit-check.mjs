@@ -74,6 +74,31 @@ export function previoOwnBookingFinder(env,fetchImpl){
  if(env?.PREVIO_READ_API_ENABLED!=='sandbox-73521-only'||String(env?.PREVIO_HOTEL_ID)!=='73521')return null;
  return args=>findOwnPrevioBooking({...args,apiKey:env.PREVIO_API_KEY,fetchImpl});
 }
+// Owner 2026-12-06 (PERM-20261206-COLLISION-SELF-CANCEL): Previo TEST accepted two concurrent options on one unit
+// (probe run 47619554951). After our write: another active reservation on the same unit and nights with a LOWER resId
+// (created first) → we lost; a higher one loses on its own side. Own reservation not visible → unknown.
+export function collisionVerdict(reservations,{objId,arrival,departure,resId}){
+ if(!reservations.some(r=>r.resId===resId))return 'unknown';
+ const others=reservations.filter(r=>r.objId===objId&&r.resId!==resId&&!FREEING.has(r.statusId)&&r.from&&r.to&&r.from<departure&&r.to>arrival);
+ return others.some(r=>!Number.isSafeInteger(r.resId)||r.resId<resId)?'lost':'clear';
+}
+export function previoCollisionChecker(env,fetchImpl=globalThis.fetch,{property=PREVIO_TEST_73521,timeoutMs=8000}={}){
+ if(env?.PREVIO_READ_API_ENABLED!=='sandbox-73521-only'||String(env?.PREVIO_HOTEL_ID)!=='73521')return null;
+ const apiKey=env.PREVIO_API_KEY;if(typeof apiKey!=='string'||!/^[A-Za-z0-9._~+/=-]{16,512}$/.test(apiKey))return null;
+ return async({unit,arrival,departure,resId})=>{
+  const objId=property.rooms?.[unit];
+  if(!Number.isSafeInteger(objId)||!day(arrival)||!day(departure)||!Number.isSafeInteger(resId))return 'unknown';
+  try{
+   const r=await fetchImpl(ORIGIN+'/x1/hotel/searchReservations',{method:'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(timeoutMs),
+    headers:{Authorization:'ApiKey '+apiKey,'Content-Type':'application/xml',Accept:'application/xml'},body:unitSearchXml({hotelId:property.hotelId,arrival,departure})});
+   if(!r.ok)return 'unknown';
+   const text=await r.text();
+   if(/<error>/.test(text)||!/<reservations/.test(text))return 'unknown';
+   return collisionVerdict(reservationsFromXml(text),{objId,arrival,departure,resId});
+  }catch{return 'unknown';}
+ };
+}
+
 export function previoUnitChecker(env,fetchImpl){
  if(env?.PREVIO_READ_API_ENABLED!=='sandbox-73521-only'||String(env?.PREVIO_HOTEL_ID)!=='73521')return null;
  return args=>checkPrevioUnit({...args,apiKey:env.PREVIO_API_KEY,fetchImpl});
