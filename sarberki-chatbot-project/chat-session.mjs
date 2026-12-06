@@ -20,7 +20,7 @@ const HANDOVER=/munkatárs|munkatars|élő\s+(?:személy|ember)|emberrel|visszah
 const THANKS=/^(?:[\p{L}]+[,!.]?\s+)?(?:köszi|köszönöm|koszonom|kösz|kosz|rendben|szuper|oké|ok(?:é|e)?|jó\s+lesz|mehet|danke|alles\s+klar|passt|super|thanks|thank\s+you|great|cool|sounds\s+good|perfect|hvala|velja|v\s+redu)(?![\p{L}])/iu;
 // A question about THIS stay (price, total, availability, deposit) stays a booking turn: the page shows the checked
 // offer again (live language test 2026-11-25: "How much is it in total?" got "cannot confirm" after the change above).
-const STAY_QUESTION=/mennyi|mennyibe|(?<!\p{L})ár(?:a|at)?(?!\p{L})|összesen|osszesen|kerül|kerul|szabad|foglal|előleg|eloleg|kost|preis|insgesamt|gesamt|frei|anzahlung|how\s+much|price|cost|total|available|deposit|koliko|cena|stane|skupaj|prost|predplačil|predplacil/iu;
+const STAY_QUESTION=/mennyi|mennyibe|(?<![\p{L}\d-])(?<!\d-)ár(?:a|at)?(?!\p{L})|összesen|osszesen|kerül|kerul|szabad|foglal|előleg|eloleg|kost|preis|insgesamt|gesamt|frei|anzahlung|how\s+much|price|cost|total|available|deposit|koliko|cena|stane|skupaj|prost|predplačil|predplacil/iu;
 const BOOK_WISH=/foglal|book|buchen|reserv|rezerv/iu;
 export function shortTurnKind(message){
  const t=String(message||'').trim();

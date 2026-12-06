@@ -120,7 +120,7 @@ function stayQuestion(utterances,last){
  const short=String(utterances.at(-1)).trim().split(/\s+/).length<=4;
  return !(short&&utterances.length>1&&SIDE_TOPIC.test(String(utterances.at(-2))));
 }
-const STAY_ASK=/mennyi|mennyibe|(?<!\p{L})ár(?:a|at)?(?!\p{L})|összesen|osszesen|kerül|kerul|szabad|kiadó|kiado|kost|preis|insgesamt|frei|how\s+much|price|cost|total|available|koliko|cena|stane|skupaj|prost/iu;
+const STAY_ASK=/mennyi|mennyibe|(?<![\p{L}\d-])(?<!\d-)ár(?:a|at)?(?!\p{L})|összesen|osszesen|kerül|kerul|szabad|kiadó|kiado|kost|preis|insgesamt|frei|how\s+much|price|cost|total|available|koliko|cena|stane|skupaj|prost/iu;
 // Owner's call 2026-12-06: „Rendben, akkor szeretnék foglalni.” was not a booking wish → the whole stay was asked again.
 const ACCEPT=/lefoglal|foglaln[áa]|foglalom|szeretn[ée]\p{L}*\s+(?:most\s+)?(?:le)?foglalni|(?:akar\p{L}*|kívánunk|kívánok)\s+(?:le)?foglalni|foglalni\s+(?:szeretn|akar)|(?:like|want)\s+to\s+(?:book|reserve)|reservieren|elfogad|megfelel|ezt\s+kér|azt\s+kér|book\s+it|we'?ll\s+take|i'?ll\s+take|let'?s\s+book|buchen|nehmen\s+(?:wir|es)|rezerviral|rezervirati|vzamemo/iu;
 const ACCEPT_REPLY={hu:'Köszönjük, örülünk, hogy megfelel! Ezen a vonalon most nem tudjuk véglegesíteni a foglalást. Kérjük, küldje el az igényét a honlapunk chatjében vagy e-mailben, és munkatársunk visszaigazolja.',
@@ -134,7 +134,7 @@ const TERMS_ASK=/le\s+(?:\p{L}+\s+){0,2}mond|foglaló|foglalo|előleg|eloleg|bef
 // Owner's call 2026-11-28 (Nagy Sándor): after the offer „Mondják ezt, mennyibe kerül?” got the whole offer again – a
 // price question about the same stay gets only the price; „Igen, szeretném.” is a yes to „Szeretné lefoglalni?”; a
 // name alone after the e-mail request gets „and your e-mail address?” (not silence).
-const PRICE_ONLY=/mennyi|mennyibe|(?<!\p{L})ár(?:a|at)?(?!\p{L})|kerül|kerul|how\s+much|price|cost|kostet|preis|koliko|cena|stane/iu;
+const PRICE_ONLY=/mennyi|mennyibe|(?<![\p{L}\d-])(?<!\d-)ár(?:a|at)?(?!\p{L})|kerül|kerul|how\s+much|price|cost|kostet|preis|koliko|cena|stane/iu;
 const AVAIL_WORDS=/szabad|kiadó|kiado|available|frei|prost/iu;
 const YES_ONLY=/^\s*(?:(?:igen|persze|jó|jo|rendben|mehet|természetesen|termeszetesen|szeretném|szeretnem|szeretnénk|yes|yeah|sure|ja|gerne|da|seveda)[\s,.!]*)+(?:(?:szeretném|szeretnénk|kérem|kérjük|foglaljuk|legyen|please|bitte|prosim)[\s,.!]*)*$/iu;
 const NAME_ONLY=/^\s*(?:(?:a\s+)?nevem\s+|én\s+|my\s+name\s+is\s+|ich\s+heiße\s+|ime\s+mi\s+je\s+)?\p{Lu}\p{Ll}+(?:[\s-]+\p{Lu}\p{Ll}+){1,2}(?:\s+vagyok)?\s*[.!]?\s*$/u;

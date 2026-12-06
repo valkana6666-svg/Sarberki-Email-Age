@@ -398,15 +398,17 @@ function parseDateRange(text='', now=new Date(), timeZone='Europe/Budapest'){
     const endYear=startYear+(endMonth<startMonth?1:0);
     return {arrival:`${startYear}-${String(startMonth).padStart(2,'0')}-${String(startDay).padStart(2,'0')}`,departure:`${endYear}-${String(endMonth).padStart(2,'0')}-${String(endDay).padStart(2,'0')}`,inferredYear:inferred};
   }
-  const huNaturalRange=text.match(/(?<![\p{L}\d])(?:(20\d{2})\.?\s*)?(január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december)\s+(\d{1,2})\.?\s+(?:és|es)\s+(\d{1,2})\.?\s+között\b/iu);
+  const huNaturalRange=text.match(/(?<![\p{L}\d])(?:(20\d{2})\.?\s*)?(január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december)\s+(\d{1,2})\.?\s+(?:és|es)\s+(?:(január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december)\s+)?(\d{1,2})\.?\s+között\b/iu);
   if(huNaturalRange){
     const month=monthNumber(huNaturalRange[2]);
     const local=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now).split('-').map(Number);
     let year=huNaturalRange[1]?Number(huNaturalRange[1]):local[0];
     const inferred=!huNaturalRange[1];
-    const startDay=Number(huNaturalRange[3]), endDay=Number(huNaturalRange[4]);
+    const startDay=Number(huNaturalRange[3]), endDay=Number(huNaturalRange[5]);
+    const endMonth=huNaturalRange[4]?monthNumber(huNaturalRange[4]):month;
     if(inferred&&(month<local[1]||(month===local[1]&&startDay<local[2]))) year++;
-    return {arrival:`${year}-${String(month).padStart(2,'0')}-${String(startDay).padStart(2,'0')}`,departure:`${year}-${String(month).padStart(2,'0')}-${String(endDay).padStart(2,'0')}`,inferredYear:inferred};
+    const endYear=year+(endMonth<month?1:0);
+    return {arrival:`${year}-${String(month).padStart(2,'0')}-${String(startDay).padStart(2,'0')}`,departure:`${endYear}-${String(endMonth).padStart(2,'0')}-${String(endDay).padStart(2,'0')}`,inferredYear:inferred};
   }
   const enLong=text.match(/\b(?:from\s+)?(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})\s+(?:to|[-–])\s+(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})\b/iu);
   if(enLong){
@@ -464,7 +466,7 @@ function parseDateRange(text='', now=new Date(), timeZone='Europe/Budapest'){
   }
   // "vom 3. bis 7. Juni", "5-8 May", "from 5 to 8 May", "from the 5th to the 8th of May".
   const dayFirst=text.match(new RegExp(`\\b(?:vom\\s+|from\\s+(?:the\\s+)?)?(\\d{1,2})(?:st|nd|rd|th)?\\.?\\s*(?:bis|to|until|till|[-–])\\s*(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\.?\\s+(?:of\\s+)?(${names})\\b`,'iu'));
-  const r=text.match(new RegExp(`(?<![\\p{L}\\d])(?:20\\d{2}\\s*[.\\/-]?\\s*)?(${names})\\.?\\s+(\\d{1,2})\\.?\\s*(?:[-–—]|to|bis|do|(?:-?(?:től|tól|tol)))\\s*(?:(?:${names})\\s+)?(\\d{1,2})\\.?(?:-?ig)?\\b`,'iu'));
+  const r=text.match(new RegExp(`(?<![\\p{L}\\d])(?:20\\d{2}\\s*[.\\/-]?\\s*)?(${names})\\.?\\s+(\\d{1,2})\\.?\\s*(?:[-–—]|to|bis|do|(?:-?(?:j?[éá]?től|j?[éá]?tól|tol)))\\s*(?:(?:20\\d{2}\\.?\\s*)?(${names})\\s+)?(\\d{1,2})\\.?(?:-?j?[éá]?ig)?\\b`,'iu'));
   if(!r&&!dayFirst) return null;
   const month=monthNumber(r ? r[1] : dayFirst[3]); if(!month) return null;
   const explicit=text.match(/\b20\d{2}\b/u)?.[0];
@@ -472,9 +474,13 @@ function parseDateRange(text='', now=new Date(), timeZone='Europe/Budapest'){
   const local=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now).split('-').map(Number);
   let year=explicit?Number(explicit):local[0]+(next?1:0);
   const startDay=Number(r ? r[2] : dayFirst[1]);
-  const endDay=Number(r ? r[3] : dayFirst[2]);
+  const endDay=Number(r ? r[4] : dayFirst[2]);
+  // Owner's phone battery 2026-12-06: „október 29-től november 3-ig” – the second month name was dropped (departure
+  // 10-03 → no dates at all). The departure month is the one said, the year rolls over after December.
+  const endMonth=r&&r[3]?monthNumber(r[3]):month;if(!endMonth)return null;
   if(!explicit&&!next&&(month<local[1]||(month===local[1]&&startDay<local[2]))) year++;
-  return {arrival:`${year}-${String(month).padStart(2,'0')}-${String(startDay).padStart(2,'0')}`,departure:`${year}-${String(month).padStart(2,'0')}-${String(endDay).padStart(2,'0')}`,inferredYear:!explicit&&!next};
+  const endYear=year+(endMonth<month?1:0);
+  return {arrival:`${year}-${String(month).padStart(2,'0')}-${String(startDay).padStart(2,'0')}`,departure:`${endYear}-${String(endMonth).padStart(2,'0')}-${String(endDay).padStart(2,'0')}`,inferredYear:!explicit&&!next};
 }
 
 function validIsoDate(value){
