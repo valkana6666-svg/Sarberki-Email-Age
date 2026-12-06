@@ -1,0 +1,38 @@
+// Owner chat test 2026-12-06 (iPhone, TEST f296bdf): with the dates and the party given, „A Deluxe érdekelne. Mennyibe
+// kerülne?” got the general price list (the cabin was never chosen, no offer, no booking button), and „Rendben,
+// lefoglalnám.” got „Rendben, köszönjük!”. Both now go the booking way. Synthetic text only.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createChatInquirySession,shortTurnKind} from '../sarberki-chatbot-project/chat-session.mjs';
+import {requestFacts} from '../sarberki-chatbot-project/chat-request-client.mjs';
+import {cabinChoice,cabinQuestionAnswer} from '../business/sarberki/cabin-question.mjs';
+
+const start=()=>{const s=createChatInquirySession({clock:()=>new Date('2026-12-06T10:00:00Z')});
+ for(const m of ['Jó napot! Szeptemberben jönnénk pihenni, van még szabad hely?','2027. szeptember 13-tól 16-ig gondoltuk.','Ketten jönnénk, két felnőtt, gyerek nincs.'])s.reply(m);
+ s.reply('Milyen házaik vannak? Valami kényelmesebbet szeretnénk.',{question:true});return s;};
+for(const asked of [false,true])test(`cabin named with the stay known (model label question=${asked}) → cabin chosen, booking turn`,()=>{
+ const s=start(),r=s.reply('A Deluxe érdekelne. Mennyibe kerülne?',{question:asked});
+ assert.ok(r.decision);
+ assert.deepEqual(requestFacts(s.snapshot()),{arrival:'2027-09-13',departure:'2027-09-16',adults:2,children:0,cabin:'deluxe'});
+});
+test('„Rendben, lefoglalnám.” after the choice → booking turn with the same stay, not a thank-you or the dates again',()=>{
+ const s=start();s.reply('A Deluxe érdekelne. Mennyibe kerülne?');
+ const r=s.reply('Rendben, lefoglalnám.');
+ assert.ok(r.decision);assert.doesNotMatch(r.text,/köszönjük! Ha bármi|írja meg az érkezés/);
+ assert.equal(requestFacts(s.snapshot()).cabin,'deluxe');
+});
+test('a booking wish is never a thanks; a plain thanks still is',()=>{
+ assert.equal(shortTurnKind('Rendben, lefoglalnám.'),null);
+ assert.equal(shortTurnKind('Oké, foglalom.'),null);
+ assert.equal(shortTurnKind('Rendben, köszönöm.'),'thanks');
+});
+test('cabin questions stay questions: capacity, layout, tub, two cabins; no stay → the price list as before',()=>{
+ assert.equal(cabinChoice('A Deluxe érdekelne. Mennyibe kerülne?'),true);
+ assert.equal(cabinChoice('Hány fő fér el a Deluxe faházban?'),false);
+ assert.equal(cabinChoice('Milyen egységek vannak az osztott faházban?'),false);
+ assert.equal(cabinChoice('A VIP vagy a Deluxe olcsóbb?'),false);
+ assert.equal(cabinChoice('Van dézsa a Deluxe faházhoz?'),false);
+ assert.equal(cabinChoice('És a családi házban van kandalló?'),false);
+ assert.ok(cabinQuestionAnswer('Mennyibe kerül a VIP faház egy éjszakára?','hu'));
+ const s=start();const r=s.reply('Hány fő fér el a Deluxe faházban?');assert.equal(r.decision,null);
+});

@@ -49,6 +49,15 @@ function capacity(ks,lang){
   en:`The ${NAME.en[k]} sleeps at most ${mx(k)} guests; the base price covers ${g(k)} guests.`,si:`V ${NAME.si[k]} je prostora za največ ${mx(k)} oseb; osnovna cena velja za ${g(k)} osebe.`}[lang]);}
 }
 
+// Owner chat test 2026-12-06: with the dates and the party already given, „A Deluxe érdekelne. Mennyibe kerülne?” got
+// the general price list and the cabin was never chosen (no offer, no booking button). A message naming exactly ONE
+// cabin type (not a capacity or layout question, no hot tub) is then the cabin choice; the caller decides when.
+// Only a choice („érdekelne”, „legyen”, „kérnénk”) or a price question – „van kandalló a családiban?” stays a question.
+const CHOICE=/erdekel|legyen|kern[ea]|kerem|kerjuk|szeretn|valaszt|inkabb|lefoglal|foglaln|interessier|nehmen|mochten|hatten gern|interested|we'?ll take|i'?d like|zanima|vzeli|zelimo|zelim/;
+export function cabinChoice(message){
+ const t=fold(message);
+ return cabinOf(t).length===1&&(CHOICE.test(t)||PRICE.test(t))&&!CAPACITY.test(t)&&!LAYOUT.test(t)&&!TUB.test(t);
+}
 // The answer to a cabin question without stay facts, or null (then the message goes on as before).
 // hasStayFacts: the message itself carries dates or a party size (then it is a booking update, not a question).
 export function cabinQuestionAnswer(message,language='hu',{hasStayFacts=false,short=false,asked=false}={}){

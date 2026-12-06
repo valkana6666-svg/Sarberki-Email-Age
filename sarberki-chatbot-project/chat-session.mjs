@@ -2,7 +2,7 @@ import {normalizeInquiryInput} from '../intake-normalize.mjs';
 import {buildChatInquiryReply} from '../shared-core/inquiry-channel-adapters.mjs';
 import {chatbotReply,renderChatbotIntent} from '../chatbot-v1.mjs';
 import {guestFactAnswers} from '../business/sarberki/guest-facts.mjs';
-import {cabinQuestionAnswer} from '../business/sarberki/cabin-question.mjs';
+import {cabinQuestionAnswer,cabinChoice} from '../business/sarberki/cabin-question.mjs';
 // Owner 2026-11-27 (question bank, live): the fact-bound model replaced the approved price / capacity / deposit /
 // cancellation / check-in / pet / booking answers with a vague „it depends” – these keep the rule answer (no model call).
 export const FIXED_FACT_INTENTS=new Set(['price','capacity','deposit','cancel','checkin','pet','booking']);
@@ -21,11 +21,13 @@ const THANKS=/^(?:[\p{L}]+[,!.]?\s+)?(?:köszi|köszönöm|koszonom|kösz|kosz|r
 // A question about THIS stay (price, total, availability, deposit) stays a booking turn: the page shows the checked
 // offer again (live language test 2026-11-25: "How much is it in total?" got "cannot confirm" after the change above).
 const STAY_QUESTION=/mennyi|mennyibe|(?<!\p{L})ár(?:a|at)?(?!\p{L})|összesen|osszesen|kerül|kerul|szabad|foglal|előleg|eloleg|kost|preis|insgesamt|gesamt|frei|anzahlung|how\s+much|price|cost|total|available|deposit|koliko|cena|stane|skupaj|prost|predplačil|predplacil/iu;
+const BOOK_WISH=/foglal|book|buchen|reserv|rezerv/iu;
 export function shortTurnKind(message){
  const t=String(message||'').trim();
  if(TUB.test(t)&&TUB_OFF.test(t)&&!/\?\s*$/.test(t))return 'tubOff';
  if(HANDOVER.test(t))return 'handover';
- if(THANKS.test(t)&&!/\?/.test(t)&&t.split(/\s+/).length<=8)return 'thanks';
+ // Owner chat test 2026-12-06: „Rendben, lefoglalnám.” got „Rendben, köszönjük!” – a booking wish is never a thanks.
+ if(THANKS.test(t)&&!/\?/.test(t)&&!BOOK_WISH.test(t)&&t.split(/\s+/).length<=8)return 'thanks';
  return null;
 }
 
@@ -122,7 +124,8 @@ export function createChatInquirySession({language='auto',clock=()=>new Date()}=
    // Owner's phone test 2026-12-02: a question about a cabin (how many fit, base price, the split house's units)
    // is answered, not taken as the cabin choice; no facts change (business/sarberki/cabin-question.mjs).
    if(message.trim()){const p1=normalizeInquiryInput({sourceChannel:'web_form',rawText:message,now}).normalized;
-    const stay=!!p1.dates||Number.isInteger(p1.adults)||Number.isInteger(p1.guests)||Number.isInteger(p1.children);
+    const stay=!!p1.dates||Number.isInteger(p1.adults)||Number.isInteger(p1.guests)||Number.isInteger(p1.children)||
+     !!(facts.dates||early.dates)&&(Number.isInteger(facts.adults)||Number.isInteger(early.adults))&&cabinChoice(message); // owner test 12-06
     const cq=cabinQuestionAnswer(message,language,{hasStayFacts:stay,asked:question});
     if(cq)return {response:{...faq,reply:cq.text},text:cq.text,operatorReviewText:cabinQuestionAnswer(message,'hu',{hasStayFacts:stay,asked:question})?.text||cq.text,decision:null,noAssist:true,cabinInfo:cq.kind};
     // Owner 2026-12-02 („a nyelvi modellnek értelmeznie kell előtte, hogy miről van szó”): when the language model read
@@ -198,7 +201,10 @@ export function createChatInquirySession({language='auto',clock=()=>new Date()}=
    if(bareNumber&&facts.dates&&Number.isInteger(facts.adults)&&Number.isInteger(facts.children)&&!childAgesPending&&!facts.units_open_request)
     uncertainParty.push('adults','children','guests');
    const hasBookingUpdate=bookingUpdate&&(unparsedStayDate||uncertainParty.length>0||['dates','adults','children','guests','units_requested','phone'].some(key=>bookingUpdate[key]!=null&&bookingUpdate[key]!=='')||(bookingUpdate.cabin&&!bookingUpdate.cabin.startsWith('?')));
-   if(['welcome','hotTub','deposit','fishing','pet','booking','cabins','checkin'].includes(faq.intent)&&!hasBookingUpdate){
+   // Owner chat test 2026-12-06: „Rendben, lefoglalnám.” with the whole stay known asked for the dates again (booking FAQ);
+   // it is the guest's yes – the booking reply (the page shows the checked offer and the booking button again).
+   const bookingYes=faq.intent==='booking'&&facts.dates&&Number.isInteger(facts.adults)&&facts.cabin&&!String(facts.cabin).startsWith('?')&&!/\?\s*$/.test(message.trim());
+   if(['welcome','hotTub','deposit','fishing','pet','booking','cabins','checkin'].includes(faq.intent)&&!hasBookingUpdate&&!bookingYes){
     // A standalone number after an informational answer has no clear referent.
     lastDecision=null;
     return {response:faq,text:faq.reply,operatorReviewText:renderChatbotIntent(faq.intent,'hu'),decision:null,noAssist:FIXED_FACT_INTENTS.has(faq.intent)};
