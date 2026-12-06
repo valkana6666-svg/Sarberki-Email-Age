@@ -12,6 +12,9 @@ for(const [from,to] of [['2027-04-14','2027-04-18']]){
   const resId=b.match(/<resId>(\d+)/)?.[1],voucher=b.match(/<voucher>([A-Z0-9-]{1,40})</)?.[1]||null;if(!/^SC-/.test(voucher||''))continue;
   if(ONLY_VOUCHER&&voucher!==ONLY_VOUCHER)continue;
   const note=[b.match(/<note>([\s\S]*?)<\/note>/)?.[1]||'',b.match(/<gNote>([\s\S]*?)<\/gNote>/)?.[1]||''].join(' ');
+  // owner 12-06: is a guest e-mail stored on the reservation? Only yes/no and whether it is the test address – never the value.
+  const mails=[...b.matchAll(/<email>([^<]*)<\/email>/g)].map(m=>m[1].trim().toLowerCase()).filter(Boolean);
+  console.log('EMAIL ON RESERVATION',JSON.stringify({count:mails.length,allTestAddress:mails.every(m=>m==='sarberkito@gmail.com'),contactPerson:/<contactPerson>/.test(b)}));
   console.log('TUB LINES',JSON.stringify((note.match(/DÉZSAFÜRDŐ[^\n<]{0,120}/g)||[])),'phone',/telefon/i.test(note),'created',b.match(/<created>([^<]*)</)?.[1]||null,'guests',b.match(/<(?:adults|personCount|guestCount)>(\d+)/)?.[1]||null);
   console.log('NOTE keywords',JSON.stringify({chat:/Chatből/.test(note),torzsvendeg:/törzsvendég/i.test(note),het6:/7=6/.test(note),numbers:(note.match(/\d[\d .]{2,}\d/g)||[]).map(x=>x.replace(/\s/g,'')).slice(0,12)}),'optionExp',b.match(/<optionExpiration>([^<]*)</)?.[1]||null,'term',b.match(/<from>([^<]*)</)?.[1],b.match(/<to>([^<]*)</)?.[1]);
   const a=await post('getAccountItems',`<resId>${resId}</resId>`);
