@@ -194,12 +194,14 @@ function isTestMailboxCase(record,tenant='sarberki-test'){
   typeof record.data?.sender==='string'&&!/\.invalid$/i.test(record.data.sender)&&['test-mailbox-source-v1','intake-source-v1'].includes(record.data.testMailbox?.scope)&&
   Array.isArray(record.data.drafts)&&record.data.drafts.length>0&&Array.isArray(record.data.messages);
 }
-function testMailboxView(record,authority,tenant='sarberki-test',previoRead=false,previoWrite=false){
+export function testMailboxView(record,authority,tenant='sarberki-test',previoRead=false,previoWrite=false){
  const data=record.data,state=data.state?.approval,latest=data.drafts.at(-1),permissions=authority?.tenants?.[tenant]||[];
  return {caseId:record.caseId,revision:record.revision,approval:state,
   messages:data.messages.map(m=>({text:m.text,received_at:m.received_at})),values:data.state?.values||{},
   // Owner 2026-11-27: the whole phone conversation (assistant + caller), stored at the booking and refreshed after it.
-  callTranscript:data.sourceReceipt?.provider==='phone'&&Array.isArray(data.callTranscript?.lines)?{updatedAt:typeof data.callTranscript.updatedAt==='string'?data.callTranscript.updatedAt:null,
+  // Owner 2026-12-06 (look back after a cancelled option): the stored chat log too – it was saved since 12-02 but only the
+  // phone log was passed to the daily view.
+  callTranscript:['phone','chat'].includes(data.sourceReceipt?.provider)&&Array.isArray(data.callTranscript?.lines)?{updatedAt:typeof data.callTranscript.updatedAt==='string'?data.callTranscript.updatedAt:null,
    lines:data.callTranscript.lines.filter(l=>l&&['agent','caller'].includes(l.role)&&typeof l.text==='string').slice(0,300).map(l=>({role:l.role,text:l.text.slice(0,1500)}))}:null,
   // V3-1: where the request came from; phone/chat cases have no Gmail thread to reply to.
   channel:['phone','chat'].includes(data.sourceReceipt?.provider)?data.sourceReceipt.provider:'gmail',

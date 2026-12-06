@@ -301,7 +301,7 @@ async function openTestMailboxCase(caseId,turn,status){
  const values=record.values||{};
  el('detail-messages').replaceChildren(messages);void showTranslation(caseId,turn);
  el('detail-facts').textContent='Érkezés: '+(values.arrival||'Nincs megadva')+'\nTávozás: '+(values.departure||'Nincs megadva')+
-  '\nLétszám: '+guestSummary(values)+'\nHáztípus: '+(values.unit||'Nincs megadva');
+  '\nLétszám: '+guestSummary(values)+'\nHáztípus: '+(values.unit||'Nincs megadva')+contactLines(values);
  // V3-1: phone/chat requests are answered by phone (or a new e-mail), never as a Gmail reply.
  // Owner 2026-11-14: a chat/phone request with an e-mail address can get the approved letter (and voucher) by e-mail.
  const reqMail=typeof record.values?.email==='string'&&record.values.email?record.values.email:'';
@@ -494,6 +494,13 @@ let bookingUnitsNeeded=1;
 // Owner 2026-11-13: always offer free unit(s) automatically (our bookings + Previo, read only); the operator may change
 // them. Applied only while the same case is open and nothing was chosen by hand meanwhile.
 // #9 7005064928: what Previo shows for this case right now (read-only; the staff decide in Previo).
+// Owner 2026-12-06: the guest's contact stays visible on every case – also after the option was cancelled – so the staff
+// can call back or rebook by hand.
+function contactLines(values){
+ const t=x=>typeof x==='string'&&x.trim()?x.trim():'';
+ const name=t(values.name),phone=t(values.phone),mail=t(values.email);
+ return '\nNév: '+(name||'Nincs megadva')+'\nTelefon: '+(phone||'Nincs megadva')+'\nE-mail: '+(mail||'Nincs megadva');
+}
 async function showPrevioStatus(caseId,revision,record=null){
  const turn=epoch;
  try{

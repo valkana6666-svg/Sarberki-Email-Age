@@ -444,6 +444,11 @@ test('test-mailbox case: list and open, Writer redraft, independent Approver ret
   assert.equal(e['case-list'].children[0].children[1].attributes['aria-label'],originalLabel+' megnyitása');
   // Live case shape: adults/children are known while the separate guests field is absent.
   assert.match(e['detail-facts'].textContent,/Létszám: 4 felnőtt, 0 gyermek/);
+  // Owner 2026-12-06: contact always visible (call back / rebook after a cancelled option).
+  assert.match(e['detail-facts'].textContent,/Név: Nincs megadva\nTelefon: Nincs megadva\nE-mail: Nincs megadva/);
+  guestValues={adults:'4',children:'0',name:'Teszt Kovács Anna',phone:'+36 30 000 0000',email:'sarberkito@gmail.com'};await open();
+  assert.match(e['detail-facts'].textContent,/Név: Teszt Kovács Anna\nTelefon: \+36 30 000 0000\nE-mail: sarberkito@gmail\.com/);
+  guestValues={adults:'4',children:'0'};
   for(const [values,expected] of [
    [{guests:6,adults:'4',children:'2'},'6'],
    [{adults:'4'},'4 felnőtt'],
