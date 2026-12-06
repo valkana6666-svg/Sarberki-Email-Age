@@ -13,6 +13,17 @@ import {TEST_GMAIL_ACCOUNT} from '../gmail-policy.mjs';
 import {letterHtml} from './letter-html.mjs';
 
 export const ALLOWED_TEST_REPLY_RECIPIENTS=Object.freeze(['sarberkito@gmail.com','valkana6666@gmail.com']); // owner 2026-11-13
+// Owner 2026-12-06 (Claude session: „Engedélyezem bármely mailcímre történő értesítés kiküldését”): a chat/phone case's
+// letter (offer, confirmation, deposit reminder) may go to ANY valid address the guest gave – still one recipient, no
+// Cc/Bcc, from the test mailbox, only after the independent approval and a human click, once per approved draft.
+// Revoke: set ANY_GUEST_RECIPIENT to false. Gmail-thread replies keep the fixed list above.
+export const ANY_GUEST_RECIPIENT=true;
+const SINGLE_ADDRESS=/^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.[A-Za-z]{2,24}$/;
+export function guestRecipientAllowed(address){
+ const a=String(address||'');
+ if(!SINGLE_ADDRESS.test(a)||a.length>254)return false;
+ return ANY_GUEST_RECIPIENT||ALLOWED_TEST_REPLY_RECIPIENTS.includes(a);
+}
 const GMAIL='https://gmail.googleapis.com/gmail/v1/users/me';
 const fail=code=>{const error=Error(code);error.code=code;throw error;};
 const sha=text=>createHash('sha256').update(String(text),'utf8').digest('hex');
@@ -32,7 +43,7 @@ export function approvedTestMailboxReply(record){
  if(['chat','phone'].includes(src?.provider)){
   const recipient=String(data?.state?.values?.email||'').toLowerCase();
   if(!recipient)fail('NO_EMAIL');
-  if(!ALLOWED_TEST_REPLY_RECIPIENTS.includes(recipient))fail('RECIPIENT_NOT_ALLOWED');
+  if(!guestRecipientAllowed(recipient))fail('RECIPIENT_NOT_ALLOWED');
   const lang=data?.state?.values?.language;
   // Owner 2026-11-15: a booked case's letter is a confirmation, so its subject says so (an offer keeps "request").
   const booked=['finalized','deposit_received'].includes(data?.booking?.status);

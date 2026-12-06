@@ -34,7 +34,10 @@ test('chat case: new e-mail only to the test pair; no e-mail -> NO_EMAIL; alread
  assert.equal(approvedTestMailboxReply(chatRecord('valkana6666@gmail.com')).subject,'Sárberki Horgásztó – foglalási igénye');
  const booked=chatRecord('valkana6666@gmail.com');booked.data.booking={status:'finalized'};
  assert.equal(approvedTestMailboxReply(booked).subject,'Sárberki Horgásztó – foglalása visszaigazolva');
- assert.throws(()=>approvedTestMailboxReply(chatRecord('vendeg@example.test')),/RECIPIENT_NOT_ALLOWED/);
+ // Owner 2026-12-06: any valid guest address; never a list, a header or an invalid address.
+ assert.equal(approvedTestMailboxReply(chatRecord('vendeg@example.test')).recipient,'vendeg@example.test');
+ for(const bad of ['a@b.test, c@d.test','a@b.test\r\nBcc: x@y.test','a@b.test;c@d.test','nem-cim','a@@b.test','Anna <a@b.test>'])
+  assert.throws(()=>approvedTestMailboxReply(chatRecord(bad)),/RECIPIENT_NOT_ALLOWED/,bad);
  assert.throws(()=>approvedTestMailboxReply(chatRecord(null)),/NO_EMAIL/);
  const calls=[];const fetchImpl=async(url,o={})=>{calls.push({url:String(url),body:o.body});return new Response(JSON.stringify(String(url).endsWith('/profile')?{emailAddress:'sarberkiprojecttest@gmail.com'}:{id:'m1'}));};
  // Already sent (marker found among the sent messages to that address): nothing is sent again.

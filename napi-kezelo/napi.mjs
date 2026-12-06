@@ -680,7 +680,7 @@ el('booking-cancel').addEventListener('click',()=>bookingAction('booking-cancel'
  r=>'Foglalás lemondva.'+(r.previoSync==='cancelled'?' A Previo-tesztben is lemondva.':r.previoSync==='cancel_failed'?' FIGYELEM: a Previo-lemondás nem sikerült – mondd le kézzel a Previóban.':r.previoSync==='manual'?' A Previóban kézzel mondd le (nem V2-foglalás).':'')+' Vendéglevél nem ment.'));
 // Sends the stored, approved reply through the server (test pair only). The browser sends no text.
 const sendErrors={FORBIDDEN:'A küldés nincs bekapcsolva, vagy nincs jóváhagyói jog.',SEND_OUTCOME_UNKNOWN:'Egy korábbi küldés eredménye nem ismert. Nézze meg a Gmailben (Elküldött levelek); nem küldjük újra automatikusan.',STORAGE_FAILURE:'A küldési napló nem érhető el, ezért nem küldtük el.',NOT_APPROVED:'Csak jóváhagyott válasz küldhető.',
- RECIPIENT_NOT_ALLOWED:'Ez a címzett nem engedélyezett (csak a tesztfeladó).',CASE_CONFLICT:'A foglalás közben megváltozott; nyissa meg újra.',
+ RECIPIENT_NOT_ALLOWED:'Ez a címzett nem engedélyezett vagy nem érvényes e-mail-cím.',CASE_CONFLICT:'A foglalás közben megváltozott; nyissa meg újra.',
  NO_EMAIL:'Ehhez az igényhez nincs e-mail-cím – válaszolj visszahívással.',SEND_LEDGER_REQUIRED:'A küldési napló nincs bekapcsolva, ezért új levél nem küldhető (dupla küldés elleni védelem).',GMAIL_AUTH_REQUIRED:'A Google-küldési engedély szükséges.',NOT_EMAIL_CASE:'Telefonos vagy chates igény: válaszolj visszahívással; Gmail-válasz nem küldhető.',WRONG_GMAIL_ACCOUNT:'A sarberkiprojecttest@gmail.com fiókot válassza.',
  LOADING:'A Google-belépés betöltődik; nyomja meg újra.',CONSENT:'A Google-engedély nem érkezett meg.',CHANGED:'A belépés közben megváltozott; nyomja meg újra.'};
 el('send-approved').addEventListener('click',()=>{
