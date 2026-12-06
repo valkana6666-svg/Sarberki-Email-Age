@@ -169,6 +169,7 @@ const ACCEPT_TUB={hu:'A dézsabérlést is írja bele az igénybe, a szabad idő
 // sarberki_request (voice-request), which saves the request and pre-fills a 48-hour Previo TEST option.
 // Owner 2026-11-26: ask the caller to say the address slowly and clearly (fewer mishearings, no spelling round).
 // Owner 2026-11-26 (after the first booking call): the name too, then the e-mail address.
+const TUB_ATTACHED={hu:'A dézsaigényt rögzítettem a foglaláshoz.',de:'Den Badezuber habe ich zur Buchung notiert.',en:'I have added the hot tub to the booking.',si:'Masažno kad sem dodal k rezervaciji.'};
 export const ASK_EMAIL={hu:'A foglaláshoz kérem, mondja meg a nevét, majd lassan és tagoltan az e-mail-címét.',de:'Für die Buchung nennen Sie mir bitte Ihren Namen und dann langsam und deutlich Ihre E-Mail-Adresse.',
  en:'To book, please tell me your name, then your e-mail address slowly and clearly.',si:'Za rezervacijo mi prosim povejte svoje ime in nato počasi in razločno svoj e-poštni naslov.'};
 const ACCEPT_TUB_INTAKE={hu:'A dézsát is felírom, a szabad időpontot munkatársunk egyezteti.',de:'Den Badezuber notiere ich, den freien Termin stimmt unser Team ab.',
@@ -208,7 +209,11 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
   // day, already corrected, is not repeated); after an accepted booking the name and e-mail are asked again.
   if(req)req.outside=outsideDays(normalizeSpoken(utterances.at(-1)),{arrival:f.arrival,departure:f.departure});
   const accepted=req&&intake&&!booked&&req.days.length&&!req.outside.length&&utterances.slice(0,-1).some((u,i)=>!isTubTurn(utterances,i)&&(ACCEPT.test(normalizeSpoken(u))||YES_ONLY.test(normalizeSpoken(u))));
-  if(req)return {reply:speakable(tubReply(req,lang0)+(accepted?' '+(ASK_EMAIL[lang0]||ASK_EMAIL.hu):''),450,lang0),language:lang0,source:'tub',tub:{days:req.days,persons:req.persons,hour:req.hour,total:req.total},
+  // Owner 2026-12-06: after the tub detour the booking goes on where it stopped – the tub is attached to the booking and
+  // the contact details are asked again (only the e-mail when the name was already said).
+  const named=accepted&&utterances.slice(0,-1).some((u,i)=>!isTubTurn(utterances,i)&&NAME_ONLY.test(String(u))&&!/\d|@|kukac/iu.test(String(u)));
+  const resume=accepted?' '+(TUB_ATTACHED[lang0]||TUB_ATTACHED.hu)+' '+(named?(ASK_EMAIL_ONLY[lang0]||ASK_EMAIL_ONLY.hu).replace(/^[^.]*\.\s*/,""):(ASK_EMAIL[lang0]||ASK_EMAIL.hu).replace('A foglaláshoz kérem,','Kérem,')):'';
+  if(req)return {reply:speakable(tubReply(req,lang0)+resume,600,lang0),language:lang0,source:'tub',tub:{days:req.days,persons:req.persons,hour:req.hour,total:req.total},
    facts:{arrival:f.arrival,departure:f.departure,adults:Number.isInteger(sn.adults)?sn.adults:null,children:Number.isInteger(sn.children)?sn.children:null,cabin:sn.cabin||null},offer:null};
  }
  const lang=s.language,snap=s.snapshot(),facts=requestFacts(snap),last=normalizeSpoken(utterances.at(-1));

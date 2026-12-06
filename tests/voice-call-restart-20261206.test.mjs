@@ -57,5 +57,16 @@ test('retest: the name after the tub → the e-mail is asked, not the stay',asyn
 });
 test('tub after an accepted booking, days fine → the name and e-mail asked again',async()=>{
  const r=await voiceTurn({utterances:[...V.slice(0,4),'Tizennegyedikére.'],clock,offerFn,intake:true});
- assert.equal(r.source,'tub');assert.match(r.reply,/április 14\..*mondja meg a nevét/);
+ assert.equal(r.source,'tub');assert.match(r.reply,/április 14\..*rögzítettem a foglaláshoz.*mondja meg a nevét/);
+});
+
+// Owner 2026-12-06: after the tub detour the booking goes on – the tub attached, the contact details asked again.
+test('tub detour after the booking wish: „A dézsaigényt rögzítettem a foglaláshoz.” + name and e-mail; with the name given, only the e-mail',async()=>{
+ const B=V.slice(0,3);
+ const a=await voiceTurn({utterances:[...B,'Dézsát is szeretnék.','Tizennegyedikére és tizenötödikére.'],clock,offerFn,intake:true});
+ assert.equal(a.source,'tub');assert.match(a.reply,/A dézsaigényt rögzítettem a foglaláshoz\. Kérem, mondja meg a nevét, majd lassan és tagoltan az e-mail-címét\.$/);
+ const b=await voiceTurn({utterances:[...B,'Kovács Teszt vagyok.','Dézsát is kérünk tizenötödikére.'],clock,offerFn,intake:true});
+ assert.match(b.reply,/A dézsaigényt rögzítettem a foglaláshoz\. Kérem, most mondja meg lassan és tagoltan az e-mail-címét is\.$/);
+ const c=await voiceTurn({utterances:[...V.slice(0,2),'Dézsát is kérünk tizenötödikére.'],clock,offerFn,intake:true});
+ assert.doesNotMatch(c.reply,/rögzítettem a foglaláshoz/,'no booking wish yet → no contact question');
 });
