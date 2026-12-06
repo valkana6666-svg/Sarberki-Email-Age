@@ -40,3 +40,16 @@ test('state: a wrong day then the right one adds; „mégse” clears; ages are 
  const no=callTubState(['Dézsát kérünk 15-ére.','Mégse kérünk dézsát.'],S);assert.equal(no.wished,false);assert.deepEqual(no.days,[]);
  assert.deepEqual(callTubState([STAY+', dézsát a 4 és 6 éves gyerekekkel.'],S).days,[]);
 });
+
+// Owner 2026-12-06: „X-től Y-ig” = from X for Y−X days (14-től 15-ig = 1 day); „X-ére és Y-ára” = both days – for every
+// date, in digits or in words, across a month end too.
+test('range vs day list, every date, digits and words, month end',()=>{
+ const d=(u,a,b)=>callTubState([u],{arrival:a,departure:b,guests:4}).days;
+ assert.deepEqual(d('A dézsát 9-től 10-ig kérjük.','2027-09-06','2027-09-12'),['2027-09-09']);
+ assert.deepEqual(d('A dézsát 9-ére és 10-ére kérjük.','2027-09-06','2027-09-12'),['2027-09-09','2027-09-10']);
+ assert.deepEqual(d('A dézsát 6-tól 9-ig kérjük.','2027-09-06','2027-09-12'),['2027-09-06','2027-09-07','2027-09-08']);
+ assert.deepEqual(d('Dézsát kérünk hetedikétől kilencedikéig.','2027-09-06','2027-09-12'),['2027-09-07','2027-09-08']);
+ assert.deepEqual(d('Dézsát kérünk tizennegyedikétől tizenötödikéig.','2027-04-14','2027-04-18'),['2027-04-14']);
+ assert.deepEqual(d('A dézsát 31-től 2-ig kérjük.','2027-07-29','2027-08-03'),['2027-07-31','2027-08-01']);
+ assert.deepEqual(d('A dézsát 31-ére és 1-jére kérjük.','2027-07-29','2027-08-03'),['2027-07-31','2027-08-01']);
+});

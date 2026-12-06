@@ -51,8 +51,12 @@ export function tubDays(text,stay){
  const edge=edgeDays(t,stayNights);if(edge)return edge;
  const days=[];
  // „14-től 15-ig” – the tub from the 14th for 24 hours: the days from the first up to the day before the last (at least one).
+ // Owner 2026-12-06: the same rule for every date and for days said in words („hetedikétől kilencedikéig” = 7th and 8th).
+ const wr=!STAY_GUESTS.test(t)&&t.match(/(?<!\p{L})(\p{L}+?)(?:t[óő]l|jétől|étől|ától)\s+(?:\p{L}+\s+)?(\p{L}+?)(?:ig|éig|áig|jéig)(?!\p{L})/iu);
+ if(wr){const a=ordinalDays(wr[1]+'e')[0]??ordinalDays(wr[1])[0],b=ordinalDays(wr[2]+'e')[0]??ordinalDays(wr[2])[0];
+  if(a&&b){for(const x of stayNights){const d=+x.slice(8);if(a<=b?d>=a&&d<Math.max(b,a+1):d>=a||d<b)days.push(x);}if(days.length)return days.sort();}}
  const rg=tubRange(t)&&t.match(/(\d{1,2})\.?\s*-?\s*(?:t[óő]l|jétől|ától|étől|ától)[^.?!\d]{0,40}?(\d{1,2})\.?\s*-?\s*(?:ig|éig|áig|jéig)(?!\p{L})/iu);
- if(rg){const a=+rg[1],b=+rg[2];for(const x of stayNights){const d=+x.slice(8);if(d>=a&&d<Math.max(b,a+1))days.push(x);}if(days.length)return days.sort();}
+ if(rg){const a=+rg[1],b=+rg[2];for(const x of stayNights){const d=+x.slice(8);if(a<=b?d>=a&&d<Math.max(b,a+1):d>=a||d<b)days.push(x);}if(days.length)return days.sort();}
  for(const d of namedDays(t)){const hit=stayNights.find(x=>+x.slice(8)===d);if(hit&&!days.includes(hit))days.push(hit);}
  return days.sort();
 }
