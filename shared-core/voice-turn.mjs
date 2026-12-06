@@ -12,6 +12,7 @@ import {PLACEHOLDER} from './inquiry-channel-adapters.mjs';
 import {depositPolicyForBooking} from '../sarberki-core.mjs';
 import {cabinPriceInfo} from '../business/sarberki/cabin-price-info.mjs';
 import {cabinQuestionAnswer} from '../business/sarberki/cabin-question.mjs';
+import {allCabinsFollowUp} from '../business/sarberki/cabin-descriptions.mjs';
 import {callTubState,tubDays,tubPricePer24h,isTubTurn,isTubRequest,tubTexts,parseTubRequest,tubReply,outsideDays,tubDayList,namedDays} from './voice-tub.mjs';
 import {chatbotReply} from '../chatbot-v1.mjs';
 const cabinPriceQuestion=t=>chatbotReply({message:t}).intent==='price';
@@ -245,7 +246,9 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  // Owner 2026-11-27: a hot tub wish („dézsát is március 5-re és 6-ra, öt főre”) is a TUB request, never a new stay –
  // those sentences are kept out of the stay replay, so the thread (dates, guests, cabin) is not lost.
  const lastTub=isTubTurn(utterances,utterances.length-1),replay=utterances.filter((u,i)=>!isTubTurn(utterances,i));
- const seq=replay.length?replay:utterances;
+ const seq=[...(replay.length?replay:utterances)];
+ // „Minden házhoz tartozik klíma?” → „Minden faházhoz?”: the short follow-up keeps the asked feature (call 12-06 13:34).
+ if(seq.length>1){const f=allCabinsFollowUp(seq.at(-2),seq.at(-1));if(f){questions.add(f);seq[seq.length-1]=f;}}
  // Spoken numbers → digits (voice only); the session's own language detection decides the reply language.
  seq.forEach((u,i)=>{if(i===seq.length-1)before=JSON.stringify(requestFacts(s.snapshot()));r=s.reply(normalizeSpoken(u),{question:questions.has(String(u))});});
  if(lastTub){

@@ -44,6 +44,22 @@ const FEATURES={
 };
 // Asked about the cabin in general (not a concrete feature, not price or capacity).
 const GENERAL=/milyen\s+(?:a|az)?\s*\S*\s*(?:faha|haz|apartman|egyseg)|milyen\s+(?:a|az)\s+\S+$|^\s*(?:es\s+)?(?:a|az)\s+\S+\s+(?:faha\S*|haz\S*)\s+milyen|mi\s+(?:az|a)\s+(?:az?\s+)?\S*\s*(?:faha|haz)|mitol\s+\S+|miben\s+mas|miert\s+(?:vip|delux|csaladi|osztott)|mesel|mutass|bemutat|leiras|jellemz|kulonbseg|tell me about|describe|what is the|what's the|what makes|what is (?:a|an)|what are the .* like|how is the|wie ist das|wie sind die|was ist das|beschreib|erzahl|was macht|unterschied|kaksn|kakšn|kaj je|opisi|povejte mi o|razlik/;
+// „A Deluxe faháznak milyen felszereltsége van?” (cabin before the question word; owner's call 2026-12-06 13:34).
+const EQUIPMENT=/felszerelts|felszereles|berendezes|berendezett|equipment|equipped|amenities|ausstattung|ausgestattet|oprem/;
+// „Minden házhoz / mindegyik faházban / every cabin / alle Häuser / vse hiške” – every cabin type (owner's call 12-06 13:34).
+const ALL=/(^|[^a-z])(?:minden|mindegyik|osszes|valamennyi)\s+(?:a\s+)?(?:fa)?ha[zt]|(^|[^a-z])mindegyik|every\s+(?:cabin|house)|all\s+(?:the\s+|of\s+the\s+)?(?:cabins|houses)|alle[nmrs]?\s+(?:hutte|haus|hauser)|(^|[^a-z])(?:vse|vsak)\w*\s+hisk/;
+const ALL_TYPES=['vip','family','deluxe','split'];
+const ALL_AC={hu:'Igen, minden faházunk klimatizált; az osztott faház mindhárom egysége külön klímás.',de:'Ja, alle unsere Häuser sind klimatisiert; im geteilten Haus hat jede der drei Einheiten eine eigene Klimaanlage.',
+ en:'Yes, all our cabins are air-conditioned; each of the three units of the split house has its own air conditioning.',si:'Da, vse naše hiške so klimatizirane; v deljeni hiški ima vsaka od treh enot svojo klimatsko napravo.'};
+const ALL_MACHINE={dishwasher:{hu:'Mosogatógép csak a VIP faházban van.',de:'Einen Geschirrspüler gibt es nur im VIP-Haus.',en:'Only the VIP cabin has a dishwasher.',si:'Pomivalni stroj ima le hiška VIP.'},
+ washer:{hu:'Mosógép csak a VIP faházban van; '+'egyedi kérésre a saját mosodánkban mosni tudunk.',de:'Eine Waschmaschine gibt es nur im VIP-Haus; auf besonderen Wunsch können wir in unserer eigenen Wäscherei waschen.',
+  en:'Only the VIP cabin has a washing machine; on special request we can do laundry in our own laundry room.',si:'Pralni stroj ima le hiška VIP; na posebno željo lahko operemo v naši pralnici.'}};
+// A short follow-up about every cabin („Minden faházhoz?”) after a feature question keeps that feature.
+export function allCabinsFollowUp(previous,last){
+ const p=fold(previous),l=fold(last);
+ if(!ALL.test(l)||Object.values(FEATURES).some(r=>r.test(l))||!Object.values(FEATURES).some(r=>r.test(p)))return null;
+ return `${String(previous).trim()} ${String(last).trim()}`;
+}
 const NOT_GENERAL=/hany\s*(fo|fot|szemely|ember)|fer(nek)?\s*el|mennyibe|mennyi|(^|[^a-z])ar(a|at|ak)?([^a-z]|$)|alapar|price|cost|how much|how many|preis|kostet|wie viele|cena|koliko/;
 
 const T={
@@ -131,7 +147,7 @@ function featureAnswer(cabin,feature,lang,t){
 
 // Cabin lines for a guest message: {lines, covers} – covers: the general fact ids these lines replace.
 export function cabinFactAnswers(text='',language='hu'){
- const lang=LANGS.includes(language)?language:'hu',t=fold(text),cabins=cabinsIn(text);
+ const lang=LANGS.includes(language)?language:'hu',t=fold(text),all=ALL.test(t),cabins=all?ALL_TYPES:cabinsIn(text);
  const out={lines:[],covers:new Set()};
  if(!cabins.length)return out; // no cabin named: the general facts (and the approved pier line in sarberki-core.mjs)
  const asked=Object.keys(FEATURES).filter(f=>FEATURES[f].test(t)&&!(f==='beds'&&/hany\s*(fo|fot|szemely)|fer(nek)?\s*el|how many|wie viele|koliko/.test(t)&&!/agy|bed|bett|postelj/.test(t)));
@@ -140,11 +156,13 @@ export function cabinFactAnswers(text='',language='hu'){
  const intro=/miert|mitol|mesel|bemutat|what makes|tell me about|describe|beschreib|erzahl|was macht|zakaj|povejte mi o/.test(t)&&!NOT_GENERAL.test(t);
  const asks=/\?|(^|[^a-z])(van|vannak|lesz|hany|milyen|mekkora|hol|melyik|mi(?:lyen)?|is there|are there|does|do|has|have|is it|gibt es|hat|haben|ist|sind|wie|welche|ali|je|ima|imajo|kje|koliko)([^a-z]|$)/.test(t);
  if(features.length&&asks&&!intro){
+  if(all&&features.length===1&&features[0]==='ac'){out.lines.push(ALL_AC[lang]);out.covers.add('airConditioning');return out;}
+  if(all&&features.every(f=>ALL_MACHINE[f])){for(const f of features)out.lines.push(ALL_MACHINE[f][lang]);out.covers.add('appliancesLaundry');return out;}
   for(const c of cabins)for(const f of features){const a=featureAnswer(c,f,lang,t);if(a&&!out.lines.includes(a))out.lines.push(a);}
   for(const f of features)if(COVERS[f]&&!/hajszarit|fohn|vasal|hair\s*dry|iron|haartrockner|bugel|susilnik|likal/.test(t))out.covers.add(COVERS[f]);
   return out;
  }
- if(GENERAL.test(t)&&!NOT_GENERAL.test(t))for(const c of cabins)out.lines.push(T.overview[c][lang]);
+ if(!all&&(GENERAL.test(t)||EQUIPMENT.test(t))&&!NOT_GENERAL.test(t))for(const c of cabins)out.lines.push(T.overview[c][lang]);
  return out;
 }
 // Every cabin line (the e-mail draft's guest-fact grouping, sarberki-core.mjs) and the model's knowledge (hu).
