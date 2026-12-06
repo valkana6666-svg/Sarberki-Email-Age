@@ -42,3 +42,9 @@
 | (3) ugyanaz a kérés ismételten | második opció nem jött létre – **PASS**; a vendég „próbálja később” választ kap (javítható: „már megkaptuk”) |
 | (4) két egyidejű kérés, 2027-09-27–30 family | két külön egység – **PASS**; az egyik lemondva, visszaolvasva (7), a másik megmarad |
 A megmaradt két opciót 48 óra után az `OPTION_EXPIRY_CANCEL` mondja le. Telefon- és e-mail-út: NEM IGAZOLT (tulajdonosi hívás / kezelői kattintás kell).
+
+## Élő ütközéspróba – PERM-20261206-COLLISION-PROBE (2026-12-06, TEST 73521, run 47619554951)
+
+- **A – foglalt egységre írás:** Deluxe 11, 2027-10-12→19 (megerősített 118667351 rajta). Előzetes egységellenőrzés: *taken*. Írási kísérlet: Previo **elutasította**, de NEM 1001-es kóddal (rendszerkód PREVIO_REJECTED) → a „1001 = UNIT_TAKEN” leképezés élőben nem igazolt. Foglalás nem jött létre. **PASS (a Previo véd)**.
+- **B – két egyidejű chat-előkitöltés VIP 1-re (2027-09-06→09, szabad):** **MINDKETTŐ létrejött** (118911425, 118911427) ugyanarra az egységre. **KRITIKUS:** egyidejű kéréseknél a friss egységellenőrzés mindkettőnek „szabad”, és a Previo az opció-opció átfedést nem utasította el. Mindkettőt a szkript azonnal lemondta, visszaolvasva status 7. Egymás utáni kérésnél a friss ellenőrzés továbbra is véd (A).
+- Javítási javaslat (tulajdonosi engedélyre vár): írás utáni visszaellenőrzés – ha ugyanarra az egységre/időszakra másik aktív foglalás is van, a rendszer a saját, később létrejött (nagyobb resId) opcióját lemondja és a következő szabad egységgel próbálkozik / „nincs szabad” választ ad.
