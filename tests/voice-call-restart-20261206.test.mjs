@@ -46,7 +46,7 @@ test('tub reply: one day outside, other languages; days inside unchanged',()=>{
 const V=['2027. április 14-től 18-ig szeretnénk jönni. Három felnőtt és két gyermek. A gyermekek ööö, négy és hat évesek.','Deluxe faházat szeretnék.','Igen, szeretném lefoglalni.','Dézsát is szeretnék foglalni.','Tizennégyikére és ötödikére.','Tizedik évre, és tizenötödik évre.','Kovács Teszt vagyok.'];
 const vt=n=>voiceTurn({utterances:V.slice(0,n),clock,offerFn,intake:true});
 test('retest: „Tizennégyikére” is April 14; in the booking the summary names the 5th as outside',async()=>{
- const r=await vt(5);assert.equal(r.source,'tub');assert.match(r.reply,/Dézsafürdő: április 14\./);assert.match(r.reply,/A\(z\) 5\. nap nem esik a tartózkodás idejére/);
+ const r=await vt(5);assert.equal(r.source,'tub');assert.match(r.reply,/A faház mellé dézsafürdőt is kért: április 14\./);assert.match(r.reply,/A\(z\) 5\. nap nem esik a tartózkodás idejére/);
  assert.match(r.reply,/mondja meg a nevét/);
 });
 test('retest: the second day answer stays a tub turn (no stay summary), the earlier wrong day is not repeated',async()=>{
@@ -58,7 +58,7 @@ test('retest: the name after the tub → the e-mail is asked, not the stay',asyn
 });
 test('tub after an accepted booking, days fine → the name and e-mail asked again',async()=>{
  const r=await voiceTurn({utterances:[...V.slice(0,4),'Tizennegyedikére.'],clock,offerFn,intake:true});
- assert.equal(r.source,'tub');assert.match(r.reply,/^Összefoglalom a foglalási igényét: Deluxe faház.*Dézsafürdő: április 14\..*mondja meg a nevét/);
+ assert.equal(r.source,'tub');assert.match(r.reply,/^Összefoglalom a foglalási igényét: Deluxe faház.*A faház mellé dézsafürdőt is kért: április 14\..*mondja meg a nevét/);
 });
 
 // Owner 2026-12-06: booking wish, then the tub – only the missing tub days are asked („the cabin booking is taken”); when
@@ -70,7 +70,7 @@ test('tub in the booking: days missing → „felvettük” + which days; a wron
  const b=await go(['Dézsát is szeretnék.','Ötödikére.']);
  assert.match(b.reply,/^A megadott nap \(5\.\) nem esik a tartózkodás idejére/);assert.doesNotMatch(b.reply,/felvettük/);
  const c=await go(['Dézsát is szeretnék.','Ötödikére.','Tizennegyedikére és tizenötödikére.']);
- assert.match(c.reply,/^Összefoglalom a foglalási igényét: Deluxe faház, .*négy éj, öt fő \(három felnőtt, két gyermek\), a szállás ára kétszázhetvennyolc ezer hatszáz forint\. Dézsafürdő: április 14\. és április 15\., öt főre, összesen hatvan ezer forint/);
+ assert.match(c.reply,/^Összefoglalom a foglalási igényét: Deluxe faház, .*négy éj, öt fő \(három felnőtt, két gyermek\), a szállás ára kétszázhetvennyolc ezer hatszáz forint\. A faház mellé dézsafürdőt is kért: április 14\. és április 15\., öt főre, összesen hatvan ezer forint/);
  assert.match(c.reply,/kérem, mondja meg a nevét, majd lassan és tagoltan az e-mail-címét\.$/);
  const d=await go(['Kovács Teszt vagyok.','Dézsát is kérünk tizenötödikére.']);
  assert.match(d.reply,/^Összefoglalom.*Kérem, most mondja meg lassan és tagoltan az e-mail-címét is\.$/);
@@ -86,7 +86,7 @@ test('11:40 call: „Igen, és dézsát is” → in the booking, only the tub d
  assert.match((await wt(3)).reply,/^A faházfoglalási igényét felvettük\./);
 });
 test('11:40 call: the days of several tub sentences are merged (14 + 15)',async()=>{
- const r=await wt(5);assert.match(r.reply,/Dézsafürdő: április 14\. és április 15\., öt főre, összesen hatvan ezer forint/);
+ const r=await wt(5);assert.match(r.reply,/A faház mellé dézsafürdőt is kért: április 14\. és április 15\., öt főre, összesen hatvan ezer forint/);
  const a=await wt(6);assert.equal(a.source,'accept_email');assert.match(a.reply,/A dézsát is felírtam \(április 14\. és április 15\.\)\. A foglaláshoz/);
 });
 test('11:40 call: „azt rögzítette?” → confirmed with the days; name and e-mail not asked again',async()=>{
@@ -106,7 +106,7 @@ test('12:06 call: booking yes + tub interest → the deposit, then only the tub 
 test('12:06 call: „április 14-től 15-éig” is the tub (24 hours from the 14th), never a new stay or a year question',async()=>{
  const r=await xt(['A dézsát csak ööö, április 14-től 15-éig szeretném.']);
  assert.equal(r.source,'tub');assert.doesNotMatch(r.reply,/melyik év/);
- assert.match(r.reply,/Dézsafürdő: április 14\., öt főre, összesen harminc ezer forint.*mondja meg a nevét/);
+ assert.match(r.reply,/A faház mellé dézsafürdőt is kért: április 14\., öt főre, összesen harminc ezer forint.*mondja meg a nevét/);
  const b=await xt(['Tizennegyedikére és tizenötödikére.']);assert.equal(b.source,'tub');assert.match(b.reply,/április 14\. és április 15\./);
 });
 test('a stay sentence with a range and a tub stays a stay',async()=>{

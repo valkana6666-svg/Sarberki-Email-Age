@@ -65,7 +65,7 @@ export function outsideDays(text,stay){
 }
 export function namedDays(text){
  const t=String(text||'');
- const nums=[...t.replace(/(?:este|délután|abends|evening|zvečer)\s+\d{1,2}\s*-?\s*(?:t[óő]l|kor)?/giu,' ').matchAll(/(?<!\d)(\d{1,2})(?:\s*-?\s*(?:re|ra|én|án|ján|jén|ére|ára|ei|i)|\.|st|nd|rd|th)?(?!\d|\s*(?:fő|fos|fős|Person|guest|oseb|órá|óra|h\b|Uhr|o'clock|ur\b|pm\b|am\b|p\.m|nap|éj|day|night|Tag|dan|noč|felnőtt|gyer|adult|Erwachs|Kind|child|kid|odrasl|otro))/giu)].map(m=>+m[1]).filter(d=>d>=1&&d<=31);
+ const nums=[...t.replace(/(?:este|délután|abends|evening|zvečer)\s+\d{1,2}\s*-?\s*(?:t[óő]l|kor)?/giu,' ').matchAll(/(?<!\d)(\d{1,2})(?:\s*-?\s*(?:re|ra|én|án|ján|jén|ére|ára|ei|i)|\.|st|nd|rd|th)?(?!\d|\s*(?:fő|fos|fős|Person|guest|oseb|órá|óra|h\b|Uhr|o'clock|ur\b|pm\b|am\b|p\.m|nap|éj|day|night|Tag|dan|noč|felnőtt|gyer|adult|Erwachs|Kind|child|kid|odrasl|otro|éves|év\b|years?|Jahre|let))/giu)].map(m=>+m[1]).filter(d=>d>=1&&d<=31);
  return [...new Set([...nums,...ordinalDays(t)])];
 }
 // „Melyik napokra szeretné?” → „Csak negyedikére.”: a day answer right after a tub request without days.
@@ -183,10 +183,53 @@ export function isTubTimeAnswer(last){const l=hourDigits(last);return TIME_ANSWE
 // Owner's retest 2026-12-06: a second day answer („Tizedik évre, és tizenötödik évre.”) after a day answer that did not fit
 // the stay is still a tub turn, never a new stay.
 export function isTubTurn(utterances,i){return isTubRequest(utterances[i])||(i>0&&(isTubDayAnswer(utterances[i-1],utterances[i])||
- (isTubTimeAnswer(utterances[i])||dayAnswerShape(utterances[i])&&!RANGE.test(String(utterances[i]))&&!STAY_TURN.test(String(utterances[i])))&&isTubTurn(utterances,i-1)));}
+ (isTubTimeAnswer(utterances[i])||dayAnswerShape(utterances[i])&&!RANGE.test(String(utterances[i]))&&!STAY_TURN.test(String(utterances[i])))&&isTubTurn(utterances,i-1)||
+ // the tub said earlier (in the stay sentence, with the booking yes) and the days asked at the booking: a bare day answer
+ dayAnswerShape(utterances[i])&&!RANGE.test(String(utterances[i]))&&!STAY_TURN.test(String(utterances[i]))&&tubSaidBefore(utterances,i)));}
+function tubSaidBefore(utterances,i){
+ let said=false;for(const p of utterances.slice(0,i)){const t=String(p||'');if(!TUB_WORD.test(t))continue;said=!REFUSED.test(t)&&!PRICE_Q.test(t)||said&&!REFUSED.test(t);}
+ return said;
+}
 export function tubTexts(utterances){
  const out=[];
  utterances.forEach((u,i)=>{if(isTubRequest(u))out.push(u);else if(i>0&&isTubTurn(utterances,i)){
-  if(isTubMention(utterances[i-1])&&!isTubTurn(utterances,i-1))out.push('Dézsát kérünk: '+u);else if(out.length)out[out.length-1]=out[out.length-1]+' '+u;}});
+  if(out.length&&isTubTurn(utterances,i-1))out[out.length-1]=out[out.length-1]+' '+u;else out.push('Dézsát kérünk: '+u);}});
  return out;
+}
+
+// Owner 2026-12-06: the caller may say the tub anywhere – in the stay sentence („…és dézsát csak 14-ére és 15-ére”), with
+// the booking yes, or later – and may correct it. One tub wish per call: the latest days said count („csak 14-ére és
+// 15-ére” replaces „minden napra”); a day answer after days that did not fit the stay adds to the days already noted.
+// A stay range is never read as the tub's days: without clear days the tub days are asked, never assumed.
+export function tubClause(text){
+ const t=String(text||''),m=t.match(TUB_WORD);if(!m)return '';
+ // the clause of the tub word: from the comma or sentence end before it („…, és szeretnék minden napra dézsafürdőt”)
+ const head=t.slice(0,m.index),cut=Math.max(head.lastIndexOf(','),head.lastIndexOf('.'),head.lastIndexOf('?'),head.lastIndexOf('!'),head.lastIndexOf(';'));
+ return t.slice(cut+1).replace(RANGE,' ');
+}
+export function callTubState(utterances,stay,normalize=x=>x){
+ const st={wished:false,days:[],persons:null,hour:null,lastOutside:[],lastDays:false};
+ if(!stay?.arrival||!stay?.departure)return st;
+ const nightsAll=nights(stay.arrival,stay.departure);
+ const take=text=>{
+  const t=normalize(String(text||''));
+  if(TUB_WORD.test(t)&&REFUSED.test(t)){Object.assign(st,{wished:false,days:[],lastOutside:[],lastDays:false});return;}
+  st.wished=true;
+  const days=tubDays(t,stay),outside=outsideDays(t,stay);
+  const only=/(?<!\p{L})(?:csak|only|nur|samo|inkább|helyette|instead|stattdessen|raje)(?!\p{L})/iu.test(t);
+  if(days.length){st.days=(!only&&st.lastOutside.length)?[...new Set([...st.days,...days])].sort():days;st.lastDays=true;}
+  st.lastOutside=outside;
+  const r=parseTubRequest(isTubRequest(t)?t:'Dézsát kérünk: '+t,{...stay,guests:stay.guests});
+  if(r){if(/(?:fő|főre|személy|Person|guests?|people|oseb)/iu.test(t))st.persons=r.persons;if(r.hour!=null)st.hour=r.hour;}
+ };
+ utterances.forEach((u,i)=>{
+  if(isTubTurn(utterances,i)){take(u);return;}
+  const n=normalize(String(u||''));
+  if(TUB_WORD.test(n)&&REFUSED.test(n))take(n);else if(TUB_WORD.test(n)&&!PRICE_Q.test(n))take(tubClause(n));
+ });
+ if(st.persons==null)st.persons=Number.isInteger(stay.guests)?stay.guests:null;
+ st.per24h=tubPricePer24h(st.persons);
+ st.total=st.days.length?st.per24h*st.days.length:null;
+ st.allStay=st.days.length===nightsAll.length;
+ return st;
 }

@@ -7,7 +7,7 @@
 // The rest of the guest data (name, phone, address) the staff ask by e-mail and fill in Previo by hand.
 import {createHash,createHmac} from 'node:crypto';
 import {voiceFacts,ACCEPT,speakable} from './voice-turn.mjs';
-import {isTubTurn,tubTexts,parseTubRequest,tubNoteLines,tubReply,tubPricePer24h} from './voice-tub.mjs';
+import {isTubTurn,tubTexts,parseTubRequest,tubNoteLines,tubReply,tubPricePer24h,callTubState} from './voice-tub.mjs';
 import {hotTubWished} from '../sarberki-chatbot-project/chat-view.mjs';
 import {completeReturningContact,discountOfferText} from './server-returning-offer.mjs';
 import {normalizeSpoken,huNumberWords} from './voice-normalize.mjs';
@@ -118,9 +118,10 @@ export function voiceExternalId(conversationId,utterances,email){
 export function stayTubLines(utterances,facts){
  if(!facts)return [];
  const stay={arrival:facts.arrival,departure:facts.departure,guests:(facts.adults||0)+(facts.children||0)||null};
- const lines=tubTexts(utterances).flatMap(u=>tubNoteLines(parseTubRequest(normalizeSpoken(u),stay)));
- if(!lines.length&&hotTubWished(utterances))lines.push(...tubNoteLines({days:[],persons:stay.guests,hour:null,per24h:tubPricePer24h(stay.guests)}));
- return [...new Set(lines)];
+ // Owner 2026-12-06: one tub wish per call, the latest days said (the same state the caller heard read back).
+ const st=callTubState(utterances,stay,normalizeSpoken);
+ if(!st.wished)return [];
+ return tubNoteLines({days:st.days,persons:st.persons,hour:st.hour,per24h:st.per24h});
 }
 // After the booking is saved (owner 2026-11-27): a hot tub request goes into the same case's Previo option note.
 export async function voiceAddTub({utterances,questions=null,email,conversationId,language='auto',clock=()=>new Date(),noteFn,notifyFn=null}){
