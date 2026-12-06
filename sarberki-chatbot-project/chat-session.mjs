@@ -126,6 +126,8 @@ export function createChatInquirySession({language='auto',clock=()=>new Date()}=
    if(message.trim()){const p1=normalizeInquiryInput({sourceChannel:'web_form',rawText:message,now}).normalized;
     const stay=!!p1.dates||Number.isInteger(p1.adults)||Number.isInteger(p1.guests)||Number.isInteger(p1.children)||
      !!(facts.dates||early.dates)&&(Number.isInteger(facts.adults)||Number.isInteger(early.adults))&&cabinChoice(message); // owner test 12-06
+    // Owner test 12-06: the answer to the open child-age question („5 és 8 évesek”) is a stay detail, whatever the label.
+    const agesAnswer=Number(facts.children)>Number(facts.child_ages?.length||0)&&childAgesFromText('gyermek '+message).length>0;
     const cq=cabinQuestionAnswer(message,language,{hasStayFacts:stay,asked:question});
     if(cq)return {response:{...faq,reply:cq.text},text:cq.text,operatorReviewText:cabinQuestionAnswer(message,'hu',{hasStayFacts:stay,asked:question})?.text||cq.text,decision:null,noAssist:true,cabinInfo:cq.kind};
     // Owner 2026-12-02 („a nyelvi modellnek értelmeznie kell előtte, hogy miről van szó”): when the language model read
@@ -135,7 +137,7 @@ export function createChatInquirySession({language='auto',clock=()=>new Date()}=
     // A price/total/deposit question about the stay already in progress („How much is it?”) goes on to the booking reply
     // (tricky chat 12-03 langSwitch), the same as the rule path below (STAY_QUESTION); no fact changes.
     const ongoing=(facts.dates||facts.cabin||Number.isInteger(facts.adults))&&STAY_QUESTION.test(message);
-    if(question&&!stay&&!ongoing&&faq.intent!=='availability'){
+    if(question&&!stay&&!ongoing&&!agesAnswer&&faq.intent!=='availability'){
      lastDecision=null;const known=faq.intent!=='unknown'&&faq.intent!=='booking'&&faq.intent!=='welcome';
      const intent=known?faq.intent:'unknown',text=known?faq.reply:renderChatbotIntent('unknown',language);
      return {response:{...faq,intent,reply:text},text,operatorReviewText:renderChatbotIntent(intent,'hu'),decision:null,noAssist:known&&FIXED_FACT_INTENTS.has(intent),routedBy:'intent'};}}

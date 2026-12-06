@@ -44,11 +44,18 @@ test('dates with a booking wish open the booking; the party chip and the cabin c
   const s=fresh();
   const d=s.reply('Szeptember 13-tól 16-ig szeretnénk foglalni.');assert.ok(d.decision);assert.doesNotMatch(d.text,/írja meg az érkezés és távozás/);
   assert.ok(s.reply('2 felnőtt és 2 gyerek',{question:asked}).decision);
-  assert.ok(s.reply('5 és 8 évesek').decision); // typed by the guest
+  assert.ok(s.reply('5 és 8 évesek',{question:asked}).decision);
   const c=s.reply('Deluxe faház',{question:asked});assert.ok(c.decision);
   assert.deepEqual(requestFacts(s.snapshot()),{arrival:'2027-09-13',departure:'2027-09-16',adults:2,children:2,childAges:[5,8],cabin:'deluxe',units:1});
  }
 });
 test('a bare cabin name without a stay is still the general answer path (no stay invented)',()=>{
  const s=fresh();const r=s.reply('Deluxe faház',{question:true});assert.equal(requestFacts(s.snapshot()),null);void r;
+});
+test('„lefoglalnám” asks for name, e-mail and phone and names the real button in every language',async()=>{
+ const {BOOK_ASK,BOOK_WISH}=await import('../sarberki-chatbot-project/chat-view.mjs');
+ const {REQUEST_TEXT}=await import('../sarberki-chatbot-project/chat-request-client.mjs').catch(()=>({}));
+ assert.ok(BOOK_WISH.test('Rendben, lefoglalnám.'));assert.ok(!BOOK_WISH.test('Rendben, köszönöm.'));
+ assert.match(BOOK_ASK.hu,/nevét, e-mail-címét és telefonszámát/);
+ if(REQUEST_TEXT)for(const l of ['hu','de','en','si'])assert.ok(BOOK_ASK[l].includes(REQUEST_TEXT[l].confirm),l);
 });

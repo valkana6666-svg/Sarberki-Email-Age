@@ -4,6 +4,13 @@ import {guestFactAnswers} from '../business/sarberki/guest-facts.mjs';
 import {REQUEST_TEXT,requestFacts} from './chat-request-client.mjs';
 import {nameFromText,replyQuestions,requestFlagsFromText} from '../sarberki-core.mjs';
 
+// Owner chat test 2026-12-06: „Rendben, lefoglalnám.” must ask for the name, e-mail and phone at once (the form is
+// right below), not repeat the whole offer.
+export const BOOK_WISH=/foglal|book|buchen|reserv|rezerv/iu;
+export const BOOK_ASK={hu:'Köszönjük! A foglaláshoz kérjük, lent adja meg a nevét, e-mail-címét és telefonszámát, pipálja be a hozzájárulást, majd nyomja meg a „Foglalás véglegesítése” gombot.',
+ de:'Vielen Dank! Für die Buchung tragen Sie bitte unten Ihren Namen, Ihre E-Mail-Adresse und Telefonnummer ein, bestätigen Sie die Einwilligung und drücken Sie „Buchung verbindlich abschließen“.',
+ en:'Thank you! To book, please enter your name, e-mail address and phone number below, tick the consent box and press “Confirm booking”.',
+ si:'Hvala! Za rezervacijo spodaj vpišite ime, e-naslov in telefonsko številko, označite soglasje in pritisnite »Dokončaj rezervacijo«.'};
 const ASSIST_NOTE={hu:'(Automatikus tájékoztatás – a részleteket munkatársunk szívesen megerősíti.)',de:'(Automatische Auskunft – Details bestätigt unser Team gerne.)',
  en:'(Automatic information – our team will gladly confirm the details.)',si:'(Samodejna informacija – podrobnosti vam z veseljem potrdi naša ekipa.)'};
 // Owner iPhone test 2026-11-15: where the request form (which asks for phone/e-mail) is shown, the reply does not ask
@@ -243,7 +250,9 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
    // Same stay, a booking reply again ("Mennyi lesz összesen?"): show the checked offer again, not a price-less draft.
    // Tricky test 2026-11-27: the cached offer only in its own language (after „answer in Slovene” a new one is fetched).
    if(f&&autoOffer&&autoOffer.key===key&&autoOffer.lang===session.language&&result.decision&&['AVAILABLE','UNAVAILABLE'].includes(autoOffer.offer?.status)){
-    log.lastElementChild?.remove();append('Sárberki',checkedText(autoOffer.offer),session.language);
+    const wish=autoOffer.offer.status==='AVAILABLE'&&BOOK_WISH.test(question)&&!/\?\s*$/.test(question);
+    log.lastElementChild?.remove();append('Sárberki',wish?(BOOK_ASK[session.language]||BOOK_ASK.hu):checkedText(autoOffer.offer),session.language);
+    if(wish)try{box?.scrollIntoView?.({block:'center',behavior:'smooth'});}catch{}
    }
    // Only a stay turn fetches an offer: a side question („how much is the fishing ticket?”) keeps its own answer last.
    if(f&&result.decision&&(!autoOffer||autoOffer.key!==key||autoOffer.lang!==session.language)){
