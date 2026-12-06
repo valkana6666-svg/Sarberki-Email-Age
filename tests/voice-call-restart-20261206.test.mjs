@@ -45,8 +45,9 @@ test('tub reply: one day outside, other languages; days inside unchanged',()=>{
 // read; the second day answer („Tizedik évre, és tizenötödik évre.”) restarted the stay summary.
 const V=['2027. április 14-től 18-ig szeretnénk jönni. Három felnőtt és két gyermek. A gyermekek ööö, négy és hat évesek.','Deluxe faházat szeretnék.','Igen, szeretném lefoglalni.','Dézsát is szeretnék foglalni.','Tizennégyikére és ötödikére.','Tizedik évre, és tizenötödik évre.','Kovács Teszt vagyok.'];
 const vt=n=>voiceTurn({utterances:V.slice(0,n),clock,offerFn,intake:true});
-test('retest: „Tizennégyikére” is April 14; the 5th is named as outside',async()=>{
- const r=await vt(5);assert.equal(r.source,'tub');assert.match(r.reply,/április 14\./);assert.match(r.reply,/Ez a nap \(5\.\) nem esik/);
+test('retest: „Tizennégyikére” is April 14; in the booking the summary names the 5th as outside',async()=>{
+ const r=await vt(5);assert.equal(r.source,'tub');assert.match(r.reply,/Dézsafürdő: április 14\./);assert.match(r.reply,/A\(z\) 5\. nap nem esik a tartózkodás idejére/);
+ assert.match(r.reply,/mondja meg a nevét/);
 });
 test('retest: the second day answer stays a tub turn (no stay summary), the earlier wrong day is not repeated',async()=>{
  const r=await vt(6);assert.equal(r.source,'tub');assert.match(r.reply,/április 14\. és április 15\./);
@@ -57,16 +58,22 @@ test('retest: the name after the tub → the e-mail is asked, not the stay',asyn
 });
 test('tub after an accepted booking, days fine → the name and e-mail asked again',async()=>{
  const r=await voiceTurn({utterances:[...V.slice(0,4),'Tizennegyedikére.'],clock,offerFn,intake:true});
- assert.equal(r.source,'tub');assert.match(r.reply,/április 14\..*rögzítettem a foglaláshoz.*mondja meg a nevét/);
+ assert.equal(r.source,'tub');assert.match(r.reply,/^Összefoglalom a foglalási igényét: Deluxe faház.*Dézsafürdő: április 14\..*mondja meg a nevét/);
 });
 
-// Owner 2026-12-06: after the tub detour the booking goes on – the tub attached, the contact details asked again.
-test('tub detour after the booking wish: „A dézsaigényt rögzítettem a foglaláshoz.” + name and e-mail; with the name given, only the e-mail',async()=>{
- const B=V.slice(0,3);
- const a=await voiceTurn({utterances:[...B,'Dézsát is szeretnék.','Tizennegyedikére és tizenötödikére.'],clock,offerFn,intake:true});
- assert.equal(a.source,'tub');assert.match(a.reply,/A dézsaigényt rögzítettem a foglaláshoz\. Kérem, mondja meg a nevét, majd lassan és tagoltan az e-mail-címét\.$/);
- const b=await voiceTurn({utterances:[...B,'Kovács Teszt vagyok.','Dézsát is kérünk tizenötödikére.'],clock,offerFn,intake:true});
- assert.match(b.reply,/A dézsaigényt rögzítettem a foglaláshoz\. Kérem, most mondja meg lassan és tagoltan az e-mail-címét is\.$/);
- const c=await voiceTurn({utterances:[...V.slice(0,2),'Dézsát is kérünk tizenötödikére.'],clock,offerFn,intake:true});
- assert.doesNotMatch(c.reply,/rögzítettem a foglaláshoz/,'no booking wish yet → no contact question');
+// Owner 2026-12-06: booking wish, then the tub – only the missing tub days are asked („the cabin booking is taken”); when
+// clear, the whole booking is read back once with the tub days, then the name and e-mail (only the e-mail if named).
+test('tub in the booking: days missing → „felvettük” + which days; a wrong day → only the day question; clear → summary + contact',async()=>{
+ const B=V.slice(0,3),go=u=>voiceTurn({utterances:[...B,...u],clock,offerFn,intake:true});
+ const a=await go(['Dézsát is szeretnék.']);
+ assert.match(a.reply,/^A faházfoglalási igényét felvettük\. A dézsa öt főre.*melyik napokra szeretné a dézsát\.$/);
+ const b=await go(['Dézsát is szeretnék.','Ötödikére.']);
+ assert.match(b.reply,/^A megadott nap \(5\.\) nem esik a tartózkodás idejére/);assert.doesNotMatch(b.reply,/felvettük/);
+ const c=await go(['Dézsát is szeretnék.','Ötödikére.','Tizennegyedikére és tizenötödikére.']);
+ assert.match(c.reply,/^Összefoglalom a foglalási igényét: Deluxe faház, .*négy éj, öt fő \(három felnőtt, két gyermek\), a szállás ára kétszázhetvennyolc ezer hatszáz forint\. Dézsafürdő: április 14\. és április 15\., öt főre, összesen hatvan ezer forint/);
+ assert.match(c.reply,/kérem, mondja meg a nevét, majd lassan és tagoltan az e-mail-címét\.$/);
+ const d=await go(['Kovács Teszt vagyok.','Dézsát is kérünk tizenötödikére.']);
+ assert.match(d.reply,/^Összefoglalom.*Kérem, most mondja meg lassan és tagoltan az e-mail-címét is\.$/);
+ const e=await voiceTurn({utterances:[...V.slice(0,2),'Dézsát is kérünk tizenötödikére.'],clock,offerFn,intake:true});
+ assert.doesNotMatch(e.reply,/Összefoglalom|felvettük/,'no booking wish yet → the plain tub answer');
 });

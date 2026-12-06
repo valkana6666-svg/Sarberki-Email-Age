@@ -123,6 +123,7 @@ export function tubNoteLines(req){
 }
 const MON={hu:['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'],de:['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],
  en:['January','February','March','April','May','June','July','August','September','October','November','December'],si:['januarja','februarja','marca','aprila','maja','junija','julija','avgusta','septembra','oktobra','novembra','decembra']};
+export const tubDayList=(days,lang)=>dayList(days,lang);
 const dayList=(days,lang)=>days.map(d=>{const m=MON[lang]||MON.hu,mm=+d.slice(5,7)-1,dd=+d.slice(8);return lang==='hu'?`${m[mm]} ${dd}.`:lang==='en'?`${m[mm]} ${dd}`:`${dd}. ${m[mm]}`;}).join(lang==='hu'?' és ':lang==='de'?' und ':lang==='si'?' in ':' and ');
 // What the caller hears.
 // Days the caller named that are outside the stay (owner's call 2026-12-06): said, with the stay, instead of the same question.

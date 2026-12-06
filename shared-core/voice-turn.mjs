@@ -12,7 +12,7 @@ import {PLACEHOLDER} from './inquiry-channel-adapters.mjs';
 import {depositPolicyForBooking} from '../sarberki-core.mjs';
 import {cabinPriceInfo} from '../business/sarberki/cabin-price-info.mjs';
 import {cabinQuestionAnswer} from '../business/sarberki/cabin-question.mjs';
-import {isTubTurn,tubTexts,parseTubRequest,tubReply,outsideDays} from './voice-tub.mjs';
+import {isTubTurn,tubTexts,parseTubRequest,tubReply,outsideDays,tubDayList} from './voice-tub.mjs';
 import {chatbotReply} from '../chatbot-v1.mjs';
 const cabinPriceQuestion=t=>chatbotReply({message:t}).intent==='price';
 
@@ -169,7 +169,33 @@ const ACCEPT_TUB={hu:'A dézsabérlést is írja bele az igénybe, a szabad idő
 // sarberki_request (voice-request), which saves the request and pre-fills a 48-hour Previo TEST option.
 // Owner 2026-11-26: ask the caller to say the address slowly and clearly (fewer mishearings, no spelling round).
 // Owner 2026-11-26 (after the first booking call): the name too, then the e-mail address.
-const TUB_ATTACHED={hu:'A dézsaigényt rögzítettem a foglaláshoz.',de:'Den Badezuber habe ich zur Buchung notiert.',en:'I have added the hot tub to the booking.',si:'Masažno kad sem dodal k rezervaciji.'};
+const CONTACT_AFTER_SUMMARY={hu:'Ha így minden rendben, kérem, mondja meg a nevét, majd lassan és tagoltan az e-mail-címét.',de:'Wenn alles stimmt, nennen Sie mir bitte Ihren Namen und dann langsam und deutlich Ihre E-Mail-Adresse.',
+ en:'If everything is right, please tell me your name, then your e-mail address slowly and clearly.',si:'Če je vse prav, mi prosim povejte svoje ime in nato počasi in razločno svoj e-poštni naslov.'};
+const spokenDate=(iso,lang,year=false)=>{const m=(MONTHS[lang]||MONTHS.hu)[+iso.slice(5,7)-1],d=+iso.slice(8),y=iso.slice(0,4);
+ return lang==='hu'?`${year?y+'. ':''}${m} ${d}.`:lang==='en'?`${m} ${d}${year?', '+y:''}`:`${d}. ${m}${year?' '+y:''}`;};
+const stayNightsOf=(a,d)=>Math.round((Date.parse(d+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);
+// The tub days are not clear yet (none said, or only days outside the stay): the cabin booking is taken, which days?
+function tubDaysMissing(req,lang,stay){
+ const span=`${spokenDate(stay.arrival,lang)} – ${spokenDate(stay.departure,lang)}`;
+ const out=req.outside?.length?req.outside.map(x=>x+'.').join({hu:' és ',de:' und ',si:' in '}[lang]||' and '):'';
+ const many=req.outside?.length>1;
+ return {hu:`A faházfoglalási igényét felvettük. A dézsa ${req.persons} főre 24 óránként ${req.per24h} forint. ${out?`A megadott ${many?'napok':'nap'} (${out}) nem ${many?'esnek':'esik'} a tartózkodás idejére (${span}), ezért kérem,`:'A dézsánál még nem egyértelmű a dátum: kérem,'} mondja meg, melyik napokra szeretné a dézsát.`,
+  de:`Ihre Hüttenbuchung habe ich aufgenommen. Beim Badezuber ${out?`${many?'liegen die genannten Tage':'liegt der genannte Tag'} (${out}) nicht im Aufenthalt (${span})`:'ist das Datum noch nicht klar'}: An welchen Tagen möchten Sie ihn? Für ${req.persons} Personen kostet er ${req.per24h} Forint pro 24 Stunden.`,
+  en:`I have taken your cabin booking request. For the hot tub ${out?`the day${many?'s':''} you said (${out.replace(/\./g,'')}) ${many?'are':'is'} outside the stay (${span})`:'the days are not clear yet'}: which days would you like it? For ${req.persons} guests it is ${req.per24h} forints per 24 hours.`,
+  si:`Vašo rezervacijo hiške sem zabeležil. Pri masažni kadi ${out?`${many?'navedeni dnevi':'navedeni dan'} (${out}) ${many?'niso':'ni'} v času bivanja (${span})`:'datum še ni jasen'}: za katere dni jo želite? Za ${req.persons} oseb stane ${req.per24h} forintov na 24 ur.`}[lang];
+}
+// The whole booking read back once, the tub with its days (owner 2026-12-06).
+function bookingSummary({sn,f,req,offer,lang}){
+ const n=stayNightsOf(f.arrival,f.departure),ad=Number.isInteger(sn.adults)?sn.adults:0,ch=Number.isInteger(sn.children)?sn.children:0,guests=ad+ch;
+ const cabin=sn.cabin||f.cabin||'';
+ const days=tubDayList(req.days,lang),at=req.hour!=null?{hu:`, ${req.hour} órától`,de:`, ab ${req.hour} Uhr`,en:`, from ${req.hour}:00`,si:`, od ${req.hour}. ure`}[lang]:'';
+ const out=req.outside?.length?req.outside.map(x=>x+'.').join(lang==='hu'?' és ':' / '):'';
+ const price=offer&&Number.isSafeInteger(offer.total)?offer.total:null;
+ return {hu:`Összefoglalom a foglalási igényét: ${cabin} faház, ${spokenDate(f.arrival,lang,true)} – ${spokenDate(f.departure,lang,true)}, ${n} éj, ${guests} fő (${ad} felnőtt${ch?`, ${ch} gyermek`:''})${price?`, a szállás ára ${price} forint`:''}. Dézsafürdő: ${days}${at}, ${req.persons} főre, összesen ${req.total} forint; a pontos időpontot munkatársunk egyezteti.${out?` A(z) ${out} nap nem esik a tartózkodás idejére, arra nem írtam fel dézsát.`:''}`,
+  de:`Ich fasse Ihre Buchungsanfrage zusammen: ${cabin}, ${spokenDate(f.arrival,lang,true)} – ${spokenDate(f.departure,lang,true)}, ${n} Nächte, ${guests} Personen (${ad} Erwachsene${ch?`, ${ch} Kinder`:''})${price?`, Unterkunft ${price} Forint`:''}. Badezuber: ${days}${at}, für ${req.persons} Personen, zusammen ${req.total} Forint; die genaue Uhrzeit stimmt unser Team ab.`,
+  en:`Let me sum up your booking request: ${cabin} cabin, ${spokenDate(f.arrival,lang,true)} – ${spokenDate(f.departure,lang,true)}, ${n} nights, ${guests} guests (${ad} adults${ch?`, ${ch} children`:''})${price?`, accommodation ${price} forints`:''}. Hot tub: ${days}${at}, for ${req.persons} guests, ${req.total} forints in total; our team will agree the exact time.`,
+  si:`Povzemam vašo rezervacijo: ${cabin}, ${spokenDate(f.arrival,lang,true)} – ${spokenDate(f.departure,lang,true)}, ${n} noči, ${guests} oseb (${ad} odraslih${ch?`, ${ch} otrok`:''})${price?`, nastanitev ${price} forintov`:''}. Masažna kad: ${days}${at}, za ${req.persons} oseb, skupaj ${req.total} forintov; točen čas bo uskladila naša ekipa.`}[lang];
+}
 export const ASK_EMAIL={hu:'A foglaláshoz kérem, mondja meg a nevét, majd lassan és tagoltan az e-mail-címét.',de:'Für die Buchung nennen Sie mir bitte Ihren Namen und dann langsam und deutlich Ihre E-Mail-Adresse.',
  en:'To book, please tell me your name, then your e-mail address slowly and clearly.',si:'Za rezervacijo mi prosim povejte svoje ime in nato počasi in razločno svoj e-poštni naslov.'};
 const ACCEPT_TUB_INTAKE={hu:'A dézsát is felírom, a szabad időpontot munkatársunk egyezteti.',de:'Den Badezuber notiere ich, den freien Termin stimmt unser Team ab.',
@@ -208,12 +234,20 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
   // Owner's retest 2026-12-06: only the caller's latest answer counts for the days outside the stay (an earlier wrong
   // day, already corrected, is not repeated); after an accepted booking the name and e-mail are asked again.
   if(req)req.outside=outsideDays(normalizeSpoken(utterances.at(-1)),{arrival:f.arrival,departure:f.departure});
-  const accepted=req&&intake&&!booked&&req.days.length&&!req.outside.length&&utterances.slice(0,-1).some((u,i)=>!isTubTurn(utterances,i)&&(ACCEPT.test(normalizeSpoken(u))||YES_ONLY.test(normalizeSpoken(u))));
-  // Owner 2026-12-06: after the tub detour the booking goes on where it stopped – the tub is attached to the booking and
-  // the contact details are asked again (only the e-mail when the name was already said).
-  const named=accepted&&utterances.slice(0,-1).some((u,i)=>!isTubTurn(utterances,i)&&NAME_ONLY.test(String(u))&&!/\d|@|kukac/iu.test(String(u)));
-  const resume=accepted?' '+(TUB_ATTACHED[lang0]||TUB_ATTACHED.hu)+' '+(named?(ASK_EMAIL_ONLY[lang0]||ASK_EMAIL_ONLY.hu).replace(/^[^.]*\.\s*/,""):(ASK_EMAIL[lang0]||ASK_EMAIL.hu).replace('A foglaláshoz kérem,','Kérem,')):'';
-  if(req)return {reply:speakable(tubReply(req,lang0)+resume,600,lang0),language:lang0,source:'tub',tub:{days:req.days,persons:req.persons,hour:req.hour,total:req.total},
+  // Owner 2026-12-06: the caller already said „szeretném lefoglalni” and did not change the stay → only what is missing for
+  // the tub is asked („the cabin booking is taken, which days for the tub?”); when the tub is clear, the whole booking is
+  // read back once (cabin, dates, guests, price, tub days) and then the name and e-mail are asked.
+  const inBooking=req&&intake&&!booked&&utterances.slice(0,-1).some((u,i)=>!isTubTurn(utterances,i)&&(ACCEPT.test(normalizeSpoken(u))||YES_ONLY.test(normalizeSpoken(u))));
+  const named=inBooking&&utterances.slice(0,-1).some((u,i)=>!isTubTurn(utterances,i)&&NAME_ONLY.test(String(u))&&!/\d|@|kukac/iu.test(String(u)));
+  let text=req?tubReply(req,lang0):null;
+  if(inBooking){
+   const stay={arrival:f.arrival,departure:f.departure};
+   // A repeated day question (the previous answer did not fit) drops the „booking taken” and price sentences.
+   if(!req.days.length){text=tubDaysMissing(req,lang0,stay);if(isTubTurn(utterances,utterances.length-2))text=text.replace(/^(?:[^.]*\.\s*){2}/,'');}
+   else{let offer=null;if(offerFn){try{const o=await offerFn({facts:f,language:lang0});if(o?.status==='AVAILABLE')offer=o;}catch{}}
+    text=bookingSummary({sn,f,req,offer,lang:lang0})+' '+(named?(ASK_EMAIL_ONLY[lang0]||ASK_EMAIL_ONLY.hu).replace(/^[^.]*\.\s*/,''):(CONTACT_AFTER_SUMMARY[lang0]||CONTACT_AFTER_SUMMARY.hu));}
+  }
+  if(req)return {reply:speakable(text,700,lang0),language:lang0,source:'tub',tub:{days:req.days,persons:req.persons,hour:req.hour,total:req.total},
    facts:{arrival:f.arrival,departure:f.departure,adults:Number.isInteger(sn.adults)?sn.adults:null,children:Number.isInteger(sn.children)?sn.children:null,cabin:sn.cabin||null},offer:null};
  }
  const lang=s.language,snap=s.snapshot(),facts=requestFacts(snap),last=normalizeSpoken(utterances.at(-1));
