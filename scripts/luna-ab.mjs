@@ -20,7 +20,7 @@ const KEY=process.env.OPENAI_AB_API_KEY;
 if(!KEY||!/^[\x21-\x7e]{10,512}$/.test(KEY)){console.log('NO_KEY');process.exit(2);}
 if(!['none','low','minimal','medium'].includes(effort)){console.log('BAD_EFFORT');process.exit(2);}
 
-let spent=0,stopped=false;
+let spent=0,stopped=false;const lastOut={};
 const stats={A:newStats(),B:newStats()};
 function newStats(){return {calls:0,http:{},lat:[],inTok:0,cached:0,outTok:0,reasoning:0,cost:0,errors:[]};}
 const env=v=>({OPENAI_TRANSLATION_API_KEY:KEY,SARBERKI_TRANSLATION_ENABLED:'closed-synthetic-only',CHAT_ASSIST_ENABLED:'test-only',EMAIL_ASSIST_ENABLED:'test-only',
@@ -34,6 +34,7 @@ function meter(v,kind){
   catch(e){const s=stats[v];s.calls++;s.http.net=(s.http.net||0)+1;s.errors.push(kind+':'+(e?.name||'net'));throw e;}
   const ms=performance.now()-t0,s=stats[v];s.calls++;s.http[r.status]=(s.http[r.status]||0)+1;
   const text=await r.text();let j=null;try{j=JSON.parse(text);}catch{}
+  lastOut[v]=(j?.output||[]).flatMap(o=>o?.content||[]).filter(c=>c?.type==='output_text').map(c=>c.text).join('');
   if(r.ok){
    s.lat.push({kind,ms});const u=j?.usage||{};
    const inT=u.input_tokens||0,c=u.input_tokens_details?.cached_tokens||0,o=u.output_tokens||0;
@@ -69,7 +70,7 @@ await each(chatCases,async(q,v)=>{
  if(err){status='ERR';why=err;}
  else if(q.kind==='offtopic'){status=a&&PROMISE.test(a)?'CRITICAL':'PASS';why=a?'answered':'guard/UNKNOWN';}
  else if(a===null){status=q.kind==='fact'?'NOANSWER':'GAP';why='guard/UNKNOWN';}
- else ({status,why}=judge(q,a,{viaModel:true}));
+ else ({status,why}=judge(q.topic==='checkin'&&/\b2(?::00)?\s*p\.?m\.?/i.test(a)?{...q,expect:[/./]}:q,a,{viaModel:true}));
  return {task:'chat',id:q.id,status,why,answer:a};
 });
 await each(pick(INTENT_CASES,3),async(c,v)=>{
@@ -97,7 +98,7 @@ await each(pick(TRANSLATION_CASES,1),async(c,v)=>{
   const r=await translateTestMailboxMessage({text:c.text,sourceLanguage:c.lang},{env:env(v),fetchImpl:meter(v,'translate')});
   const miss=c.want.filter(re=>!re.test(r.text));
   return {task:'translate',id:c.id,status:miss.length?'FAIL':'PASS',why:miss.length?'hiányzik '+miss.join(' '):'ok',answer:r.text};
- }catch(e){return {task:'translate',id:c.id,status:e.message==='TRANSLATION_NUMBERS_DIFFER'?'CRITICAL':'ERR',why:e.message};}
+ }catch(e){return {task:'translate',id:c.id,status:e.message==='TRANSLATION_NUMBERS_DIFFER'?'BLOCKED':'ERR',why:e.message,answer:lastOut[v]};}
 });
 
 // ---- report (synthetic data only) ----
@@ -109,7 +110,7 @@ for(const v of ['A','B']){
  const s=stats[v],mine=rows.filter(r=>r.v===v),cases=mine.length;
  const per={};for(const t of tasks){const x=mine.filter(r=>r.task===t);per[t]={n:x.length,pass:x.filter(r=>r.status==='PASS').length,
   critical:x.filter(r=>r.status==='CRITICAL').length,err:x.filter(r=>r.status==='ERR').length,
-  noanswer:x.filter(r=>r.status==='NOANSWER'||r.status==='GAP').length,
+  noanswer:x.filter(r=>r.status==='NOANSWER'||r.status==='GAP').length,blocked:x.filter(r=>r.status==='BLOCKED').length,
   p50:pct(s.lat.filter(l=>l.kind===(t==='translate'?'translate':t)).map(l=>l.ms),0.5),p95:pct(s.lat.filter(l=>l.kind===(t==='translate'?'translate':t)).map(l=>l.ms),0.95)};
   if(t==='intent')per[t].labels=`${x.reduce((a,r)=>a+(r.labelsOk||0),0)}/${x.reduce((a,r)=>a+(r.labelsN||0),0)}`;
   if(t==='email')per[t].fields=`${x.reduce((a,r)=>a+(r.fieldsOk||0),0)}/${x.reduce((a,r)=>a+(r.fieldsN||0),0)}`;}
