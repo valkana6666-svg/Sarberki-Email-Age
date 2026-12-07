@@ -34,3 +34,4 @@ update 2026-12-06: prompt 14. pont – dézsa-kitérő után a már megadott né
 - 2026-12-06 (ismerős hívásai 14:13/14:19): sarberki_reply és sarberki_request `disable_interruptions:true` – a hívó hangja nem szakítja meg a futó választ (eddig „Tool execution was abandoned due to user input” → csend).
 - 2026-12-06 tulajdonos („Igen emeld”): hívás felső határa 300 → 600 másodperc (10 perc).
 - 2026-12-07 tulajdonos („Minden legyen előkészítve az utolsó pillanatos bekötésig”): staff-transfer dry-run – ideiglenes próbaagent (fiktív tesztszám, telefonvonal nélkül), beolvasás, azonnali törlés; a TEST agent változatlan.
+- 2026-12-07 staff-transfer dry-run (2): átkapcsoló eszköz a tools listában is, DTMF-bemenet.

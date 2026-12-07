@@ -47,6 +47,9 @@ function withStaff(b,number){
  a.prompt.prompt+='\n'+staffPrompt;
  a.prompt.tools.push(callbackTool());
  a.prompt.built_in_tools.transfer_to_number=staffTransferTool(number);
+ a.prompt.tools.push(staffTransferTool(number)); // like language_detection: the system tool is listed in both places
+ // The caller's keypad (DTMF) reaches the agent, so the 0 key can be passed on as „0-s gomb”.
+ b.conversation_config.conversation.dtmf_input_settings={enabled:true};
  a.first_message+=STAFF_GREETING;
  const more={de:' Wenn Sie mit unserem Team sprechen möchten, drücken Sie die Null.',en:' To speak with our team, press zero.',hr:' Če želite govoriti z našo ekipo, pritisnite ničlo.'};
  for(const [l,t] of Object.entries(more)){const o=b.conversation_config.language_presets?.[l]?.overrides?.agent;if(o?.first_message)o.first_message+=t;}
