@@ -14,6 +14,7 @@ import {cabinPriceInfo} from '../business/sarberki/cabin-price-info.mjs';
 import {cabinQuestionAnswer} from '../business/sarberki/cabin-question.mjs';
 import {allCabinsFollowUp} from '../business/sarberki/cabin-descriptions.mjs';
 import {normalizeSpokenEmail,speakEmail} from './voice-request.mjs';
+import {isStaffRequest,staffAnswer} from './staff-transfer.mjs';
 import {callTubState,tubDays,tubPricePer24h,isTubTurn,isTubRequest,tubTexts,parseTubRequest,tubReply,outsideDays,tubDayList,namedDays} from './voice-tub.mjs';
 import {chatbotReply} from '../chatbot-v1.mjs';
 const cabinPriceQuestion=t=>chatbotReply({message:t}).intent==='price';
@@ -261,7 +262,7 @@ export function dictatedEmail(utterances){
 const NO_MAIL_YET={hu:'Még nem adott meg e-mail-címet. Kérem, mondja meg lassan és tagoltan.',de:'Sie haben noch keine E-Mail-Adresse genannt. Bitte sagen Sie sie langsam und deutlich.',
  en:'You have not given an e-mail address yet. Please say it slowly and clearly.',si:'E-poštnega naslova še niste navedli. Prosim, povejte ga počasi in razločno.'};
 const READ_BACK_TEXT={hu:a=>`Az Ön által megadott e-mail-cím: ${a}.`,de:a=>`Die von Ihnen angegebene E-Mail-Adresse: ${a}.`,en:a=>`The e-mail address you gave: ${a}.`,si:a=>`E-poštni naslov, ki ste ga navedli: ${a}.`};
-export async function voiceTurn({utterances,language='auto',clock=()=>new Date(),offerFn=null,assistFn=null,classifyFn=null,intake=false,booked=false}){
+export async function voiceTurn({utterances,language='auto',clock=()=>new Date(),offerFn=null,assistFn=null,classifyFn=null,intake=false,booked=false,staffTransfer=false}){
  if(!Array.isArray(utterances)||!utterances.length)return {reply:null,reason:'NO_UTTERANCE'};
  // Owner 2026-12-02: the language model first reads what each sentence is (question / booking details / …).
  const questions=await callerQuestions(utterances,classifyFn);
@@ -310,6 +311,8 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  }
  const lang=s.language,snap=s.snapshot(),facts=requestFacts(snap),last=normalizeSpoken(utterances.at(-1));
  const changed=JSON.stringify(facts)!==before;
+ // Owner 2026-12-07: a staff request (keypad 0 or in words) – transfer 08–20, a call-back offer outside (STAFF_TRANSFER).
+ if(staffTransfer&&isStaffRequest(utterances.at(-1))){const a=staffAnswer(lang,clock());return {...a,language:lang,source:a.transfer?'staff_transfer':'staff_after_hours',facts,offer:null};}
  {const said=String(utterances.at(-1)),ask=MAIL_WORD.test(said)&&READ_BACK.test(said)&&!OUR_ADDRESS.test(said),addr=ask?dictatedEmail(utterances.slice(0,-1)):null;
   if(addr)return {reply:(READ_BACK_TEXT[lang]||READ_BACK_TEXT.hu)(speakEmail(addr,lang)),language:lang,source:'email_read_back',facts,offer:null};
   if(ask)return {reply:NO_MAIL_YET[lang]||NO_MAIL_YET.hu,language:lang,source:'email_read_back',facts,offer:null};}

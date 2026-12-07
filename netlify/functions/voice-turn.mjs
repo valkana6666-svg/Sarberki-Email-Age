@@ -39,7 +39,7 @@ export function createVoiceTurnHandler({env=process.env,fetchImpl=fetch,now=()=>
   // (the sign-in runs in parallel with the engine).
   let done;const answer=new Promise(res=>{done=res;});
   const saving=booked?saveCallTranscript({env,fetchImpl,args:body?.args||body,reply:answer}):null;
-  try{const r=await voiceTurn({utterances,language:lang,offerFn,assistFn,classifyFn,intake:env.VOICE_INTAKE==='test-only',booked});done(r?.reply);if(saving)await saving;return json(200,r);}
+  try{const r=await voiceTurn({utterances,language:lang,offerFn,assistFn,classifyFn,intake:env.VOICE_INTAKE==='test-only',booked,staffTransfer:env.STAFF_TRANSFER==='test-only'});done(r?.reply);if(saving)await saving;return json(200,r);}
   catch{done(null);if(saving)await saving;return json(200,{reply:null,reason:'ENGINE_FAILED'});}
  };
 }
