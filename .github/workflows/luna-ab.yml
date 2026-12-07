@@ -1,0 +1,29 @@
+name: Luna A/B measurement (Claude, synthetic, 5 USD project)
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [docs/LUNA-AB-REQUEST.md]
+permissions:
+  contents: read
+concurrency:
+  group: luna-ab
+  cancel-in-progress: false
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Measure (one call at a time, stops itself at 4 USD)
+        env:
+          OPENAI_AB_API_KEY: ${{ secrets.OPENAI_AB_API_KEY }}
+        run: |
+          REQ="$(grep -v '^\s*$' docs/LUNA-AB-REQUEST.md | tail -n 1)"
+          MODE="$(echo "$REQ" | awk '{print $1}')"; EFFORT="$(echo "$REQ" | awk '{print $2}')"
+          case "$MODE" in pilot|full) ;; *) echo "bad mode"; exit 2;; esac
+          node scripts/luna-ab.mjs "$MODE" "${EFFORT:-none}"
