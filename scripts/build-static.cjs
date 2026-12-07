@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 require('./write-build-info.cjs');
+const live=require('./live-site-functions.cjs');
 const output = path.resolve('dist');
 fs.rmSync(output, {recursive:true, force:true});
 fs.mkdirSync(output);
@@ -21,6 +22,7 @@ function copyDirectory(source, relative='') {
   if(entry.isSymbolicLink()) continue;
   if(entry.isDirectory()) {
    if(relative==='' && !allowedDirectories.has(entry.name))continue;
+   if(relative==='' && live.isLiveBuild(process.env) && live.LIVE_STATIC_SKIP.includes(entry.name))continue;
    if(entry.name==='fixtures')continue;
    copyDirectory(path.join(source,entry.name),rel);
   } else if(entry.isFile() && /\.(?:html|m?js|css|svg|txt|webmanifest|png)$/.test(entry.name) && !/\.test\./.test(entry.name) && !/(?:^server-|^supabase-case-repository|^price-server|^recorded-previo-test)/.test(entry.name)) {
@@ -31,3 +33,5 @@ function copyDirectory(source, relative='') {
  }
 }
 copyDirectory('.');
+// Live site: only the V1 functions are bundled (scripts/live-site-functions.cjs).
+if(live.isLiveBuild(process.env))console.log('Live build: removed functions',live.pruneLiveFunctions(path.resolve('netlify/functions'),process.env).length);

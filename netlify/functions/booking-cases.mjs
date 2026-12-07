@@ -277,12 +277,17 @@ function testMailboxIngestEnabled(env,cloudApproval){
 function testMailboxSendEnabled(env,cloudApproval){
  return testMailboxIngestEnabled(env,cloudApproval)&&env.CASE_TEST_MAILBOX_SEND_ENABLED==='sarberki-test-pair-only';
 }
-export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedApproval=false,reviewProviders=null,serviceBindingProvider=null,serviceAvailabilityProvider=null}={}){
+// LIVE V1 (owner 2026-12-07 „Igen, kezdd el” – live profile): the operator reads the info@ mailbox, gets the AI draft,
+// edits and approves it, and sends the reply BY HAND from Outlook. Only these routes exist on the live site; no Previo
+// write, no sending, no translation, no chat/phone, no synthetic or legacy route (AGENTS.md: V1 = manual reply).
+export const LIVE_ACTIONS=Object.freeze({GET:Object.freeze(['daily-list','test-mailbox-record']),
+ POST:Object.freeze(['test-mailbox-triage','test-mailbox-ingest','test-mailbox-followup','test-mailbox-redraft','test-mailbox-decide','test-mailbox-price','test-mailbox-unavailable','test-mailbox-contact'])});
+export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedApproval=false,reviewProviders=null,serviceBindingProvider=null,serviceAvailabilityProvider=null,deploymentProfiles=undefined}={}){
  return async event=>{
   // Fail closed even when deployed automatically with the repository. One deployment decision (live store
   // slice 2): TEST keeps every existing gate; LIVE needs its own site, store switch and mailbox switch, and
   // exposes ONLY the mailbox routes below, never the synthetic/legacy routes and never sending (AGENTS.md).
-  let deployment;try{deployment=serverDeployment(env);}catch{return response(503,{error:'CASE_STORE_DISABLED'});}
+  let deployment;try{deployment=serverDeployment(env,deploymentProfiles?{profiles:deploymentProfiles}:undefined);}catch{return response(503,{error:'CASE_STORE_DISABLED'});}
   const live=deployment.environment==='live',TENANT=deployment.tenantId;
   if(live?(env.CASE_STORE_ENABLED!=='sarberki-live'||env.URL!==deployment.origin||env.CASE_LIVE_MAILBOX_ENABLED!=='sarberki-live-mailbox')
    :(env.CASE_STORE_ENABLED!=='synthetic-only'||env.URL!=='https://leafy-chimera-2403e5.netlify.app'||env.CASE_STORE_TEST_TENANTS!=='sarberki-test,demo-test'))
@@ -296,7 +301,7 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
   const exactEditable=record=>matchesExactGmailEditRecord(record,exactEditReceipt);
   const assertReviewAccess=record=>{if(!exactEditable(record))assertCloudSyntheticReviewCase(record);};
   const assertReadAccess=record=>{if(!exactEditable(record))assertCloudSyntheticReadCase(record);};
-  const cookieMode=authorization===undefined&&(event.httpMethod==='GET'||cloudApproval&&event.httpMethod==='POST')&&
+  const cookieMode=authorization===undefined&&(event.httpMethod==='GET'||(cloudApproval||live)&&event.httpMethod==='POST')&&
    Object.keys(event.headers||{}).some(key=>['cookie','x-sarberki-operator'].includes(key.toLowerCase()));
   if(!cookieMode&&(typeof authorization!=='string'||!/^Bearer [A-Za-z0-9._-]{20,8192}$/.test(authorization)))return response(401,{error:'AUTH_REQUIRED'});
   let rotatedCookie=null;
@@ -309,6 +314,7 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
   try{
    const input=event.httpMethod==='GET'?(event.queryStringParameters||{}):JSON.parse(event.body||'{}');
    if(!input||typeof input!=='object'||Array.isArray(input))return response(400,{error:'INVALID_INPUT'});
+   if(live&&!(LIVE_ACTIONS[event.httpMethod]||[]).includes(input.action))return response(403,{error:'FORBIDDEN'});
    let cookieSession=null;
    // Server-attested fictional test-mailbox cases (WP3/WP4a). Off unless the owner sets the switch; cookie
    // session with CSRF only; Writer for ingest/redraft, Approver for decisions (the database also enforces an
