@@ -21,15 +21,17 @@ export const PREFILL_OPTION_HOURS=48;
 // switch VOICE_INTAKE=test-only, Previo source „telefon” and its own staff note.
 export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantId,caseId,facts,name,email,phone,channel='chat',mainNote=null,
  quoteFn=fetchPublicPriceReference,writer=undefined,unitCheckFn=undefined,historyFn=undefined,collideFn=undefined,collisionPauseMs=1500,pricing=null,now=()=>Date.now()}={}){
- if(!['chat','phone'].includes(channel))return {status:'off'};
- if((channel==='phone'?env?.VOICE_INTAKE:env?.CHAT_PREVIO_PREFILL)!==PREFILL_SWITCH)return {status:'off'};
+ if(!['chat','phone','email'].includes(channel))return {status:'off'};
+ // Owner 2026-12-07 (PERM-20261207-EMAIL-AUTO): the automatic e-mail TEST chain – own switch EMAIL_AUTO=test-only.
+ const switchFor={chat:'CHAT_PREVIO_PREFILL',phone:'VOICE_INTAKE',email:'EMAIL_AUTO'}[channel]; // each channel only its own switch
+ if(env?.[switchFor]!==PREFILL_SWITCH)return {status:'off'};
  const w=writer===undefined?previoBookingWriter(env,fetchImpl):writer,check=unitCheckFn===undefined?previoUnitChecker(env,fetchImpl):unitCheckFn;
  if(!w||typeof check!=='function')return {status:'off'};
  const contactName=String(name||'').trim();if(!contactName)return {status:'skipped',reason:'NAME_REQUIRED'};
  const input=offerCheck(facts)?.input;if(!input)return {status:'skipped',reason:'FACTS'};
  // #9 7005064928: the staff approve in Previo, so Previo gets the right price: a certain returning guest (name + e-mail
  // + phone, RETURNING_GUEST_CHECK on) pays 20% less; a partial match is left to the staff (note).
- const history=channel==='phone'?null:historyFn===undefined?previoGuestHistoryChecker(env,fetchImpl):historyFn;
+ const history=channel!=='chat'?null:historyFn===undefined?previoGuestHistoryChecker(env,fetchImpl):historyFn;
  let returning=pricing?.decision??null;
  if(!pricing&&typeof history==='function'){try{returning=await history({guest:{name:contactName,email,phone},referenceDay:input.arrival});}catch{returning={status:'unknown'};}} // owner 2026-11-21: from the arrival
  let quote;try{quote=pricing?pricing.quote:applyReturningDiscount(await quoteFn(input),returning);}catch{return {status:'failed',reason:'PRICE'};}
@@ -38,7 +40,7 @@ export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantI
  // Contact data to Previo: TEST test-pair senders only (AGENTS: no real guest data on TEST).
  const contact=isTestGuestSender(mail)?{email:mail,phone:/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(tel)?tel:null}:null;
  const values={arrival:input.arrival,departure:input.departure,adults:String(input.adults),children:String(input.children.length),child_ages:input.children.join(',')};
- const note=(channel==='phone'?PHONE_NOTE.replace('Telefonról érkezett.','Telefonról érkezett.'+returningSentence(returning,quote))+weeklyNote(quote):prefillNote(returning,quote))+priceBreakdownNote(quote);
+ const note=channel==='email'?EMAIL_NOTE+weeklyNote(quote)+priceBreakdownNote(quote):(channel==='phone'?PHONE_NOTE.replace('Telefonról érkezett.','Telefonról érkezett.'+returningSentence(returning,quote))+weeklyNote(quote):prefillNote(returning,quote))+priceBreakdownNote(quote);
  // P0 collision safety (owner 2026-12-01): each unit is checked fresh just before the write. If Previo still refuses the
  // unit (another request or an outside booking took it in between: 1001 → UNIT_TAKEN), the next free unit of the SAME
  // type is tried; nothing else is retried, and success is reported only after Previo's own answer.
@@ -92,6 +94,7 @@ export async function settleCollision({w,collide,check,tenantId,caseId,values,ca
 }
 
 // Phone note: no comma/colon/dash (Previo drops them). „Telefonról érkezett” also marks it for the 48-hour expiry cancel (owner 2026-12-02).
+export const EMAIL_NOTE='E-mailből érkezett. Automatikus TEST lánc. A vendég a levélben elfogadta az ajánlatot. Ellenőrizd és ha rendben van állítsd megerősítettre.';
 export const PHONE_NOTE='Telefonról érkezett. A hívó elfogadta az ajánlatot. Nevet és email címet adott. A többi adatot kérd el emailben és töltsd ki. Ellenőrizd és ha rendben van állítsd megerősítettre.';
 // Staff note in Previo (no guest contact data): where the booking came from and what was checked.
 // 7=6 (owner 2026-11-27): the free nights are written for the staff too (short sentence, Previo drops punctuation).

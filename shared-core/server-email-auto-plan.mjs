@@ -1,16 +1,18 @@
+// Server-only (excluded from dist by the server- prefix).
 // Owner 2026-12-07 (PERM-20261207-EMAIL-AUTO, „Igen, engedélyezem a fenti szűk körben.”; ChatGPT #9 7492867385): the
 // automatic e-mail TEST chain. ONLY the owner's own address writing to the test mailbox, in the same Gmail thread,
 // fictional data, Previo 73521 TEST. This module decides, for one Gmail thread, whether and what to answer; it reads
 // and sends nothing itself (the scheduled function does, see docs/EMAIL-AUTO-TERV.md). It reuses the existing engine:
-// facts from the shared chat session (voiceFacts), the missing-data letter from the e-mail draft engine, the offer
-// from the chat's offer builder, the acceptance words of the shared ACCEPT pattern. The final confirmation stays human.
-import {voiceFacts,ACCEPT} from './voice-turn.mjs';
+// the letters are read by the Gmail path's own extractor (extractServerMessage, follow-ups keep the known details), the
+// offer comes from the chat's offer builder, acceptance uses the shared ACCEPT pattern. The final confirmation stays human.
+import {ACCEPT} from './voice-turn.mjs';
+import {extractServerMessage} from './server-message-extraction.mjs';
 import {automatedMailReason} from './automated-mail-filter.mjs';
 import {senderAddress} from '../gmail-policy.mjs';
 
 export const EMAIL_AUTO_SWITCH='test-only';
 export const AUTO_GUEST='valkana6666@gmail.com';
-export const AUTO_HEADER='X-Sarberki-Auto',OFFER_HEADER='X-Sarberki-Offer';
+export const AUTO_HEADER='X-Sarberki-Auto',OFFER_HEADER='X-Sarberki-Offer',STAGE_HEADER='X-Sarberki-Stage';
 export const MAX_AUTO_REPLIES=8;
 const address=v=>senderAddress(v);
 const header=(m,name)=>{const h=(m?.payload?.headers||[]).find(x=>String(x.name).toLowerCase()===name.toLowerCase());return h?String(h.value):'';};
@@ -18,9 +20,9 @@ const header=(m,name)=>{const h=(m?.payload?.headers||[]).find(x=>String(x.name)
 // One Gmail thread (format=full) → its messages in order, with the fields the decision needs.
 export function threadMessages(thread,{bodyOf}){
  return (thread?.messages||[]).slice().sort((a,b)=>Number(a.internalDate)-Number(b.internalDate)).map(m=>({
-  id:m.id,threadId:m.threadId,from:address(header(m,'From')),to:header(m,'To'),cc:header(m,'Cc'),bcc:header(m,'Bcc'),subject:header(m,'Subject'),
+  id:m.id,threadId:m.threadId,at:new Date(Number(m.internalDate)||0).toISOString(),from:address(header(m,'From')),to:header(m,'To'),cc:header(m,'Cc'),bcc:header(m,'Bcc'),subject:header(m,'Subject'),
   rfcId:header(m,'Message-ID'),references:header(m,'References'),auth:header(m,'Authentication-Results')+' '+header(m,'ARC-Authentication-Results'),
-  autoFor:header(m,AUTO_HEADER).trim(),offer:Number(header(m,OFFER_HEADER))||null,
+  autoFor:header(m,AUTO_HEADER).trim(),offer:Number(header(m,OFFER_HEADER))||null,stage:header(m,STAGE_HEADER).trim(),
   headers:Object.fromEntries((m.payload?.headers||[]).map(h=>[String(h.name).toLowerCase(),h.value])),
   text:(()=>{try{return String(bodyOf(m.payload)||'');}catch{return '';}})()}));
 }
@@ -40,6 +42,8 @@ export function guardThread(msgs,{account}){
  // Sender forgery: Google's own check of the incoming mail must show a passing gmail.com signature.
  if(!/dkim=pass[^;]*header\.(?:i=@?|d=)gmail\.com/i.test(last.auth))return {ok:false,reason:'SENDER_NOT_AUTHENTICATED'};
  if(ours.some(m=>m.autoFor===last.id))return {ok:false,reason:'ALREADY_ANSWERED'};
+ // After the acceptance letter the thread belongs to the staff (final confirmation is human): no more automatic answers.
+ if(ours.some(m=>m.stage==='held'))return {ok:false,reason:'HANDED_OVER'};
  if(ours.filter(m=>m.autoFor).length>=MAX_AUTO_REPLIES)return {ok:false,reason:'LOOP_LIMIT'};
  if(!last.text.trim())return {ok:false,reason:'EMPTY_TEXT'};
  return {ok:true,last};
@@ -83,16 +87,18 @@ const letter=(lang,body)=>[T[lang].hi,'',body.trim(),'',T[lang].bye].join('\n');
 
 // Decide the answer for a guarded thread. offerFn({facts,language}) = the chat's buildChatOffer with fresh Previo TEST
 // capacity and price; draftFn({texts,language}) = the e-mail draft engine's letter for an incomplete request.
-// Returns {kind:'ask'|'offer'|'reoffer'|'accept', text, offerTotal?, facts?, offer?}.
+// Returns {kind:'ask'|'offer'|'reoffer'|'accept'|'wait', text, offerTotal?, facts?, offer?}.
 export async function planReply({msgs,account,offerFn,draftFn,clock=()=>new Date()}){
  const guestMsgs=msgs.filter(m=>m.from!==account),last=msgs.at(-1);
- const allTurns=guestMsgs.flatMap(m=>turns(m.text)),lastTurns=turns(last.text);
- const {facts,language}=voiceFacts(allTurns.length?allTurns:[' '],{clock});
+ const lastTurns=turns(last.text);
+ const values=threadValues(guestMsgs),facts=chatFacts(values),language=values.language;
  const lang=T[language]?language:'hu';
  const lastOffer=[...msgs].reverse().find(m=>m.from===account&&m.offer);
  const offeredAfter=lastOffer&&msgs.indexOf(lastOffer)<msgs.indexOf(last);
  const accepted=offeredAfter&&lastTurns.some(t=>ACCEPT.test(t)||SPRACHE_ACCEPT.test(t))&&!lastTurns.some(t=>DECLINE.test(t));
  const offer=facts?await offerFn({facts,language:lang}):null;
+ // A complete request whose fresh capacity/price read failed: nothing is sent, the next run checks again.
+ if(offer?.status==='MISSING'&&offer.reason==='UNKNOWN')return {kind:'wait',lang,facts,text:null};
  if(accepted){
   if(offer?.status==='AVAILABLE'&&offer.total===lastOffer.offer)return {kind:'accept',lang,facts,offer,text:null};
   if(offer?.status==='AVAILABLE')return {kind:'reoffer',lang,facts,offerTotal:offer.total,text:letter(lang,T[lang].changed+'\n\n'+offer.text+'\n\n'+T[lang].accept)};
@@ -100,8 +106,54 @@ export async function planReply({msgs,account,offerFn,draftFn,clock=()=>new Date
  if(offer?.status==='AVAILABLE')return {kind:'offer',lang,facts,offerTotal:offer.total,text:letter(lang,offer.text+'\n\n'+T[lang].accept)};
  // Unavailable (with alternatives) or incomplete: the offer builder's own text, else the e-mail engine's letter.
  if(offer?.status==='UNAVAILABLE'&&offer.text)return {kind:'ask',lang,facts,text:letter(lang,offer.text)};
- const draft=await draftFn({texts:guestMsgs.map(m=>ownWords(m.text)),language:lang});
+ // Several houses / too many guests for the type: the offer builder's own sentence (the team arranges it).
+ if(offer?.status==='MISSING'&&!MISSING_ITEMS.includes(offer.reason)&&offer.text)return {kind:'ask',lang,facts,text:letter(lang,offer.text)};
+ const draft=await draftFn({facts,values,texts:guestMsgs.map(m=>ownWords(m.text)),language:lang});
  return {kind:'ask',lang,facts,text:typeof draft==='string'&&draft.trim()?draft:letter(lang,offer?.text||'')};
+}
+
+// Incomplete request: ONE letter that asks only for what is still missing (dates, adults, children's ages, house type).
+const MISSING_ITEMS=['DATES','ADULTS','CHILD_AGES','CABIN'];
+const ASK={
+ hu:{intro:'Köszönjük érdeklődését! Az ajánlathoz kérjük, írja meg még:',DATES:'az érkezés és a távozás napját',ADULTS:'hány felnőtt érkezik',CHILD_AGES:'a gyermekek életkorát',CABIN:'melyik háztípust választja (VIP, Deluxe, Családi, Különálló 2 fős vagy Osztott apartman)'},
+ de:{intro:'Vielen Dank für Ihre Anfrage! Für das Angebot schreiben Sie uns bitte noch:',DATES:'das An- und Abreisedatum',ADULTS:'wie viele Erwachsene kommen',CHILD_AGES:'das Alter der Kinder',CABIN:'welchen Haustyp Sie wählen (VIP, Deluxe, Familienhaus, separates Haus für 2 oder geteiltes Apartment)'},
+ en:{intro:'Thank you for your enquiry! For the offer, please let us know:',DATES:'your arrival and departure dates',ADULTS:'how many adults are coming',CHILD_AGES:'the ages of the children',CABIN:'which accommodation you choose (VIP, Deluxe, Family, separate cabin for 2 or shared-house apartment)'},
+ si:{intro:'Hvala za vaše povpraševanje! Za ponudbo nam prosim sporočite še:',DATES:'datum prihoda in odhoda',ADULTS:'koliko odraslih pride',CHILD_AGES:'starost otrok',CABIN:'katero nastanitev izberete (VIP, Deluxe, družinska hiška, samostojna hiška za 2 ali apartma v deljeni hiši)'}};
+// The thread's guest letters read one after the other by the Gmail path's extractor; a later letter's details win,
+// a follow-up keeps the known ones (the extractor's own follow-up rules).
+export function threadValues(guestMsgs){
+ let merged={};
+ for(const m of guestMsgs){
+  const text=ownWords(m.text);if(!text)continue;
+  const v=extractServerMessage({text,received_at:m.at||new Date().toISOString()},{previous:merged});
+  merged={...merged,...v};
+ }
+ return merged;
+}
+const CABIN_KEY={'VIP':'vip','Családi':'family','Deluxe':'deluxe','Különálló 2 fős':'small','Osztott':'split','Osztott A':'splitA','Osztott B':'splitB','Osztott C':'splitC'};
+// The extractor's values → the chat offer builder's facts (null while there is no stay at all).
+export function chatFacts(v){
+ const ages=String(v.child_ages||'').split(',').map(x=>x.trim()).filter(Boolean).map(Number);
+ const int=x=>x===undefined||x===''?undefined:Number(x);
+ const f={...(v.arrival&&v.departure?{arrival:v.arrival,departure:v.departure}:{}),...(int(v.adults)!==undefined?{adults:int(v.adults)}:{}),
+  ...(int(v.children)!==undefined?{children:Math.max(int(v.children),ages.length)}:ages.length?{children:ages.length}:{}),...(ages.length?{childAges:ages}:{}),
+  ...(CABIN_KEY[v.unit]?{cabin:CABIN_KEY[v.unit]}:{}),...(int(v.units_requested)!==undefined?{units:int(v.units_requested)}:{}),...(v.name?{name:v.name}:{}),...(v.phone?{phone:v.phone}:{})};
+ return Object.keys(f).length?f:null;
+}
+export function missingItems(facts){
+ const f=facts||{},out=[];
+ const day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+ if(!day(f.arrival)||!day(f.departure)||f.departure<=f.arrival)out.push('DATES');
+ if(!Number.isInteger(f.adults)||f.adults<1)out.push('ADULTS');
+ const ages=Array.isArray(f.childAges)?f.childAges:[];
+ if(Number.isInteger(f.children)&&f.children>0&&ages.length!==f.children)out.push('CHILD_AGES');
+ if(typeof f.cabin!=='string'||!f.cabin)out.push('CABIN');
+ return out;
+}
+export function missingLetter(facts,lang){
+ const l=ASK[lang]?lang:'hu',items=missingItems(facts);
+ if(!items.length)return '';
+ return letter(l,ASK[l].intro+'\n'+items.map(k=>'– '+ASK[l][k]).join('\n'));
 }
 // After the option was written (or not): the guest's confirmation letter.
 export function heldText(lang,{created,total}){

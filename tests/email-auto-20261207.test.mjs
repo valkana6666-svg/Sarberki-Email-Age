@@ -2,7 +2,7 @@
 // owner's address, only to the test mailbox, no Cc/Bcc, no own/automated/forged mail, at most one answer per message.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {threadMessages,guardThread,planReply,ownWords,heldText,AUTO_GUEST,MAX_AUTO_REPLIES} from '../shared-core/email-auto.mjs';
+import {threadMessages,guardThread,planReply,ownWords,heldText,AUTO_GUEST,MAX_AUTO_REPLIES} from '../shared-core/server-email-auto-plan.mjs';
 
 const ACC='sarberkiprojecttest@gmail.com',CLOCK=()=>new Date('2026-12-07T12:00:00Z');
 const AUTH='mx.google.com; dkim=pass header.i=@gmail.com header.s=20230601; spf=pass smtp.mailfrom=valkana6666@gmail.com';
@@ -36,7 +36,7 @@ const OK={status:'AVAILABLE',total:189000,text:'VIP faház, 2027. május 20–23
 const offerFn=r=>async()=>r;
 const draftFn=async({language})=>'LEVÉL '+language;
 test('plan: incomplete → ask (engine letter); complete → offer with the total; acceptance → accept; price change → new offer',async()=>{
- const ask=await planReply({msgs:parse([msg({text:'Jó napot! VIP faházat szeretnénk.'})]),account:ACC,offerFn:offerFn({status:'MISSING',text:'dátum?'}),draftFn,clock:CLOCK});
+ const ask=await planReply({msgs:parse([msg({text:'Jó napot! VIP faházat szeretnénk.'})]),account:ACC,offerFn:offerFn({status:'MISSING',reason:'DATES',text:'dátum?'}),draftFn,clock:CLOCK});
  assert.equal(ask.kind,'ask');assert.equal(ask.text,'LEVÉL hu');
  const m1=msg({text:'Jó napot! VIP faházat szeretnénk 2027. május 20-tól 23-ig, 2 felnőtt.'});
  const offer=await planReply({msgs:parse([m1]),account:ACC,offerFn:offerFn(OK),draftFn,clock:CLOCK});
@@ -53,7 +53,7 @@ test('plan: earlier details are kept across the thread; a correction wins',async
  const m1=msg({text:'Jó napot! VIP faházat szeretnénk 2027. május 20-tól 23-ig.'});
  const msgs=parse([m1,msg({from:ACC,auto:m1.id}),msg({text:'2 felnőtt és egy 6 éves gyerek leszünk.'}),msg({from:ACC,auto:'x'}),msg({text:'Bocsánat, inkább a Deluxe-ot kérnénk.'})]);
  let seen;const r=await planReply({msgs,account:ACC,offerFn:async({facts})=>{seen=facts;return OK;},draftFn,clock:CLOCK});
- assert.equal(r.kind,'offer');assert.deepEqual({...seen,units:undefined},{arrival:'2027-05-20',departure:'2027-05-23',adults:2,childAges:[6],cabin:'deluxe',units:undefined});
+ assert.equal(r.kind,'offer');assert.deepEqual({...seen,units:undefined},{arrival:'2027-05-20',departure:'2027-05-23',adults:2,children:1,childAges:[6],cabin:'deluxe',units:undefined});
 });
 test('plan: German thread answered in German; held/failed confirmation texts',async()=>{
  const r=await planReply({msgs:parse([msg({text:'Guten Tag, wir möchten das VIP Haus vom 20. bis 23. Mai 2027 für 2 Erwachsene.'})]),account:ACC,offerFn:offerFn(OK),draftFn,clock:CLOCK});
