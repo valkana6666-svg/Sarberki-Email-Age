@@ -14,6 +14,8 @@ import {V2_REFERENCE} from './server-previo-booking-sync.mjs';
 import {voucherFor} from './server-previo-reservation-write.mjs';
 import {senderAddress,isTestGuestSender} from '../gmail-policy.mjs';
 import {returningSentence,priceBreakdownNote} from './returning-guest.mjs';
+import {settleCollision} from './server-chat-prefill.mjs';
+const pause=ms=>ms>0?new Promise(r=>setTimeout(r,ms)):Promise.resolve();
 export const EMAIL_OPTION_HOURS=48;
 
 export const CONFIRM_SCOPE='test-mailbox-confirm-v1';
@@ -150,7 +152,8 @@ export function bookingReceivedAt(data,until=null){
  return at.at(-1)??null;
 }
 export async function confirmTestMailboxBooking({record,previoReference,previoRecorded,previoAuto=false,previoWriter=null,unit,units=null,attestationKey,transport,
- quoteFn=fetchPublicPriceReference,unitCheckFn=null,clock=()=>new Date().toISOString(),expectedPreviewHash=null,requireFree=false,bookingNumber=null,confirmedLetter=false}={}){
+ quoteFn=fetchPublicPriceReference,unitCheckFn=null,clock=()=>new Date().toISOString(),expectedPreviewHash=null,requireFree=false,bookingNumber=null,confirmedLetter=false,
+ collideFn=null,collisionPauseMs=1500}={}){
  if(previoAuto===true){if(!previoWriter)fail('PREVIO_WRITE_DISABLED');}
  else if(previoRecorded!==true)fail('PREVIO_RECORDING_REQUIRED');
  const {values,list,cabin,quote,previoUnit,language}=await prepareConfirmation({record,unit,units,transport,quoteFn,unitCheckFn,previoReference,requireFree});
@@ -161,7 +164,7 @@ export async function confirmTestMailboxBooking({record,previoReference,previoRe
  }
  // Owner 2026-11-15: a Previo booking needs the guest's real name (no placeholder); checked before any write.
  if(previoAuto===true&&!String(values.name||'').trim())fail('NAME_REQUIRED');
- let previoCreated=null,sentContact=null;
+ let previoCreated=null,sentContact=null,collisionNote='';
  if(previoAuto===true){
   // Option expiry = the deposit deadline of this very confirmation (pure; computed before the write).
   const depositDeadline=buildBookingConfirmation({values,quote,previo:{reference:'V2-0',recordedAt:clock()},language,depositFrom:bookingReceivedAt(record.data,clock())}).deposit.receiptDeadlineUtc;
@@ -179,6 +182,31 @@ export async function confirmTestMailboxBooking({record,previoReference,previoRe
    channel:['chat','phone'].includes(record.data?.sourceReceipt?.provider)?record.data.sourceReceipt.provider:'email',
    note:'A napi kezelőből érkezett.'+(quote.returningDiscount?.amount>0?returningSentence({status:'eligible',pct:quote.returningDiscount.pct},quote):'')+priceBreakdownNote(quote)});
   previoReference='V2-'+previoCreated.resId;
+  // Owner 2026-12-07 (PERM-20261207-COLLISION-MANUAL, „Engedélyezem az ütközésvédelmet a kézi úton is.”): the same
+  // after-write collision check as the chat/phone pre-fill – our new option on a unit another (earlier) booking holds
+  // moves to the next free unit of the type, or is cancelled (read back); unknown → kept, the operator is warned.
+  if(previoCreated.created===true&&typeof collideFn==='function'){
+   if(list.length===1){
+    const settled=await settleCollision({w:previoWriter,collide:collideFn,check:typeof unitCheckFn==='function'?unitCheckFn:async()=>null,tenantId:record.tenantId,caseId:record.caseId,
+     values,cabin,unit,rest:unitsForCabin(cabin).filter(u=>u!==unit),resId:previoCreated.resId,totalHuf:previoAccommodationHuf(quote),optionExpiresUtc:deadline,pauseMs:collisionPauseMs});
+    if(settled.status!=='created'){
+     if(settled.reason==='COLLISION_CANCEL_FAILED'){const e=Error('PREVIO_ORPHAN_OPTION');e.code='PREVIO_ORPHAN_OPTION';e.resId=previoCreated.resId;throw e;}
+     fail('UNIT_TAKEN_IN_PREVIO');
+    }
+    if(settled.unit!==unit){collisionNote='\nÜtközésvédelem: a(z) '+unit+' egységen közben másik foglalás jött létre, az opció a(z) '+settled.unit+' egységre került (Previóban visszaolvasva).';unit=settled.unit;}
+    else if(settled.collision==='unknown')collisionNote='\nFIGYELEM: az írás utáni ütközés-ellenőrzés nem adott választ – ellenőrizd a Previóban, hogy az egységen nincs-e másik foglalás.';
+   }else{
+    let lost=false,unknown=false;
+    for(const u of list){let v='unknown';for(let i=0;i<2&&v==='unknown';i++){await pause(collisionPauseMs);try{v=await collideFn({unit:u,arrival:values.arrival,departure:values.departure,resId:previoCreated.resId});}catch{v='unknown';}}
+     if(v==='lost')lost=true;else if(v!=='clear')unknown=true;}
+    if(lost){
+     try{await previoWriter.cancelOwnOption({tenantId:record.tenantId,caseId:record.caseId,resId:previoCreated.resId,arrival:values.arrival,departure:values.departure});}
+     catch{const e=Error('PREVIO_ORPHAN_OPTION');e.code='PREVIO_ORPHAN_OPTION';e.resId=previoCreated.resId;throw e;}
+     fail('UNIT_TAKEN_IN_PREVIO');
+    }
+    if(unknown)collisionNote='\nFIGYELEM: az írás utáni ütközés-ellenőrzés nem adott választ – ellenőrizd a Previóban, hogy az egységeken nincs-e másik foglalás.';
+   }
+  }
  }
  const recordedAt=clock();
  const built=buildBookingConfirmation({values,quote,previo:{reference:previoReference,recordedAt},language,bookingNumber:previoCreated?.voucher??bookingNumber,confirmed:confirmedLetter===true,depositFrom:bookingReceivedAt(record.data,recordedAt)});
@@ -189,6 +217,7 @@ export async function confirmTestMailboxBooking({record,previoReference,previoRe
  draft.operatorReviewText+='\n'+(list.length>1?'Egységek: '+list.join(', '):'Egység: '+unit)+' (csak kezelői adat, a vendéglevélben nem szerepel).';
  if(previoUnit&&!previoCreated)draft.operatorReviewText+='\n'+previoUnitLine(previoUnit,unit,previoReference);
  if(previoUnit&&previoCreated)draft.operatorReviewText+='\nPrevio (csak olvasó, létrehozás előtt): a(z) '+unit+' egységen nem volt más foglalás erre az időszakra.';
+ draft.operatorReviewText+=collisionNote;
  if(previoCreated?.expiryUpdated===false)draft.operatorReviewText+='\nFIGYELEM: a chatből/telefonról előre kitöltött Previo-opció adatai (ár, egység) nem frissültek automatikusan – ellenőrizd a Previóban.';
  if(previoCreated)draft.operatorReviewText+='\nAz opció legfeljebb 48 óráig érvényes: ha addig nem erősíted meg a Previóban, a rendszer automatikusan lemondja.';
  if(previoCreated)draft.operatorReviewText+=`\nPrevio (V2, automatikus): opció létrehozva a Previo-tesztben – azonosító ${previoCreated.resId}, ${list.length>1?'egységek '+list.join(', '):'egység '+unit}, lejár a foglalói határidővel${previoWriter.sendContact&&sentContact?'; kapcsolattartó: név, e-mail'+(sentContact.phone?', telefon':''):'; kapcsolattartó: csak név'}. A foglaló beérkezésekor a rendszer megerősíti.`;

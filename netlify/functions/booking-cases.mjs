@@ -19,7 +19,7 @@ import {appendTestMailboxFollowup,triageTestMailboxMessages} from '../../shared-
 import {sendApprovedTestMailboxReply} from '../../shared-core/server-test-mailbox-send.mjs';
 import {priceTestMailboxCase,draftNeedsPrice} from '../../shared-core/server-test-mailbox-price.mjs';
 import {previoPriceChecker} from '../../shared-core/server-previo-price-check.mjs';
-import {previoUnitChecker,previoOwnBookingFinder} from '../../shared-core/server-previo-unit-check.mjs';
+import {previoUnitChecker,previoOwnBookingFinder,previoCollisionChecker} from '../../shared-core/server-previo-unit-check.mjs';
 import {voucherFor} from '../../shared-core/server-previo-reservation-write.mjs';
 import {PREVIO_LIVE_753011} from '../../shared-core/previo-booking-intent.mjs';
 import {liveAvailabilityReader,liveAvailabilityLine} from '../../shared-core/server-previo-live-view.mjs';
@@ -785,7 +785,8 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
       const previoWriter=live?null:previoBookingWriter(env,fetchImpl);
       if(input.action==='test-mailbox-confirm')({saved,deposit}=await confirmTestMailboxBooking({record,previoReference:input.previoReference,previoRecorded:input.previoRecorded,
        previoAuto:input.previoAuto===true,previoWriter,unit:input.unit,units:input.units??null,
-       attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,transport:cookieSession.transport,unitCheckFn:live?null:previoUnitChecker(env,fetchImpl)}));
+       attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,transport:cookieSession.transport,unitCheckFn:live?null:previoUnitChecker(env,fetchImpl),
+       collideFn:live||!previoWriter?null:previoCollisionChecker(env,fetchImpl)}));
       else if(input.action==='test-mailbox-modify')({saved,deposit}=await modifyTestMailboxBooking({record,arrival:input.arrival,departure:input.departure,unit:input.unit,
        modifyConfirmed:input.modifyConfirmed,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,transport:cookieSession.transport,previoWriter,
        unitCheckFn:live?null:previoUnitChecker(env,fetchImpl)}));
