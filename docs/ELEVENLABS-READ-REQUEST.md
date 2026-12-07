@@ -22,3 +22,4 @@
 {"agent":true}
 {"agent":true,"check":"disable_interruptions"}
 {"agent":true,"check":"max_duration"}
+{"agent":true,"check":"llm"}

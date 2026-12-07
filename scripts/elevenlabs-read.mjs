@@ -10,6 +10,7 @@ if(req.agent){
  const a=await fetch(API+'/v1/convai/agents/'+AGENT,{headers:H}).then(r=>r.json());
  const tools=a?.conversation_config?.agent?.prompt?.tools||[];
  for(const t of tools){const o={};for(const [k,v] of Object.entries(t))if(k!=='api_schema'&&k!=='description'&&(v===null||['boolean','number','string'].includes(typeof v)||Array.isArray(v)&&!v.length))o[k]=v;else if(k!=='api_schema'&&k!=='description')o[k]='{'+Object.keys(v||{}).join(',')+'}';console.log('TOOL',JSON.stringify(o));}
+ const pr=a?.conversation_config?.agent?.prompt||{};console.log('LLM',JSON.stringify({llm:pr.llm??null,temperature:pr.temperature??null,reasoning_effort:pr.reasoning_effort??null,backup_llm:a?.conversation_config?.agent?.prompt?.backup_llm_config??null,tts_model:a?.conversation_config?.tts?.model_id??null,asr:a?.conversation_config?.asr?.provider??null}));
  const c=a?.conversation_config||{};console.log('CONVCFG',JSON.stringify({conversation:c.conversation,turn:c.turn}));
  process.exit(0);
 }
