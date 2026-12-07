@@ -29,4 +29,6 @@ jobs:
       - name: Create or update the agent
         env:
           XI_KEY: ${{ secrets.ELEVENLABS_CLAUDE_TEST_API_KEY }}
+          # Owner 2026-12-07: staff number (E.164), only used with the request line „staff-transfer on”; may be unset.
+          STAFF_TRANSFER_NUMBER: ${{ secrets.STAFF_TRANSFER_NUMBER }}
         run: node scripts/elevenlabs-agent.mjs

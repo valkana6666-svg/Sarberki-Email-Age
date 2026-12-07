@@ -5,7 +5,7 @@
 // pre-fill writer and locks (shared-core/server-chat-prefill.mjs, channel „phone”). Nothing is sent to the caller.
 import {voiceAuthorized,callerUtterances,callerQuestions} from '../../shared-core/voice-turn.mjs';
 import {classifyIntents,intentConfigured} from '../../shared-core/intent-classify.mjs';
-import {voiceRequest,voiceAddTub,voiceBookingPreview,VOICE_INTAKE_SWITCH,PHONE_CONTACT_NAME,callerAllowed,TEST_LINE,callerFingerprint,limitedExternalId} from '../../shared-core/voice-request.mjs';
+import {voiceRequest,voiceAddTub,voiceBookingPreview,VOICE_INTAKE_SWITCH,PHONE_CONTACT_NAME,callerAllowed,TEST_LINE,callerFingerprint,limitedExternalId,contactPhone} from '../../shared-core/voice-request.mjs';
 import {createIntakeRequest} from '../../shared-core/server-intake.mjs';
 import {createSupabaseTransport} from '../../shared-core/supabase-case-repository.mjs';
 import {prefillChatBooking} from '../../shared-core/server-chat-prefill.mjs';
@@ -19,6 +19,7 @@ import {isTestGuestSender} from '../../gmail-policy.mjs';
 import {BUSINESS} from '../../business-config.mjs';
 import {callTranscript,saveTranscript} from '../../shared-core/voice-transcript.mjs';
 import {createHash} from 'node:crypto';
+import {voiceCallback} from '../../shared-core/staff-transfer.mjs';
 
 const TEST_PROJECT='https://mojnqizbcaczstguikpv.supabase.co',TENANT='sarberki-test';
 // Owner 2026-11-27: after the booking the whole conversation (system__conversation_history) replaces the case's
@@ -69,6 +70,20 @@ export function createVoiceRequestHandler({env=process.env,fetchImpl=fetch,now=(
   }
 
   const t=now();if(t-windowStart>3600000){windowStart=t;count=0;previewCount=0;}
+  // Owner 2026-12-07: a call-back request outside the staff hours (tool sarberki_callback) – only with STAFF_TRANSFER on.
+  if(args.action==='callback'){
+   const lang=['hu','de','en','si'].includes(args.language)?args.language:'hu';
+   if(env.STAFF_TRANSFER!=='test-only')return json(503,{error:'STAFF_TRANSFER_DISABLED'});
+   if(++count>perHour)return json(200,{ok:false,status:'TRY_LATER'});
+   if(!/^[a-f0-9]{64}$/.test(env.INTAKE_HMAC_KEY||'')||!env.INTAKE_ACCOUNT_EMAIL||!env.INTAKE_ACCOUNT_PASSWORD||!env.SUPABASE_PUBLISHABLE_KEY)return json(503,{error:'SETUP_REQUIRED'});
+   const r=await voiceCallback({phone:contactPhone({phone:args.phone,callerId:args.caller_id}).phone,conversationId:args.conversation_id,language:lang,
+    createFn:async({externalId,facts,summary})=>{
+     const login=await intakeAccountToken(env,fetchImpl);if(!login.token)return null;
+     const transport=createSupabaseTransport({url:TEST_PROJECT+'/',publishableKey:env.SUPABASE_PUBLISHABLE_KEY,token:login.token,fetchImpl});
+     return createIntakeRequest({channel:'phone',externalId:limitedExternalId(externalId,callerFingerprint(args.caller_id,env.INTAKE_HMAC_KEY)),caseKey:externalId,facts,summary,transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:TENANT,transcript:callTranscript(args.conversation_history)});
+    }});
+   return json(200,r);
+  }
   if(args.preview===true?++previewCount>perHour*3:++count>perHour)return json(200,{ok:false,status:'TRY_LATER',reply:'Elnézést, a foglalási igényt most nem sikerült rögzítenem. Kérem, írja meg az igényét e-mailben, vagy hívjon minket később.'});
   const lang=['hu','de','en','si'].includes(args.language)?args.language:'auto';
   const capacityFn=chatOfferCapacity(env,fetchImpl);

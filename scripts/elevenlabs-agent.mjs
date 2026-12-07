@@ -11,6 +11,47 @@ if(!key||!voiceKey||voiceKey.length<32){console.log('BLOCKED',!key?'xi key':'voi
 // Owner 2026-11-26: ElevenLabs is the phone platform; its own prompt with the booking steps (e-mail → sarberki_request).
 const file=readFileSync('docs/V3-ELEVENLABS-PROMPT.md','utf8'),prompt=file.slice(file.indexOf('\n---\n')+5).trim();
 const H={'xi-api-key':key,'Content-Type':'application/json',Accept:'application/json'};
+// Owner 2026-12-07 („Minden legyen előkészítve az utolsó pillanatos bekötésig”): staff transfer (0 key / asking for staff,
+// 08–20 transfer, otherwise call-back). OFF until the owner gives the number: only with the request line „staff-transfer on”
+// AND the GitHub secret STAFF_TRANSFER_NUMBER (E.164; masked, never printed). „staff-transfer dry-run” checks the
+// settings on a TEMPORARY agent (fictional test number, no phone line, deleted at once); the TEST agent is not touched.
+const staffNote=readFileSync('docs/ELEVENLABS-AGENT-REQUEST.md','utf8').trimEnd().split('\n').at(-1);
+const STAFF_DRY=staffNote.includes('staff-transfer dry-run');
+const STAFF_NUMBER=process.env.STAFF_TRANSFER_NUMBER||'';
+const STAFF_ON=staffNote.includes('staff-transfer on');
+if(STAFF_ON&&!/^\+[1-9]\d{7,14}$/.test(STAFF_NUMBER)){console.log('BLOCKED: STAFF_TRANSFER_NUMBER missing or not E.164');process.exit(1);}
+const staffFile=readFileSync('docs/V3-ELEVENLABS-STAFF-PROMPT.md','utf8'),staffPrompt=staffFile.slice(staffFile.indexOf('\n---\n')+5).trim();
+const CALLBACK_URL=REQUEST_URL;
+function staffTransferTool(number){
+ return {type:'system',name:'transfer_to_number',description:'Csak akkor, ha a sarberki_reply válaszában transfer: true áll.',
+  params:{system_tool_type:'transfer_to_number',enable_client_message:false,
+   transfers:[{transfer_destination:{type:'phone',phone_number:number},condition:'A sarberki_reply válaszában transfer: true áll (a hívó munkatársat kért munkaidőben).',transfer_type:'sip_refer'}]}};
+}
+function callbackTool(){
+ return {type:'webhook',name:'sarberki_callback',
+  description:'Visszahívás-kérés rögzítése. Csak akkor hívd, ha a sarberki_reply callbackOffer: true választ adott, és a hívó igent mondott. A reply-t szó szerint mondd el.',
+  response_timeout_secs:20,disable_interruptions:true,
+  api_schema:{url:CALLBACK_URL,method:'POST',request_headers:{'x-sarberki-voice-key':voiceKey},
+   request_body_schema:{type:'object',description:'A visszahívás-kérés',properties:{
+    action:{type:'string',description:'Mindig: callback.',enum:['callback']},
+    caller_messages:{type:'array',description:'A hívó EDDIGI ÖSSZES mondata szó szerint, időrendben.',items:{type:'string',description:'Egy hívói mondat szó szerint'}},
+    phone:{type:'string',description:'Csak ha a rendszer telefonszámot kért: a szám úgy, ahogy elhangzott. Egyébként hagyd üresen.'},
+    language:{type:'string',description:'A hívó nyelve: hu, de, en vagy si.',enum:['hu','de','en','si']},
+    conversation_id:{type:'string',description:'',dynamic_variable:'system__conversation_id'},
+    caller_id:{type:'string',description:'',dynamic_variable:'system__caller_id'},
+    conversation_history:{type:'string',description:'',dynamic_variable:'system__conversation_history'}},required:['action','caller_messages','conversation_id']}}};
+}
+const STAFF_GREETING=' Ha munkatársunkkal szeretne beszélni, nyomja meg a nulla gombot.';
+function withStaff(b,number){
+ const a=b.conversation_config.agent;
+ a.prompt.prompt+='\n'+staffPrompt;
+ a.prompt.tools.push(callbackTool());
+ a.prompt.built_in_tools.transfer_to_number=staffTransferTool(number);
+ a.first_message+=STAFF_GREETING;
+ const more={de:' Wenn Sie mit unserem Team sprechen möchten, drücken Sie die Null.',en:' To speak with our team, press zero.',hr:' Če želite govoriti z našo ekipo, pritisnite ničlo.'};
+ for(const [l,t] of Object.entries(more)){const o=b.conversation_config.language_presets?.[l]?.overrides?.agent;if(o?.first_message)o.first_message+=t;}
+ return b;
+}
 const body={name:NAME,tags:['sarberki-test'],conversation_config:{
  agent:{first_message:'Üdvözlöm! A Sárberki Horgásztó automatikus asszisztense vagyok. Miben segíthetek?',language:'hu',
   prompt:{prompt,llm:'gemini-2.5-flash',temperature:0,
@@ -59,6 +100,28 @@ const body={name:NAME,tags:['sarberki-test'],conversation_config:{
  conversation:{max_duration_seconds:600}, // owner 2026-12-06: „Igen emeld” (5 → 10 perc)
  // Owner's call 2026-11-26: „horgászjegyeket” was heard as „horgászigényeket” – our own words for the speech recogniser.
  asr:{keywords:['sarberkito','horgászjegy','napijegy','napijegyet','horgászjegyet','rekord tó','normál tó','dézsa','dézsafürdő','Deluxe','VIP','Családi','faház','Sárberki','kukac','pont','foglaló']}}};
+if(STAFF_ON)withStaff(body,STAFF_NUMBER);
+if(STAFF_DRY){
+ const probe=withStaff(structuredClone(body),'+15005550006'); // fictional test number; the probe agent has no phone line
+ probe.name='Sárberki TEST – átkapcsolás próba (törlendő)';probe.tags=['sarberki-test','probe'];
+ const c=await fetch(API+'/v1/convai/agents/create',{method:'POST',headers:H,body:JSON.stringify(probe)});
+ const cj=await c.json().catch(()=>({}));
+ if(!c.ok||!cj.agent_id){console.log('PROBE CREATE',c.status,JSON.stringify(cj?.detail??cj).slice(0,2500));process.exit(1);}
+ try{
+  const g=await fetch(API+'/v1/convai/agents/'+cj.agent_id,{headers:H}).then(x=>x.json());
+  const cc=g.conversation_config||{},bt=cc.agent?.prompt?.built_in_tools||{};
+  const paths=[];(function walk(o,p){if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){const q=p+'.'+k;if(/dtmf|keypad|transfer/i.test(k))paths.push(q+'='+JSON.stringify(v).slice(0,300));walk(v,q);}})(g,'');
+  console.log('PROBE TRANSFER',JSON.stringify(bt.transfer_to_number?.params??null).replace(/\+15005550006/g,'<test-number>'));
+  console.log('PROBE TOOLS',JSON.stringify((cc.agent?.prompt?.tools||[]).map(t=>t.name)));
+  console.log('PROBE GREETING',JSON.stringify(cc.agent?.first_message));
+  console.log('PROBE PROMPT has staff rules',(cc.agent?.prompt?.prompt||'').includes('transfer_to_number'));
+  for(const p of paths)console.log('PROBE PATH',p.replace(/\+15005550006/g,'<test-number>'));
+ }finally{
+  const d=await fetch(API+'/v1/convai/agents/'+cj.agent_id,{method:'DELETE',headers:H});
+  console.log('PROBE DELETED',d.status);
+ }
+ process.exit(0);
+}
 // The approved loyalty release updates the existing TEST agent only.
 const requestNote=readFileSync('docs/ELEVENLABS-AGENT-REQUEST.md','utf8').trimEnd().split('\n').at(-1);
 const loyaltyRelease=requestNote.includes('accepted_total schema');

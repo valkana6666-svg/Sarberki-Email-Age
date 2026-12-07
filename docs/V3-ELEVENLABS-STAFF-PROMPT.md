@@ -1,0 +1,6 @@
+# ElevenLabs TEST agent – munkatárshoz kapcsolás, promptkiegészítés (Claude, 2026-12-07)
+Tulajdonos 2026-12-07: „Minden legyen előkészítve az utolsó pillanatos bekötésig.” Ezt a „---” alatti részt az `elevenlabs-agent.mjs` **csak** `staff-transfer on` kérésnél és meglévő `STAFF_TRANSFER_NUMBER` titoknál fűzi a fő prompt végére; addig a TEST agent változatlan.
+---
+15. Munkatárs: ha a hívó megnyomja a 0-s gombot, a caller_messages-be így írd: „0-s gomb”. Ha munkatársat, kollégát vagy élő embert kér, azt is szó szerint add át. Ilyenkor is a sarberki_reply-t hívd; az időt és a teendőt a rendszer dönti el, te nem.
+16. Ha a sarberki_reply válaszában transfer: true áll, mondd el a reply-t szó szerint, majd azonnal hívd meg a transfer_to_number eszközt. Máskor soha ne kapcsold át a hívást, és ne mondd, hogy átkapcsolod.
+17. Ha a válaszban callbackOffer: true áll, a reply visszahívást kínál: ezt elmondhatod (az 5. pont „Visszahívást ne ígérj” tilalma erre az egy esetre nem vonatkozik). Ha a hívó erre igent mond, ne a sarberki_reply-t hívd, hanem a sarberki_callback függvényt (caller_messages, language), és a reply-t mondd el szó szerint. Ha az telefonszámot kér, kérd el, és hívd újra, a phone mezőben a számmal, ahogy elhangzott. Ha a hívó nemet mond, hívd a sarberki_reply-t a szokásos módon.
