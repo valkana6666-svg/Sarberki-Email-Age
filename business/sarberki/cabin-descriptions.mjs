@@ -51,6 +51,9 @@ const FEATURES={
  stairs:/lepcso|stairs|staircase|treppe|stopnic/,
 };
 // Asked about the cabin in general (not a concrete feature, not price or capacity).
+// Owner 2026-12-07: „Mi az a VIP?”, „Mi az, hogy Deluxe faház?”, „Mit jelent / mit tud a … faház?”, „Miért hívják … faháznak?”
+// are introduction questions too (WHAT_IS also wins over a layout word: „jelent” contains „lent”).
+const WHAT_IS=/mi\s+az\s*,?\s+hogy|mi\s+az\s+a(?:z)?\s+\S+(?:\s+(?:faha\S*|haz\S*))?\s*\??\s*$|mit\s+jelent|mit\s+takar|mit\s+tud\s+(?:a|az)|miert\s+(?:hivj|nevez|lett|az)|why\s+is\s+it\s+called|was\s+bedeutet|what\s+does\s+.+\s+mean|kaj\s+pomeni/;
 const GENERAL=/milyen\s+(?:a|az)?\s*\S*\s*(?:faha|haz|apartman|egyseg)|milyen\s+(?:a|az)\s+\S+$|^\s*(?:es\s+)?(?:a|az)\s+\S+\s+(?:faha\S*|haz\S*)\s+milyen|mi\s+(?:az|a)\s+(?:az?\s+)?\S*\s*(?:faha|haz)|mitol\s+\S+|miben\s+mas|miert\s+(?:vip|delux|csaladi|osztott)|mesel|mutass|bemutat|leiras|jellemz|kulonbseg|tell me about|describe|what is the|what's the|what makes|what is (?:a|an)|what are the .* like|how is the|wie ist das|wie sind die|was ist das|beschreib|erzahl|was macht|unterschied|kaksn|kakšn|kaj je|opisi|povejte mi o|razlik/;
 // „A Deluxe faháznak milyen felszereltsége van?” (cabin before the question word; owner's call 2026-12-06 13:34).
 const EQUIPMENT=/felszerelts|felszereles|berendezes|berendezett|equipment|equipped|amenities|ausstattung|ausgestattet|oprem/;
@@ -161,7 +164,7 @@ export function cabinFactAnswers(text='',language='hu'){
  const asked=Object.keys(FEATURES).filter(f=>FEATURES[f].test(t)&&!(f==='beds'&&/hany\s*(fo|fot|szemely)|fer(nek)?\s*el|how many|wie viele|koliko/.test(t)&&!/agy|bed|bett|postelj/.test(t)));
  const features=asked.includes('stairs')&&asked.includes('beds')?asked.filter(f=>f!=='stairs'):asked;
 // „Miért osztott?”, „Mitől VIP?”, „Mesélne…?”: the introduction even when a layout word is in the same question.
- const intro=/miert|mitol|mesel|bemutat|what makes|tell me about|describe|beschreib|erzahl|was macht|zakaj|povejte mi o/.test(t)&&!NOT_GENERAL.test(t);
+ const intro=(/miert|mitol|mesel|bemutat|what makes|tell me about|describe|beschreib|erzahl|was macht|zakaj|povejte mi o/.test(t)||WHAT_IS.test(t))&&!NOT_GENERAL.test(t);
  const asks=/\?|(^|[^a-z])(van|vannak|lesz|hany|milyen|mekkora|hol|melyik|mi(?:lyen)?|is there|are there|does|do|has|have|is it|gibt es|hat|haben|ist|sind|wie|welche|ali|je|ima|imajo|kje|koliko)([^a-z]|$)/.test(t);
  if(features.length&&asks&&!intro){
   if(all&&features.length===1&&features[0]==='ac'){out.lines.push(ALL_AC[lang]);out.covers.add('airConditioning');return out;}
@@ -170,7 +173,7 @@ export function cabinFactAnswers(text='',language='hu'){
   for(const f of features)if(COVERS[f]&&!/hajszarit|fohn|vasal|hair\s*dry|iron|haartrockner|bugel|susilnik|likal/.test(t))out.covers.add(COVERS[f]);
   return out;
  }
- if(!all&&(GENERAL.test(t)||EQUIPMENT.test(t))&&!NOT_GENERAL.test(t))for(const c of cabins)out.lines.push(T.overview[c][lang]);
+ if(!all&&(GENERAL.test(t)||WHAT_IS.test(t)||EQUIPMENT.test(t))&&!NOT_GENERAL.test(t))for(const c of cabins)out.lines.push(T.overview[c][lang]);
  return out;
 }
 // Every cabin line (the e-mail draft's guest-fact grouping, sarberki-core.mjs) and the model's knowledge (hu).
