@@ -68,7 +68,16 @@ test('live build: only the V1 functions remain; chatbot page not published; neve
   const removed=live.pruneLiveFunctions(dir,{SARBERKI_DEPLOYMENT:'live',SARBERKI_PRUNE_TEST_DIR:dir});
   assert.deepEqual(readdirSync(dir).sort(),['booking-cases.mjs','health.mjs','operator-session.mjs']);
   for(const n of ['chat-intake.mjs','voice-request.mjs','voice-turn.mjs','chat-offer.mjs','previo-option-expiry.mjs','deposit-alerts.mjs','translate-incoming.mjs'])assert.ok(removed.includes(n),n);
-  assert.ok(live.LIVE_STATIC_SKIP.includes('sarberki-chatbot-project'));
+  assert.ok(live.LIVE_STATIC_SKIP.includes('sarberki-chatbot-project/index.html'));
+  // Nothing the daily view or the launcher loads may be left out of the live site.
+  const {readFileSync,existsSync}=await import('node:fs');const {dirname,resolve,relative}=await import('node:path');
+  const root=new URL('..',import.meta.url).pathname,seen=new Set(),q=['napi-kezelo/index.html','napi-kezelo/penzugy.html','indito/index.html'].map(f=>resolve(root,f));
+  while(q.length){const f=q.pop();if(seen.has(f)||!existsSync(f))continue;seen.add(f);
+   for(const m of readFileSync(f,'utf8').matchAll(/(?:import\s*(?:[^'"]*?from\s*)?|import\(\s*|src=|href=)['"]([^'"]+)['"]/g)){const x=m[1].split('?')[0];
+    if(/^(https?:|data:|#|mailto:)/.test(x)||!/\.(m?js|css|html|webmanifest|svg|png)$/.test(x))continue;q.push(x.startsWith('/')?resolve(root,'.'+x):resolve(dirname(f),x));}}
+  const used=[...seen].map(f=>relative(root,f));
+  assert.ok(used.includes('sarberki-chatbot-project/operator-session.mjs'));
+  assert.deepEqual(live.LIVE_STATIC_SKIP.filter(p=>used.includes(p)),[]);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test('live build gate: the live site builds only on [netlify-live-release]; the TEST gate is unchanged',async()=>{

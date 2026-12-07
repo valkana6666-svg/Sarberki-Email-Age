@@ -4,8 +4,9 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const LIVE_FUNCTIONS=Object.freeze(['booking-cases.mjs','operator-session.mjs','health.mjs']);
-// The static pages of the live site: the daily view, the launcher and the shared modules (no chatbot page).
-const LIVE_STATIC_SKIP=Object.freeze(['sarberki-chatbot-project']);
+// The live site does not publish the public chat page; the daily view still uses three modules from that folder
+// (operator-session, remote-chat-client, version-status), so only the page itself is left out.
+const LIVE_STATIC_SKIP=Object.freeze(['sarberki-chatbot-project/index.html','sarberki-chatbot-project/manifest.webmanifest']);
 function isLiveBuild(env){return env.SARBERKI_DEPLOYMENT==='live';}
 // Removes every function file that is not on the live list; returns the removed names. Runs only inside a Netlify
 // build container (NETLIFY=true), never on a developer checkout.

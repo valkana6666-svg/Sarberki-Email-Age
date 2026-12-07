@@ -22,9 +22,10 @@ function copyDirectory(source, relative='') {
   if(entry.isSymbolicLink()) continue;
   if(entry.isDirectory()) {
    if(relative==='' && !allowedDirectories.has(entry.name))continue;
-   if(relative==='' && live.isLiveBuild(process.env) && live.LIVE_STATIC_SKIP.includes(entry.name))continue;
    if(entry.name==='fixtures')continue;
    copyDirectory(path.join(source,entry.name),rel);
+  } else if(live.isLiveBuild(process.env) && live.LIVE_STATIC_SKIP.includes(rel.split(path.sep).join('/'))) {
+   continue;
   } else if(entry.isFile() && /\.(?:html|m?js|css|svg|txt|webmanifest|png)$/.test(entry.name) && !/\.test\./.test(entry.name) && !/(?:^server-|^supabase-case-repository|^price-server|^recorded-previo-test)/.test(entry.name)) {
    if(/^isolated-persistent-(?:runtime|http)\.mjs$/.test(entry.name)||entry.name==='operator-cookie-session.mjs'||entry.name==='cloud-synthetic-approval.mjs')continue;
    fs.mkdirSync(path.dirname(path.join(output,rel)),{recursive:true});
