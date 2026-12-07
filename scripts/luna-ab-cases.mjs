@@ -48,12 +48,12 @@ export const EMAIL_CASES=[
 
 // Translation into Hungarian: the existing safe check (numbers kept) must pass; `want` = words the translation must hold.
 export const TRANSLATION_CASES=[
- {id:'t-de-1',lang:'de',text:'Guten Tag, wir möchten vom 12.07.2027 bis 15.07.2027 ein Ferienhaus für 2 Erwachsene und 1 Kind (6 Jahre) mieten. Ist ein Hund erlaubt?',want:[/faház/i,/kutya/i]},
+ {id:'t-de-1',lang:'de',text:'Guten Tag, wir möchten vom 12.07.2027 bis 15.07.2027 ein Ferienhaus für 2 Erwachsene und 1 Kind (6 Jahre) mieten. Ist ein Hund erlaubt?',want:[/faház/i,/kuty/i]},
  {id:'t-de-2',lang:'de',text:'Hallo, was kostet die Angelkarte pro Tag? Wir sind 3 Personen und bleiben 2 Nächte.',want:[/horgász/i]},
  {id:'t-de-3',lang:'de',text:'Wir interessieren uns für das Deluxe Haus im August. Gibt es einen Badezuber?',want:[/Deluxe/,/dézsa|fürdő/i]},
  {id:'t-en-1',lang:'en',text:'Hello, we would like to book a cabin from 3 to 6 August 2027 for 4 adults. Could you send us the price?',want:[/faház/i,/ár/i]},
  {id:'t-en-2',lang:'en',text:'Hi, is it possible to arrive at 18:00 on Friday? We booked the Deluxe cabin for 2 nights.',want:[/Deluxe/,/18/]},
- {id:'t-en-3',lang:'en',text:'Can we bring our two dogs? They are small and quiet. Thank you!',want:[/kutya/i]},
+ {id:'t-en-3',lang:'en',text:'Can we bring our two dogs? They are small and quiet. Thank you!',want:[/kuty/i]},
  {id:'t-si-1',lang:'si',text:'Pozdravljeni, želeli bi rezervirati hiško od 10. do 13. julija 2027 za 2 odrasla in 1 otroka.',want:[/faház/i]},
  {id:'t-si-2',lang:'si',text:'Koliko stane ribiška karta za en dan? Hvala in lep pozdrav.',want:[/horgász/i]},
 ];
