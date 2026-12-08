@@ -1,0 +1,17 @@
+// Owner 2026-12-08: „Minden faházba van mikrohullámú sütő?” got every cabin's whole kitchen list; the answer is a short yes.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {cabinFactAnswers} from '../business/sarberki/cabin-descriptions.mjs';
+import {voiceTurn} from '../shared-core/voice-turn.mjs';
+
+test('microwave in every cabin: one short yes, no kitchen lists',async()=>{
+ assert.deepEqual(cabinFactAnswers('Minden faházba van mikrohullámú sütő?','hu').lines,['Igen, minden faházunkban van mikrohullámú sütő, az osztott faház mindhárom egységében is.']);
+ assert.deepEqual(cabinFactAnswers('Van mikró a VIP faházban?','hu').lines,['Igen, a VIP faházban van mikrohullámú sütő.']);
+ assert.match(cabinFactAnswers('Do all cabins have a microwave?','en').lines[0],/^Yes, all our cabins have a microwave/);
+ const r=await voiceTurn({utterances:['Ööö, meg szeretném kérdezni, hogy minden faházhoz tartozik klíma?','Minden faházba van mikrohullámú sütő?'],language:'hu'});
+ assert.equal(r.reply,'Igen, minden faházunkban van mikrohullámú sütő, az osztott faház mindhárom egységében is.');
+});
+
+test('a kitchen question still gets the kitchen description',()=>{
+ assert.match(cabinFactAnswers('Milyen a konyha a Családi faházban?','hu').lines[0],/hűtő, mikrohullámú sütő és kétzónás kerámia főzőlap/);
+});

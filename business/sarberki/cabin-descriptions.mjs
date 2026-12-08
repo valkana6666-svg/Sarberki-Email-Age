@@ -65,6 +65,13 @@ const ALL_AC={hu:'Igen, minden faházunk klimatizált; az osztott faház mindhá
 const ALL_MACHINE={dishwasher:{hu:'Mosogatógép csak a VIP faházban van.',de:'Einen Geschirrspüler gibt es nur im VIP-Haus.',en:'Only the VIP cabin has a dishwasher.',si:'Pomivalni stroj ima le hiška VIP.'},
  washer:{hu:'Mosógép csak a VIP faházban van; '+'egyedi kérésre a saját mosodánkban mosni tudunk.',de:'Eine Waschmaschine gibt es nur im VIP-Haus; auf besonderen Wunsch können wir in unserer eigenen Wäscherei waschen.',
   en:'Only the VIP cabin has a washing machine; on special request we can do laundry in our own laundry room.',si:'Pralni stroj ima le hiška VIP; na posebno željo lahko operemo v naši pralnici.'}};
+// Owner 2026-12-08: „Minden faházban van mikrohullámú sütő?” got every cabin's whole kitchen list; the answer is just
+// that every cabin (and every split-house unit) has a microwave. A microwave question about one cabin gets the same short yes.
+const MICRO=/mikro|microwave|mikrowelle|mikroval/;
+const ALL_MICRO={hu:'Igen, minden faházunkban van mikrohullámú sütő, az osztott faház mindhárom egységében is.',de:'Ja, in allen unseren Häusern gibt es eine Mikrowelle, auch in allen drei Einheiten des geteilten Hauses.',
+ en:'Yes, all our cabins have a microwave, including all three units of the split house.',si:'Da, vse naše hiške imajo mikrovalovno pečico, tudi vse tri enote deljene hiške.'};
+const ONE_MICRO={hu:n=>'Igen, '+n.charAt(0).toLowerCase()+n.slice(1)+' van mikrohullámú sütő.',de:n=>'Ja, '+n.charAt(0).toLowerCase()+n.slice(1)+' gibt es eine Mikrowelle.',
+ en:n=>'Yes, '+n.charAt(0).toLowerCase()+n.slice(1)+' there is a microwave.',si:n=>'Da, '+n.charAt(0).toLowerCase()+n.slice(1)+' je mikrovalovna pečica.'};
 // A short follow-up about every cabin („Minden faházhoz?”) after a feature question keeps that feature.
 export function allCabinsFollowUp(previous,last){
  const p=fold(previous),l=fold(last);
@@ -168,6 +175,10 @@ export function cabinFactAnswers(text='',language='hu'){
  const asks=/\?|(^|[^a-z])(van|vannak|lesz|hany|milyen|mekkora|hol|melyik|mi(?:lyen)?|is there|are there|does|do|has|have|is it|gibt es|hat|haben|ist|sind|wie|welche|ali|je|ima|imajo|kje|koliko)([^a-z]|$)/.test(t);
  if(features.length&&asks&&!intro){
   if(all&&features.length===1&&features[0]==='ac'){out.lines.push(ALL_AC[lang]);out.covers.add('airConditioning');return out;}
+  if(features.length===1&&features[0]==='kitchen'&&MICRO.test(t)&&!/hut|fozolap|suto(?!\p{L})|sutov|fridge|hob|oven|kuhlschrank|kochfeld|backofen/u.test(t.replace(/mikrohullamu\s+suto\p{L}*/gu,''))){
+   if(all||cabins.length>1)out.lines.push(ALL_MICRO[lang]);else out.lines.push(ONE_MICRO[lang](T.name[lang][cabins[0]]));
+   out.covers.add('appliancesLaundry');out.covers.add('kitchen');return out;
+  }
   if(all&&features.every(f=>ALL_MACHINE[f])){for(const f of features)out.lines.push(ALL_MACHINE[f][lang]);out.covers.add('appliancesLaundry');return out;}
   for(const c of cabins)for(const f of features){const a=featureAnswer(c,f,lang,t);if(a&&!out.lines.includes(a))out.lines.push(a);}
   for(const f of features)if(COVERS[f]&&!/hajszarit|fohn|vasal|hair\s*dry|iron|haartrockner|bugel|susilnik|likal/.test(t))out.covers.add(COVERS[f]);
@@ -185,4 +196,4 @@ export function allCabinFactTexts(){
  }
  return s;
 }
-export function cabinKnowledgeLines(){return Object.keys(T.overview).map(c=>T.overview[c].hu);}
+export function cabinKnowledgeLines(){return [...Object.keys(T.overview).map(c=>T.overview[c].hu),ALL_MICRO.hu];}
