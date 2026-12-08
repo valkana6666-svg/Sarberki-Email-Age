@@ -22,6 +22,7 @@ const FISH=/horgász|horgasz|horgászn|pecáz|pecaz|hal(?:az|ász|at\s+fog)|fish
 const WHEN=/korább|koráb|hamarabb|előbb|elobb|később|kesobb|késő(?!b)|kés[őo]bb|hány\s+ór|hany\s+or|mikor|mettől|mettol|meddig|hánytól|hanytol|early|earlier|late(?:r)?(?!\p{L})|what\s+time|when\s+can|früh|spät|spat|wann|uhrzeit|zgodn|kasn|pozn|kdaj|ob\s+kateri/iu;
 const STAYTIME=/érkez|erkez|elfoglal|bejelentkez|beköltöz|check[\s-]*in|check[\s-]*out|kijelentkez|távoz|tavoz|elhagy|kiköltöz|arriv|leav|depart|anreis|abreis|einchecken|auschecken|ankunft|prihod|odhod|prijav|odjav|pridemo|odidemo/iu;
 
+const SHOP=/(?<!\p{L})bolt|üzlet|uzlet|szupermarket|(?<!\p{L})spar(?!\p{L})|penny|bevásárl|bevasarl|élelmiszer|elelmiszer|közért|kozert|supermarket|grocer|(?<!\p{L})shop(?:s|ping)?(?!\p{L})|store(?!\p{L})|einkauf|supermarkt|(?<!\p{L})laden(?!\p{L})|lebensmittel|trgovin|nakup|market(?!\p{L})/iu;
 export const GUEST_FACTS=Object.freeze([
  {id:'wifi',approved:'owner 2026-11-29 (#9 7253709816; 11-28, 11-18)',
   ask:/wi-?\s?fi|wlan|internet|(?<!\p{L})net(?:et|en)?(?!\p{L})|vájfáj|vajfaj|vifi|wireless|térerő\s+.*net/iu,
@@ -30,7 +31,9 @@ export const GUEST_FACTS=Object.freeze([
   ask:/klím|klima(?!t)|légkond|legkond|légkondi|air[\s-]*con|a\/c|klimaanlage|klimatisier|klimatsk|klimo|(?<!\p{L})ac(?!\p{L})|hűvös\s+(?:a\s+)?ház|meleg\s+(?:lesz\s+)?(?:a\s+)?(?:házban|szobában)/iu,
   text:{hu:'Van klíma.',de:'Es gibt eine Klimaanlage.',en:'There is air conditioning.',si:'Na voljo je klimatska naprava.'}},
  {id:'supermarket',approved:'owner 2026-11-28 (#9 7246381404)',
-  ask:/(?<!\p{L})bolt|üzlet|uzlet|szupermarket|(?<!\p{L})spar(?!\p{L})|penny|bevásárl|bevasarl|vásárolni|vasarolni|élelmiszer|elelmiszer|közért|kozert|supermarket|grocer|(?<!\p{L})shop(?:s|ping)?(?!\p{L})|store(?!\p{L})|einkauf|supermarkt|(?<!\p{L})laden(?!\p{L})|lebensmittel|trgovin|nakup|market(?!\p{L})/iu,
+  // Owner's call 2026-12-08: „milyen horgászjegyeket lehet vásárolni?” got the SPAR line – „vásárolni” means a shop only
+  // when no ticket or pass is named.
+  ask:t=>/(?:vásárol|vasarol)\p{L}*/iu.test(t)&&!/jegy|bérlet|berlet|ticket|karte|dovolilnic/iu.test(t)||SHOP.test(t),
   text:{hu:'A horgásztótól 1 km-en belül SPAR szupermarket található.',de:'Weniger als 1 km vom Angelsee entfernt gibt es einen SPAR-Supermarkt.',
    en:'There is a SPAR supermarket within 1 km of the fishing lake.',si:'Manj kot 1 km od ribnika je supermarket SPAR.'}},
  {id:'buffet',approved:'owner 2026-11-28 (#9 7246381404); owner 2026-11-29: „büfé és étterem … lehet akár büfének mondani, vagy étteremnek is” – one place',

@@ -14,5 +14,5 @@ const SAFE=/^(?:resId|commId|voucher|statusId|cosId|from|to|dateFrom|dateTo|arri
 for(const b of blocks){
  const leaves=[...b.matchAll(/<([A-Za-z]+)>([^<]{0,60})<\/\1>/g)].filter(m=>SAFE.test(m[1])).map(m=>m[1]+'='+(m[1]==='voucher'&&!/^SC-[0-9A-F]{16}$/.test(m[2])?'(other)':m[2]));
  const note=(b.match(/<note>([\s\S]*?)<\/note>/)||[])[1]||'';
- console.log('RES',[...new Set(leaves)].join(' '),'| note:',JSON.stringify({len:note.length,tub:/D[ÉE]ZSA/i.test(note),phone:/telefon/i.test(note),chat:/chatb/i.test(note)}));
+ console.log('RES',[...new Set(leaves)].join(' '),'| note:',JSON.stringify({len:note.length,tub:/D[ÉE]ZSA/i.test(note),tubLines:(note.match(/D[ÉE]ZSA/gi)||[]).length,tubDays:[...new Set(note.match(/\d{4}-\d{2}-\d{2}|\d{2}\.\d{2}\.|március \d+\.?/g)||[])],phone:/telefon/i.test(note),chat:/chatb/i.test(note)}));
 }
