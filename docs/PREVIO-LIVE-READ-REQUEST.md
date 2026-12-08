@@ -21,3 +21,4 @@ Engedély: PERM-20261123-LIVE-READ-PROBE (docs/V1-ALLAPOT.md). Minden új sor eg
 {"probes":["depositDocs"],"from":"2026-09-01","to":"2026-12-03"}
 {"probes":["depositDocs"],"from":"2026-09-01","to":"2026-12-03"}
 {"probes":["depositDocs"],"from":"2026-09-01","to":"2026-12-03"}
+{"probes":["guestCategories","calendar","prices"],"arrival":"2027-06-10","departure":"2027-06-13","checks":[{"cabin":"deluxe","adults":2},{"cabin":"vip","adults":2},{"cabin":"family","adults":2},{"cabin":"splitC","adults":2}]}
