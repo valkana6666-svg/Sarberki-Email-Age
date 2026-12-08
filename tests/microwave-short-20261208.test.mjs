@@ -15,3 +15,9 @@ test('microwave in every cabin: one short yes, no kitchen lists',async()=>{
 test('a kitchen question still gets the kitchen description',()=>{
  assert.match(cabinFactAnswers('Milyen a konyha a Családi faházban?','hu').lines[0],/hűtő, mikrohullámú sütő és kétzónás kerámia főzőlap/);
 });
+
+test('owner 2026-12-08: the VIP cabin has a microwave too – its kitchen and introduction say so (all languages)',async()=>{
+ const {allCabinFactTexts}=await import('../business/sarberki/cabin-descriptions.mjs');
+ const vip=[...allCabinFactTexts()].filter(l=>/VIP/.test(l)&&/konyh|Küche|kitchen|kuhinj/i.test(l));
+ for(const re of [/VIP[^']*mikrohullámú sütő/,/VIP[^']*Mikrowelle/,/VIP[^']*microwave/,/VIP[^']*mikrovalovn/])assert.ok(vip.filter(l=>re.test(l)).length>=2,String(re));
+});
