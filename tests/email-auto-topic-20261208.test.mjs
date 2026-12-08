@@ -71,3 +71,15 @@ test('a booking letter without a question, or an unanswerable one, keeps the boo
  const b=await planReply({msgs:one('A Családi faházat szeretnénk 2027. május 20-tól 23-ig. Ki nyerte a meccset?'),account:ACC,offerFn,draftFn,clock:CLOCK,infoFn:async()=>null});
  assert.equal(b.text,'LEVÉL');
 });
+
+test('automatic letters ask for the Reply button; the final letter after acceptance does not',async()=>{
+ const {REPLY_HINT,heldText}=await import('../shared-core/server-email-auto-plan.mjs');
+ const info=await planReply({msgs:one('Lehet éjszaka horgászni?'),account:ACC,offerFn:never,draftFn,clock:CLOCK,infoFn:async()=>'Igen.'});
+ assert.ok(info.text.includes(REPLY_HINT.hu));
+ const offer=await planReply({msgs:one('A Családi faházat szeretnénk 2027. május 20-tól 23-ig, 2 felnőtt.'),account:ACC,
+  offerFn:async()=>({status:'AVAILABLE',total:1000,text:'Ajánlat 1 000 Ft.'}),draftFn,clock:CLOCK});
+ assert.ok(offer.text.includes(REPLY_HINT.hu));
+ assert.ok(offer.text.indexOf(REPLY_HINT.hu)<offer.text.indexOf('Üdvözlettel'));
+ assert.ok(!heldText('hu',{created:true,total:1000}).includes(REPLY_HINT.hu));
+ for(const l of ['de','en','si'])assert.ok(REPLY_HINT[l].length>40);
+});

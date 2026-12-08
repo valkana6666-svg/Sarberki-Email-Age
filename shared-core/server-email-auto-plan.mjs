@@ -83,7 +83,14 @@ const SPRACHE_ACCEPT=/^\s*(?:elfogadom|annehmen|accept|sprejmem)\b/iu;
 // „nem felel meg”, „nem megfelelő”, „doch nicht”, „not accept”, „ne sprejmem” – never an acceptance.
 const DECLINE=/(?<!\p{L})(?:nem|ne|nicht|kein\p{L}*|not|don'?t|no)(?!\p{L})/iu;
 const huf=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
-const letter=(lang,body)=>[T[lang].hi,'',body.trim(),'',T[lang].bye].join('\n');
+// Owner 2026-12-08: every automatic letter (except the final one after acceptance) asks for the Reply button, so the
+// next letter stays in this thread – a separate new letter is a new case that the system cannot link.
+export const REPLY_HINT={
+ hu:'Az egyszerűbb ügyintézés érdekében kérjük, válaszát a „Válasz” gombbal, ebben a levélváltásban küldje el, így rendszerünk az előző üzenetekhez tudja kapcsolni.',
+ de:'Für eine einfache Bearbeitung antworten Sie bitte über die Schaltfläche „Antworten“ in diesem E-Mail-Verlauf, damit unser System Ihre Nachricht den bisherigen zuordnen kann.',
+ en:'To keep things simple, please send your reply using the “Reply” button in this e-mail conversation, so that our system can link it to the previous messages.',
+ si:'Za enostavnejšo obravnavo nam prosimo odgovorite z gumbom »Odgovori« v tem sporočilu, da lahko naš sistem vaš odgovor poveže s prejšnjimi sporočili.'};
+const letter=(lang,body,hint=true)=>[T[lang].hi,'',body.trim(),'',...(hint?[REPLY_HINT[lang],'']:[]),T[lang].bye].join('\n');
 
 // Decide the answer for a guarded thread. offerFn({facts,language}) = the chat's buildChatOffer with fresh Previo TEST
 // capacity and price; draftFn({texts,language}) = the e-mail draft engine's letter for an incomplete request.
@@ -192,5 +199,5 @@ export function missingLetter(facts,lang){
 }
 // After the option was written (or not): the guest's confirmation letter.
 export function heldText(lang,{created,total}){
- const l=T[lang]?lang:'hu';return letter(l,created?T[l].held(huf(total)):T[l].failed);
+ const l=T[lang]?lang:'hu';return letter(l,created?T[l].held(huf(total)):T[l].failed,false);
 }
