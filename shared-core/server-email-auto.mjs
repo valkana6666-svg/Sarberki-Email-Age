@@ -7,6 +7,7 @@
 // one recipient, no Cc/Bcc. Acceptance → fresh recheck → the request in the daily view + exactly one 48-hour Previo
 // TEST option (the chat's pre-fill with its collision safety) + Pushover as before. The final confirmation stays human.
 // Any uncertain answer (Gmail, Previo, store) → nothing is sent; the next run checks the thread again.
+import {createHash} from 'node:crypto';
 import {threadMessages,guardThread,planReply,missingLetter,ownWords,heldText,AUTO_GUEST,AUTO_HEADER,OFFER_HEADER,STAGE_HEADER,EMAIL_AUTO_SWITCH} from './server-email-auto-plan.mjs';
 import {buildChatOffer} from './server-chat-offer.mjs';
 import {createIntakeRequest,intakeCaseId} from './server-intake.mjs';
@@ -111,13 +112,16 @@ export async function runEmailAuto({env=process.env,fetchImpl=globalThis.fetch,c
 
 // Acceptance: the request in the daily view (idempotent per thread) + exactly one 48-hour option + Pushover.
 async function acceptRequest({env,fetchImpl,threadId,msgs,account,plan,intakeToken,notify,prefill,quoteFn,clock}){
- const externalId='email_'+threadId,caseId=intakeCaseId('chat',externalId);
+ // Reuse the deployed chat-intake ID contract without changing DB permissions or the existing case id.
+ const caseKey='email_'+threadId;
+ const hash16=s=>createHash('sha256').update(s).digest('hex').slice(0,16);
+ const externalId='chat_'+hash16('email:'+AUTO_GUEST)+'_'+hash16('email-thread:'+threadId),caseId=intakeCaseId('chat',caseKey);
  if(env.SUPABASE_URL!==TEST_PROJECT||!env.SUPABASE_PUBLISHABLE_KEY||typeof intakeToken!=='function')return {intake:'failed',option:'off'};
  const login=await intakeToken(env,fetchImpl);if(!login?.token)return {intake:'failed',option:'off'};
  const facts={...plan.facts,email:AUTO_GUEST,language:plan.lang};
  const transcript=msgs.map(m=>({role:m.from===account?'agent':'caller',text:clean(ownWords(m.text))||'(üres)'})).slice(-40);
  try{
-  await createIntakeRequest({channel:'chat',source:'email-auto',externalId,facts,summary:intakeSummary(msgs,account),
+  await createIntakeRequest({channel:'chat',source:'email-auto',externalId,caseKey,facts,summary:intakeSummary(msgs,account),
    transport:createSupabaseTransport({url:TEST_PROJECT+'/',publishableKey:env.SUPABASE_PUBLISHABLE_KEY,token:login.token,fetchImpl}),
    attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,tenantId:TENANT,transcript,clock:()=>clock().toISOString()});
  }catch(error){

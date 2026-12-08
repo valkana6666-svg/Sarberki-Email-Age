@@ -34,7 +34,11 @@ function mailbox({profile=ACC,sendStatus=200}={}){
    add(ACC,plain,{[AUTO_KEY]:h['X-Sarberki-Auto'],...(h['X-Sarberki-Stage']?{'X-Sarberki-Stage':h['X-Sarberki-Stage']}:{}),...(h['X-Sarberki-Offer']?{'X-Sarberki-Offer':h['X-Sarberki-Offer']}:{}),'Auto-Submitted':'auto-replied'});
    return ok({id:'sent'+n});
   }
-  if(url.includes('/rest/v1/rpc/sc_intake_create')){rpc.push(JSON.parse(opts.body));return rpc.length===1?ok({revision:1}):new Response(JSON.stringify({code:'23505'}),{status:409});}
+  if(url.includes('/rest/v1/rpc/sc_intake_create')){const request=JSON.parse(opts.body);
+   // Deployed sc_intake_create contract (read back from TEST PostgreSQL): chat ids must match this shape.
+   if(request.p_data.sourceReceipt.provider==='chat'&&!/^chat_[a-f0-9]{16}_[a-f0-9]{16}$/.test(request.p_data.sourceReceipt.external_id))
+    return new Response(JSON.stringify({code:'22023',message:'invalid chat intake id'}),{status:400});
+   rpc.push(request);return rpc.length===1?ok({revision:1}):new Response(JSON.stringify({code:'23505'}),{status:409});}
   throw Error('unexpected '+url);
  };
  return {thread,add,fetchImpl,sent,rpc};
@@ -98,7 +102,8 @@ test('runner E2E: incomplete → completed → offer → acceptance → exactly 
  assert.equal((await run()).sent,1);
  assert.equal(writes.length,1,'exactly one option');assert.equal(writes[0].channel,'email');assert.match(writes[0].note,new RegExp('^'+EMAIL_NOTE.slice(0,20)));
  assert.equal(writes[0].values.arrival,'2027-05-20');assert.equal(Date.parse(writes[0].optionExpiresUtc)-CLOCK().getTime(),48*3600000);
- assert.equal(mb.rpc.length,1);assert.equal(mb.rpc[0].p_data.sourceReceipt.provider,'chat');assert.equal(mb.rpc[0].p_data.sourceReceipt.external_id,'email_thr00001');
+ assert.equal(mb.rpc.length,1);assert.equal(mb.rpc[0].p_data.sourceReceipt.provider,'chat');assert.match(mb.rpc[0].p_data.sourceReceipt.external_id,/^chat_[a-f0-9]{16}_[a-f0-9]{16}$/);
+ assert.equal(mb.rpc[0].p_case,intakeCaseId('chat','email_thr00001'),'existing case id stays stable');
  assert.match(mb.rpc[0].p_data.messages[0].text,/^E-mailes foglalási igény/);
  assert.equal(notes.length,1);assert.equal(notes[0][2],'email');assert.equal(notes[0][4],intakeCaseId('chat','email_thr00001'));
  assert.match(plainOf(mb.thread.messages.at(-1)),/48 órás foglalási opciót hoztunk létre.*184 800 Ft[\s\S]*személyesen fel fogja venni/);
