@@ -2,6 +2,7 @@
 // The model answers ONLY from the approved facts below (the same central sources as the rule-based chatbot and the
 // e-mail reply). It never decides availability, price or booking: those stay with the deterministic engine. Its output
 // is checked here; anything outside the facts falls back to the existing "our team will help" answer.
+import {fastMode} from './model-options.mjs';
 import {BUSINESS} from '../business-config.mjs';
 import {renderChatbotIntent} from '../chatbot-v1.mjs';
 import {fishing} from '../fishing-rules.mjs';
@@ -119,7 +120,7 @@ export async function askChatAssist({message,language},{env=process.env,fetchImp
  try{
   response=await fetchImpl('https://api.openai.com/v1/responses',{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
    headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
-   body:JSON.stringify({model:env.CHAT_ASSIST_MODEL,store:false,tools:[],max_output_tokens:300,instructions:instructions(language,audience),
+   body:JSON.stringify({model:env.CHAT_ASSIST_MODEL,...fastMode(env.CHAT_ASSIST_MODEL),store:false,tools:[],max_output_tokens:300,instructions:instructions(language,audience),
     input:[{role:'user',content:[{type:'input_text',text:message.trim()}]}]})});
  }catch{throw Error('ASSIST_UNAVAILABLE');}
  if(!response.ok)throw Error('ASSIST_UNAVAILABLE');

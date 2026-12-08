@@ -2,6 +2,7 @@
 // fact empty, a language model may PROPOSE it from the guest's e-mail. Proposals only fill empty fields, are validated
 // strictly here (calendar, future, bounds, evidence in the text), and are flagged for the operator in the draft. Every
 // letter is still approved by a human; capacity, price and the reply text stay with the deterministic engine.
+import {fastMode} from './model-options.mjs';
 const CABINS=['Deluxe','Családi','VIP','Osztott','Különálló 2 fős'];
 const FIELDS=['arrival','departure','adults','children','child_ages','unit'];
 export const EMAIL_ASSIST_LABEL={arrival:'érkezés',departure:'távozás',adults:'felnőttek',children:'gyermekek',child_ages:'gyermekek kora',unit:'háztípus'};
@@ -48,7 +49,7 @@ export async function askEmailAssist({text,receivedAt},{env=process.env,fetchImp
  try{
   const r=await fetchImpl('https://api.openai.com/v1/responses',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
    headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
-   body:JSON.stringify({model:env.CHAT_ASSIST_MODEL,store:false,tools:[],max_output_tokens:400,instructions:instructions(String(receivedAt||'').slice(0,10)),
+   body:JSON.stringify({model:env.CHAT_ASSIST_MODEL,...fastMode(env.CHAT_ASSIST_MODEL),store:false,tools:[],max_output_tokens:400,instructions:instructions(String(receivedAt||'').slice(0,10)),
     text:{format:{type:'json_schema',name:'stay_request',strict:true,schema:SCHEMA}},
     input:[{role:'user',content:[{type:'input_text',text}]}]})});
   if(!r.ok)return {};

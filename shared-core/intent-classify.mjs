@@ -5,6 +5,7 @@
 // availability. Any failure or odd output -> null, and the engine works exactly as before (rules only).
 // Same provider, key and switch as the fact-bound assistant (chat-assist.mjs); CHAT_INTENT=off turns this off alone.
 // The guest text goes only to the model provider (store:false); nothing is logged or stored.
+import {fastMode} from './model-options.mjs';
 import {chatAssistConfigured} from './chat-assist.mjs';
 
 export const INTENT_LABELS=Object.freeze(['question','stay','both','other']);
@@ -42,7 +43,7 @@ export async function classifyIntents({messages},{env=process.env,fetchImpl=fetc
  try{
   response=await fetchImpl('https://api.openai.com/v1/responses',{method:'POST',redirect:'error',signal:AbortSignal.timeout(timeoutMs),
    headers:{Authorization:'Bearer '+cfg.key,'Content-Type':'application/json'},
-   body:JSON.stringify({model:cfg.model,store:false,tools:[],max_output_tokens:400,instructions:INTENT_INSTRUCTIONS,
+   body:JSON.stringify({model:cfg.model,...fastMode(cfg.model),store:false,tools:[],max_output_tokens:400,instructions:INTENT_INSTRUCTIONS,
     text:{format:{type:'json_schema',name:'intent_labels',strict:true,schema:SCHEMA}},
     input:[{role:'user',content:[{type:'input_text',text:input}]}]})});
  }catch{return null;}
