@@ -67,18 +67,18 @@ function turns(text){
 }
 
 const T={
- hu:{hi:'Tisztelt Vendégünk!',accept:'Ha az ajánlat megfelel, kérjük, válaszoljon erre a levélre ezzel a szóval: „Elfogadom”. Ekkor 48 órára lefoglaljuk Önnek a házat, és munkatársunk e-mailben visszaigazolja a foglalást.',
-  changed:'Az ár vagy a szabad hely az ajánlat óta megváltozott. A friss ajánlat:',held:t=>`Köszönjük, rögzítettük a foglalási igényét: a házat 48 órára lefoglaltuk Önnek (${t} Ft). Munkatársunk hamarosan e-mailben visszaigazolja a foglalást és a foglaló részleteit.`,
-  failed:'Köszönjük, az elfogadását megkaptuk. A foglalást munkatársunk ellenőrzi, és hamarosan e-mailben válaszol.',bye:'Üdvözlettel:\nSárberki Horgásztó'},
- de:{hi:'Sehr geehrter Gast,',accept:'Wenn Ihnen das Angebot passt, antworten Sie bitte auf diese E-Mail mit dem Wort „Annehmen”. Dann reservieren wir das Haus 48 Stunden für Sie, und unser Team bestätigt die Buchung per E-Mail.',
-  changed:'Preis oder Verfügbarkeit haben sich seit dem Angebot geändert. Das aktuelle Angebot:',held:t=>`Vielen Dank, wir haben Ihre Buchungsanfrage aufgenommen: das Haus ist 48 Stunden für Sie reserviert (${t} Ft). Unser Team bestätigt die Buchung und die Anzahlung in Kürze per E-Mail.`,
-  failed:'Vielen Dank, Ihre Annahme ist eingegangen. Unser Team prüft die Buchung und antwortet in Kürze per E-Mail.',bye:'Mit freundlichen Grüßen\nSárberki Angelsee'},
- en:{hi:'Dear Guest,',accept:'If the offer suits you, please reply to this e-mail with the word “Accept”. We will then hold the cabin for you for 48 hours, and our team will confirm the booking by e-mail.',
-  changed:'The price or availability has changed since the offer. The current offer:',held:t=>`Thank you, we have recorded your booking request: the cabin is held for you for 48 hours (${t} HUF). Our team will soon confirm the booking and the deposit details by e-mail.`,
-  failed:'Thank you, we have received your acceptance. Our team will check the booking and reply by e-mail soon.',bye:'Kind regards,\nSárberki Fishing Lake'},
- si:{hi:'Spoštovani gost,',accept:'Če vam ponudba ustreza, odgovorite na to sporočilo z besedo »Sprejmem«. Hiško vam bomo zadržali 48 ur, naša ekipa pa bo rezervacijo potrdila po e-pošti.',
-  changed:'Cena ali razpoložljivost se je od ponudbe spremenila. Aktualna ponudba:',held:t=>`Hvala, vaše povpraševanje smo zabeležili: hiško vam zadržimo 48 ur (${t} HUF). Naša ekipa bo kmalu po e-pošti potrdila rezervacijo in podrobnosti predplačila.`,
-  failed:'Hvala, vaš sprejem smo prejeli. Rezervacijo bo preverila naša ekipa in kmalu odgovorila po e-pošti.',bye:'Lep pozdrav,\nRibnik Sárberki'}};
+ hu:{hi:'Tisztelt Vendégünk!',accept:'Ha az ajánlat megfelel, kérjük, válaszoljon erre a levélre ezzel a szóval: „Elfogadom”. Ekkor 48 órás foglalási opciót hozunk létre Önnek, és munkatársunk személyesen felveszi Önnel a kapcsolatot.',
+  changed:'Az ár vagy a szabad hely az ajánlat óta megváltozott. A friss ajánlat:',held:t=>`Köszönjük az elfogadást! 48 órás foglalási opciót hoztunk létre Önnek (${t} Ft). Munkatársunk személyesen fel fogja venni Önnel a kapcsolatot a foglalás véglegesítéséhez.`,
+  failed:'Köszönjük, az elfogadását megkaptuk. Munkatársunk személyesen fel fogja venni Önnel a kapcsolatot a foglalás ügyében.',bye:'Üdvözlettel:\nSárberki Horgásztó'},
+ de:{hi:'Sehr geehrter Gast,',accept:'Wenn Ihnen das Angebot passt, antworten Sie bitte auf diese E-Mail mit dem Wort „Annehmen”. Dann legen wir für Sie eine 48-stündige Buchungsoption an, und unser Team meldet sich persönlich bei Ihnen.',
+  changed:'Preis oder Verfügbarkeit haben sich seit dem Angebot geändert. Das aktuelle Angebot:',held:t=>`Vielen Dank für Ihre Zusage! Wir haben für Sie eine 48-stündige Buchungsoption angelegt (${t} Ft). Unser Team wird sich persönlich bei Ihnen melden, um die Buchung abzuschließen.`,
+  failed:'Vielen Dank, Ihre Zusage ist eingegangen. Unser Team wird sich wegen der Buchung persönlich bei Ihnen melden.',bye:'Mit freundlichen Grüßen\nSárberki Angelsee'},
+ en:{hi:'Dear Guest,',accept:'If the offer suits you, please reply to this e-mail with the word “Accept”. We will then create a 48-hour booking option for you, and a member of our team will contact you personally.',
+  changed:'The price or availability has changed since the offer. The current offer:',held:t=>`Thank you for accepting! We have created a 48-hour booking option for you (${t} HUF). A member of our team will contact you personally to finalise the booking.`,
+  failed:'Thank you, we have received your acceptance. A member of our team will contact you personally about the booking.',bye:'Kind regards,\nSárberki Fishing Lake'},
+ si:{hi:'Spoštovani gost,',accept:'Če vam ponudba ustreza, odgovorite na to sporočilo z besedo »Sprejmem«. Za vas bomo ustvarili 48-urno rezervacijsko opcijo, naš sodelavec pa vas bo osebno kontaktiral.',
+  changed:'Cena ali razpoložljivost se je od ponudbe spremenila. Aktualna ponudba:',held:t=>`Hvala za sprejem ponudbe! Za vas smo ustvarili 48-urno rezervacijsko opcijo (${t} HUF). Naš sodelavec vas bo osebno kontaktiral glede dokončanja rezervacije.`,
+  failed:'Hvala, vaš sprejem smo prejeli. Naš sodelavec vas bo glede rezervacije osebno kontaktiral.',bye:'Lep pozdrav,\nRibnik Sárberki'}};
 const SPRACHE_ACCEPT=/^\s*(?:elfogadom|annehmen|accept|sprejmem)\b/iu;
 // „nem felel meg”, „nem megfelelő”, „doch nicht”, „not accept”, „ne sprejmem” – never an acceptance.
 const DECLINE=/(?<!\p{L})(?:nem|ne|nicht|kein\p{L}*|not|don'?t|no)(?!\p{L})/iu;

@@ -101,7 +101,7 @@ test('runner E2E: incomplete → completed → offer → acceptance → exactly 
  assert.equal(mb.rpc.length,1);assert.equal(mb.rpc[0].p_data.sourceReceipt.provider,'chat');assert.equal(mb.rpc[0].p_data.sourceReceipt.external_id,'email_thr00001');
  assert.match(mb.rpc[0].p_data.messages[0].text,/^E-mailes foglalási igény/);
  assert.equal(notes.length,1);assert.equal(notes[0][2],'email');assert.equal(notes[0][4],intakeCaseId('chat','email_thr00001'));
- assert.match(plainOf(mb.thread.messages.at(-1)),/48 órára lefoglaltuk.*184 800 Ft/);
+ assert.match(plainOf(mb.thread.messages.at(-1)),/48 órás foglalási opciót hoztunk létre.*184 800 Ft[\s\S]*személyesen fel fogja venni/);
  for(let i=0;i<2;i++)assert.equal((await run()).sent,0);
  mb.add(AUTO_GUEST,'Még egy kérdés: lehet kutyát hozni?');const after=await run();
  assert.equal(after.sent,0);assert.equal(after.skipped.HANDED_OVER,1,'after acceptance the staff answer');

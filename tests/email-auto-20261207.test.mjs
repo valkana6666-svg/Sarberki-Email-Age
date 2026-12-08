@@ -58,6 +58,6 @@ test('plan: earlier details are kept across the thread; a correction wins',async
 test('plan: German thread answered in German; held/failed confirmation texts',async()=>{
  const r=await planReply({msgs:parse([msg({text:'Guten Tag, wir möchten das VIP Haus vom 20. bis 23. Mai 2027 für 2 Erwachsene.'})]),account:ACC,offerFn:offerFn(OK),draftFn,clock:CLOCK});
  assert.equal(r.lang,'de');assert.match(r.text,/Annehmen/);
- assert.match(heldText('hu',{created:true,total:189000}),/48 órára lefoglaltuk.*189 000 Ft/);
- assert.match(heldText('en',{created:false}),/received your acceptance/);
+ assert.match(heldText('hu',{created:true,total:189000}),/48 órás foglalási opciót hoztunk létre.*189 000 Ft[\s\S]*személyesen fel fogja venni/);
+ assert.match(heldText('en',{created:false}),/received your acceptance[\s\S]*contact you personally/);
 });
