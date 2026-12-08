@@ -9,7 +9,7 @@ test('rules question: general conditions + minimum sizes + rules link',()=>{
  assert.match(r.reply,/sarberkito\.hu\/sarberki-horgaszto-horgaszati-szabalyai\//);
 });
 test('ticket and hook questions get their own answers',()=>{
- assert.match(chatbotReply({message:'Mennyibe kerül a horgászjegy?',language:'hu'}).reply,/Normál tó: 24 órás 7 500 \/ 3 750 Ft/);
+ assert.match(chatbotReply({message:'Mennyibe kerül a horgászjegy?',language:'hu'}).reply,/Normál tó: 12 órás 5 000 \/ 2 500 Ft; 24 órás 7 500 \/ 3 750 Ft/);
  assert.match(chatbotReply({message:'Szakállas horgot lehet használni a horgászatnál?',language:'hu'}).reply,/^Szakállas horog nem használható/);
  assert.match(chatbotReply({message:'Was sind die Regeln zum Angeln?',language:'de'}).reply,/Mindestmaße/);
 });

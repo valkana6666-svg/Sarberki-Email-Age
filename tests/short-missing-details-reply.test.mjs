@@ -48,7 +48,7 @@ test('dates known but extra content: the full letter stays',()=>{
 
 test('short letters keep verified answers: fishing tickets, pet fee (server email path)',()=>{
  const fish=draft('Jó napot!\n2027. augusztus 12-től 15-ig jönnénk 5 felnőttel. Milyen horgászjegyek vannak és mennyibe kerülnek?\nKöszönöm: Varga Péter');
- assert.match(fish,/Horgászjegyek \(felnőtt \/ gyermek\):\n– Normál tó: 24 órás 7 500 \/ 3 750 Ft; heti 32 500 \/ 16 250 Ft\.\n– Rekord tó: 24 órás 11 250 \/ 5 650 Ft; heti 48 750 \/ 24 500 Ft\./);
+ assert.match(fish,/Horgászjegyek \(felnőtt \/ gyermek\):\n– Normál tó: 12 órás 5 000 \/ 2 500 Ft; 24 órás 7 500 \/ 3 750 Ft; heti 32 500 \/ 16 250 Ft\.\n– Rekord tó: 12 órás 7 500 \/ 3 750 Ft; 24 órás 11 250 \/ 5 650 Ft; heti 48 750 \/ 24 500 Ft\./);
  assert.match(fish,/Faházvendégeknek 12 órás jegy nem váltható/);
  assert.doesNotMatch(fish,/éves|félév|86 000|43 000/);
  assert.match(fish,/Kérjük, írja meg:/);assert.doesNotMatch(fish,/Foglalás állapota/);

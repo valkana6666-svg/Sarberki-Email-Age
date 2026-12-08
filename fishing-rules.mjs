@@ -35,7 +35,7 @@ export function fishingQuestion(text='', language='hu') {
   // Gyakori ékezet nélküli magyar levél; a díjakat és szabályokat nem változtatja.
   text=String(text).replace(/horgasz/giu,'horgász').replace(/szabaly/giu,'szabály').replace(/szakall/giu,'szakáll');
   // Ticket words without a fishing word ('napijegy', 'hetijegy', 'a jegy a tóra') still mean a fishing ticket.
-  const ticketOnly=/(?:napi\s*jegy|heti\s*jegy|gyer(?:e|me)k\s*jegy|felnőtt\s*jegy|horgász\s*jegy|horgász\s*engedély(?!ez)|faházvendég\p{L}*[^.!?\n]{0,40}jegy|jegy\w*[^.!?\n]{0,15}t[oó]ra)/iu.test(text);
+  const ticketOnly=/(?:napi\s*jegy|heti\s*jegy|gyer(?:e|me)k\s*jegy|felnőtt\s*jegy|horgász\s*jegy|horgász\s*engedély(?!ez)|faházvendég\p{L}*[^.!?\n]{0,40}jegy|jegy\w*[^.!?\n]{0,15}t[oó]ra|(?:éves|fél\s*éves|félév\S*|horgász)\s*bérlet|(?:fél\s*éves|féléves|éves)\s*jegy|(?:\bmás\S*|egyéb\S*|további)\s+(?:\S+\s+){0,2}?\S*jegy)/iu.test(text);
   // Owner 2026-11-28: „ha valaki csónakot kérdez … csónakot nem lehet használni, de robot etetőhajót igen”.
   const wantsBoat=/(?:csónak|csonak|ladik|etetőhaj|etetohaj|\bboats?\b|bait\s*boat|\bboot(?:e|en)?\b|futterboot|čoln|coln)/iu.test(text);
   if (!ticketOnly && !wantsBoat && !/horgász|hal(?:at|at fog|elvitel|ár)|ponty|csuka|süllő|harcsa|hor(?:og|got|gok)|szakállas|normál\s*tó|rekord\s*tó|angeln|angel(?:karte|schein)|fishing|\bfish\b|fish(?:ing)? ticket|barbed|hook|haken|widerhaken|mindestmaß|min(?:imum)?\s+(?:fish\s+)?size|ribolov|ribišk|ribisk|lovili\s+ribe|loviti\s+ribe|trnek|trnki|zalust/iu.test(text)) return null;
@@ -56,22 +56,29 @@ export function fishingQuestion(text='', language='hu') {
   if(wantsGeneral){
     answers.push(FISHING_GENERAL_TEXT[lang]);
   }
-  // Tickets (owner 2026-11-05): a general ticket question lists the 24-hour and weekly tickets of both
-  // lakes (adult / child); a specific question lists only what was asked. No yearly/half-year tickets in
-  // guest replies. Cabin guests cannot buy a 12-hour ticket; they buy the 24-hour one.
+  // Tickets (owner 2026-12-08, replaces 11-05): a general ticket question lists the 12-hour, 24-hour and weekly
+  // tickets of both lakes (adult / child); a specific question lists only what was asked. The yearly and the
+  // first/second half-year passes are given only when the guest asks for other tickets or for these passes.
+  // Cabin guests cannot buy a 12-hour ticket; they buy the 24-hour one.
   if(asksTicket){
    const t=fishing.tickets,money=n=>({hu:String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' Ft',de:String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' Ft',en:String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',')+' HUF',si:String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' HUF'})[lang];
    const want24=/(?:24\s*(?:ór|h\b|hour|stunden|ur\b)|24-hour|napi(?:jegy)?|day\s*ticket|tageskarte|dnevn)/iu.test(text);
    const wantWeek=/(?:heti|week(?:ly)?|woche|wochen|tedensk)/iu.test(text);
-   const durations=(want24||wantWeek)?[want24&&'hours24',wantWeek&&'week'].filter(Boolean):['hours24','week'];
+   const want12=/12\s*(?:ór|h\b|hour|stunden|ur\b)|12-hour/iu.test(text);
+   const wantHalf=/(?:fél\s*év|félév|half[\s-]*year|halbjahr|polletn)/iu.test(text);
+   const wantYear=!wantHalf&&/(?:éves|\byear(?:ly)?\b|annual|jahres|\bletn)/iu.test(text)||/(?:egész\s+év|egy\s+év)/iu.test(text);
+   const wantOther=/(?:\bmás\S*|egyéb\S*|további|other|another|andere|weitere|sonstige|drug\S*)\s+(?:\S+\s+){0,2}?\S*(?:jegy|ticket|karte|kart[ae]\b|dovolilnic|vstopnic|bérlet)/iu.test(text)||!wantYear&&!wantHalf&&/(?:bérlet(?!i\s*díj)|\bpass(?:es)?\b|saisonkarte)/iu.test(text);
+   const specific=[want12&&'hours12',want24&&'hours24',wantWeek&&'week',(wantYear||wantOther)&&'year',(wantHalf||wantOther)&&'half1',(wantHalf||wantOther)&&'half2'].filter(Boolean);
+   const durations=specific.length?specific:['hours12','hours24','week'];
+   const askedMissing=/(?:havi|hónap|month|monat|mesečn|mesecn|két\s*het|kéthet|2\s*het|two[\s-]*week|2[\s-]*week|zwei\s*woch|14\s*nap|14\s*day|14\s*tag)/iu.test(text);
    const normal=/(?:normál|normal)/iu.test(text),record=/(?:rekord|record)/iu.test(text);
    const lakes=normal!==record?[normal?'normal':'record']:['normal','record'];
-   const W={hu:{head:'Horgászjegyek (felnőtt / gyermek):',normal:'Normál tó',record:'Rekord tó',hours24:'24 órás',week:'heti',valid:'A rekord tavi jegy a normál tóra is érvényes.',no12:'Faházvendégeknek 12 órás jegy nem váltható; nekik 24 órás jegyet kell váltani.'},
-    de:{head:'Angelkarten (Erwachsene / Kinder):',normal:'Normal-See',record:'Rekord-See',hours24:'24 Stunden',week:'Woche',valid:'Die Karte für den Rekord-See gilt auch am Normal-See.',no12:'Hausgäste können keine 12-Stunden-Karte kaufen; für sie gilt die 24-Stunden-Karte.'},
-    en:{head:'Fishing tickets (adult / child):',normal:'Normal lake',record:'Record lake',hours24:'24-hour',week:'weekly',valid:'The record-lake ticket is also valid at the normal lake.',no12:'Cabin guests cannot buy a 12-hour ticket; they need the 24-hour ticket.'},
-    si:{head:'Ribolovne karte (odrasli / otroci):',normal:'Normalno jezero',record:'Rekordno jezero',hours24:'24-urna',week:'tedenska',valid:'Karta za rekordno jezero velja tudi na normalnem jezeru.',no12:'Gostje hišk ne morejo kupiti 12-urne karte; zanje velja 24-urna karta.'}}[lang];
+   const W={hu:{head:'Horgászjegyek (felnőtt / gyermek):',none:'Havi vagy kéthetes jegy nincs.',normal:'Normál tó',record:'Rekord tó',hours12:'12 órás',hours24:'24 órás',week:'heti',year:'éves bérlet',half1:'első féléves bérlet',half2:'második féléves bérlet',valid:'A rekord tavi jegy a normál tóra is érvényes.',no12:'Faházvendégeknek 12 órás jegy nem váltható; nekik 24 órás jegyet kell váltani.'},
+    de:{head:'Angelkarten (Erwachsene / Kinder):',none:'Monats- oder Zweiwochenkarten gibt es nicht.',normal:'Normal-See',record:'Rekord-See',hours12:'12 Stunden',hours24:'24 Stunden',week:'Woche',year:'Jahreskarte',half1:'Karte für das erste Halbjahr',half2:'Karte für das zweite Halbjahr',valid:'Die Karte für den Rekord-See gilt auch am Normal-See.',no12:'Hausgäste können keine 12-Stunden-Karte kaufen; für sie gilt die 24-Stunden-Karte.'},
+    en:{head:'Fishing tickets (adult / child):',none:'There is no monthly or two-week ticket.',normal:'Normal lake',record:'Record lake',hours12:'12-hour',hours24:'24-hour',week:'weekly',year:'yearly pass',half1:'first half-year pass',half2:'second half-year pass',valid:'The record-lake ticket is also valid at the normal lake.',no12:'Cabin guests cannot buy a 12-hour ticket; they need the 24-hour ticket.'},
+    si:{head:'Ribolovne karte (odrasli / otroci):',none:'Mesečne ali dvotedenske karte ni.',normal:'Normalno jezero',record:'Rekordno jezero',hours12:'12-urna',hours24:'24-urna',week:'tedenska',year:'letna karta',half1:'karta za prvo polletje',half2:'karta za drugo polletje',valid:'Karta za rekordno jezero velja tudi na normalnem jezeru.',no12:'Gostje hišk ne morejo kupiti 12-urne karte; zanje velja 24-urna karta.'}}[lang];
    const rows=lakes.map(lake=>'– '+W[lake]+': '+durations.map(d=>W[d]+' '+money(t[lake].adult[d]).replace(/ (Ft|HUF)$/,'')+' / '+money(t[lake].child[d])).join('; ')+'.');
-   const notes=[(lakes.includes('record'))&&W.valid,(durations.includes('hours24')||/12\s*(?:ór|h\b|hour|stunden|ur\b)|12-hour/iu.test(text))&&W.no12].filter(Boolean);
+   const notes=[(lakes.includes('record'))&&W.valid,(durations.includes('hours24')||durations.includes('hours12'))&&W.no12,askedMissing&&W.none].filter(Boolean);
    answers.push([W.head,...rows,...notes].join('\n'));
   }
   if(wantsHook) answers.push({
