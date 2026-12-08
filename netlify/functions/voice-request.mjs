@@ -62,11 +62,20 @@ export function createVoiceRequestHandler({env=process.env,fetchImpl=fetch,now=(
   if(args.action==='add_hot_tub'){
    const writer=previoBookingWriter(env,fetchImpl);
    const lang=['hu','de','en','si'].includes(args.language)?args.language:'auto';
+   // Owner's call 2026-12-08: the agent sent the FIRST booking consent (tub talked about before the booking) as add_hot_tub,
+   // so nothing was booked. A consented add_hot_tub whose note finds no booking falls through to the booking itself
+   // (the booking path writes the tub into the new option's note); the failure Pushover is sent only when it does not.
+   let pending=null;
    const r=await voiceAddTub({utterances,questions,email:args.email,conversationId:args.conversation_id,language:lang,
     noteFn:writer?({caseId,arrival,departure,lines})=>writer.appendNote({tenantId:TENANT,caseId,arrival,departure,lines}):async()=>null,
-    notifyFn:(extra,caseId)=>notifyOperator(env,fetchImpl,'phone',extra,caseId)});
-   await saveCallTranscript({env,fetchImpl,args,reply:r?.reply});
-   return json(200,r);
+    notifyFn:async(extra,caseId)=>{pending={extra,caseId};}});
+   const toBooking=r?.status==='TUB_NOT_SAVED'&&args.consent===true&&typeof args.name==='string'&&args.name.trim();
+   if(!toBooking){
+    const notifyPhone=(extra,caseId)=>notifyOperator(env,fetchImpl,'phone',extra,caseId);
+    if(pending){try{await notifyPhone(pending.extra,pending.caseId);}catch{}}
+    await saveCallTranscript({env,fetchImpl,args,reply:r?.reply});
+    return json(200,r);
+   }
   }
 
   const t=now();if(t-windowStart>3600000){windowStart=t;count=0;previewCount=0;}
