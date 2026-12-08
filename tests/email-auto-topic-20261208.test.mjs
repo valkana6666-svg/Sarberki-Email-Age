@@ -18,6 +18,7 @@ test('a question with no booking detail is answered from the approved facts',asy
   infoFn:async r=>{asked=r;return 'Igen, éjszaka is lehet horgászni.';}});
  assert.equal(p.kind,'info');
  assert.match(p.text,/éjszaka is lehet horgászni/);
+ assert.match(p.text,/Ha szeretne foglalni, írja meg az érkezés és a távozás napját/,'invites a booking at the end');
  assert.equal(asked.text,'Jó napot! Lehet éjszaka horgászni?');
 });
 
@@ -45,7 +46,7 @@ test('e-mail mode tells the model to give no answer to off-topic or greeting-onl
  const sent=[];
  const fetchImpl=async(url,init)=>{sent.push(JSON.parse(init.body));return new Response(JSON.stringify({output_text:'UNKNOWN'}),{status:200});};
  assert.equal(await askChatAssist({message:'Ki nyerte a meccset?',language:'hu'},{env,fetchImpl,audience:'email'}),null);
- assert.match(sent[0].instructions,/off-topic messages \(anything else\)[^.]*reply exactly UNKNOWN/);
+ assert.match(sent[0].instructions,/off-topic messages \(anything else, e\.g\. bank, invoice, newsletter[^]*reply exactly UNKNOWN/);
  await askChatAssist({message:'Szia',language:'hu'},{env,fetchImpl});
  assert.match(sent[1].instructions,/Greetings, thanks and small talk: answer briefly/,'the chatbot keeps its own behaviour');
 });

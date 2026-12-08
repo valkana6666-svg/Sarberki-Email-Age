@@ -90,6 +90,12 @@ const letter=(lang,body)=>[T[lang].hi,'',body.trim(),'',T[lang].bye].join('\n');
 // Returns {kind:'ask'|'offer'|'reoffer'|'accept'|'wait'|'info'|'skip', text, offerTotal?, facts?, offer?}.
 // infoFn({text,language}) = the approved-facts assistant for a letter with no booking detail at all (null = no answer).
 export const INFO_WINDOW_MS=30*60*1000;
+// After an information answer (owner 2026-12-08: „maximum kérdezze meg, hogy szeretne foglalni”).
+const BOOK_INVITE={
+ hu:'Ha szeretne foglalni, írja meg az érkezés és a távozás napját, hány felnőtt és hány gyermek érkezik (a gyermekek életkorával), valamint a választott háztípust, és elküldjük az ajánlatunkat.',
+ de:'Wenn Sie buchen möchten, schreiben Sie uns bitte das An- und Abreisedatum, die Anzahl der Erwachsenen und Kinder (mit Alter) sowie den gewünschten Haustyp – wir senden Ihnen dann unser Angebot.',
+ en:'If you would like to book, please send us your arrival and departure dates, the number of adults and children (with their ages) and the accommodation type you prefer, and we will send you our offer.',
+ si:'Če želite rezervirati, nam prosim sporočite datum prihoda in odhoda, število odraslih in otrok (s starostjo) ter želeno vrsto nastanitve, in poslali vam bomo ponudbo.'};
 export async function planReply({msgs,account,offerFn,draftFn,infoFn=null,clock=()=>new Date()}){
  const guestMsgs=msgs.filter(m=>m.from!==account),last=msgs.at(-1);
  const lastTurns=turns(last.text);
@@ -106,7 +112,7 @@ export async function planReply({msgs,account,offerFn,draftFn,infoFn=null,clock=
   const text=ownWords(last.text);
   let answer=null;
   if(fresh&&text&&typeof infoFn==='function'){try{answer=await infoFn({text,language:lang});}catch{answer=null;}}
-  return typeof answer==='string'&&answer.trim()?{kind:'info',lang,facts,text:letter(lang,answer)}:{kind:'skip',lang,facts,text:null};
+  return typeof answer==='string'&&answer.trim()?{kind:'info',lang,facts,text:letter(lang,answer.trim()+'\n\n'+BOOK_INVITE[lang])}:{kind:'skip',lang,facts,text:null};
  }
  const offer=await offerFn({facts,language:lang});
  // A complete request whose fresh capacity/price read failed: nothing is sent, the next run checks again.
