@@ -133,13 +133,13 @@ const days=tubDays(t,stay);
 const huDate=iso=>iso.replaceAll('-','.')+'.';
 const ft=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 // The Previo note line(s), the live form: „DÉZSAFÜRDŐ 2027.03.05. 18 ÓRÁTÓL 1x24 óra, 5 fő – 30 000 Ft (telefonos igény)”.
-export function tubNoteLines(req){
+export function tubNoteLines(req,source='telefonos igény'){
  if(!req)return [];
  const who=`${req.persons??'?'} fő – ${ft(req.per24h)} Ft`;
  // owner 2026-12-06: the hot tub fee is paid on site
  const site=' – helyszínen fizetendő';
- if(!req.days.length)return [`DÉZSAFÜRDŐ napok egyeztetendők 1x24 óra/nap, ${who}/24 óra${site} (telefonos igény)`];
- return req.days.map(d=>`DÉZSAFÜRDŐ ${huDate(d)} ${req.hour!=null?req.hour+' ÓRÁTÓL ':''}1x24 óra, ${who}${site} (telefonos igény)`);
+ if(!req.days.length)return [`DÉZSAFÜRDŐ napok egyeztetendők 1x24 óra/nap, ${who}/24 óra${site} (${source})`];
+ return req.days.map(d=>`DÉZSAFÜRDŐ ${huDate(d)} ${req.hour!=null?req.hour+' ÓRÁTÓL ':''}1x24 óra, ${who}${site} (${source})`);
 }
 const MON={hu:['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'],de:['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],
  en:['January','February','March','April','May','June','July','August','September','October','November','December'],si:['januarja','februarja','marca','aprila','maja','junija','julija','avgusta','septembra','oktobra','novembra','decembra']};

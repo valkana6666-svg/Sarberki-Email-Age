@@ -136,3 +136,23 @@ test('pre-fill switches: each channel opens only with its own switch',async()=>{
   assert.equal((await prefillChatBooking({...base,channel,env:{[key]:'test-only'}})).status,'created',channel);
  }
 });
+
+// Owner 2026-12-08 („kértem dézsát, de nem válaszolt. A Previóba bevitte?”): the owner's letter, synthetic name.
+test('runner E2E: a hot tub wish in the letter is confirmed in the offer, in the option note and in the final letter',async()=>{
+ const mb=mailbox(),writes=[];
+ const env={...ENV,ISOLATED_APPROVAL_ATTESTATION_KEY:'a'.repeat(64)};
+ const quoteFn=async q=>({status:'public_reference',cabin:q.cabin,accommodation:252000,tourismTax:8800,total:260800});
+ const writer={async createOption(o){writes.push(o);return {created:true,resId:900002};}};
+ const prefill=args=>prefillChatBooking({...args,writer,unitCheckFn:async()=>({status:'free'}),collideFn:async()=>'clear',collisionPauseMs:0});
+ const run=()=>runEmailAuto({env,fetchImpl:mb.fetchImpl,clock:CLOCK,capacityFn:capacity(),quoteFn,prefill,intakeToken:async()=>({token:'jwt'}),notify:async()=>true});
+ mb.add(AUTO_GUEST,'Jónapot Kívánok.Delux faházat szeretnek 2027. május 22.-26.ig.4 felnőtt\nrészére.Van szabad helyük?Dézsát is szeretnék minden napra.\nÜdv:\nTeszt Elek');
+ assert.equal((await run()).sent,1);const offer=plainOf(mb.thread.messages.at(-1));
+ assert.match(offer,/A dézsát is felírtuk: május 22\., 23\., 24\. és 25\., 4 főre, 24 óránként 30 000 Ft, összesen 120 000 Ft; a díjat a helyszínen kell rendezni/);
+ assert.doesNotMatch(offer,/dézsát és más szolgáltatást külön egyeztetjük/);
+ mb.add(AUTO_GUEST,'Elfogadom.');
+ assert.equal((await run()).sent,1);
+ assert.equal(writes.length,1);
+ assert.match(writes[0].mainNote,/^DÉZSAFÜRDŐ 2027\.05\.22\. 1x24 óra, 4 fő – 30 000 Ft – helyszínen fizetendő \(e-mailes igény\)/);
+ assert.equal(writes[0].mainNote.split(' | ').length,4);
+ assert.match(plainOf(mb.thread.messages.at(-1)),/48 órás foglalási opciót hoztunk létre[\s\S]*A dézsát is felírtuk: május 22\./);
+});

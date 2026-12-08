@@ -12,6 +12,7 @@ import {threadMessages,guardThread,planReply,missingLetter,ownWords,heldText,AUT
 import {buildChatOffer} from './server-chat-offer.mjs';
 import {createIntakeRequest,intakeCaseId} from './server-intake.mjs';
 import {prefillChatBooking} from './server-chat-prefill.mjs';
+import {tubNoteLines} from './voice-tub.mjs';
 import {createSupabaseTransport} from './supabase-case-repository.mjs';
 import {mailBody} from './server-test-mailbox-send.mjs';
 import {TEST_GMAIL_ACCOUNT,gmailReadableBody} from '../gmail-policy.mjs';
@@ -96,7 +97,7 @@ export async function runEmailAuto({env=process.env,fetchImpl=globalThis.fetch,c
    const r=await acceptRequest({env,fetchImpl,threadId:id,msgs,account,plan,intakeToken,notify,prefill,quoteFn,clock});
    log(`email-auto accept thread=${id} case=${r.caseId||'-'} intake=${r.intake} option=${r.option}`);
    if(r.intake==='failed'){result.skipped.INTAKE=(result.skipped.INTAKE||0)+1;continue;} // nothing recorded: the next run tries again
-   text=heldText(plan.lang,{created:r.option==='created',total:plan.offer.total});
+   text=heldText(plan.lang,{created:r.option==='created',total:plan.offer.total,tub:plan.tub||null});
   }
   if(typeof text!=='string'||!text.trim()){result.skipped.NO_TEXT=(result.skipped.NO_TEXT||0)+1;continue;}
   try{
@@ -131,7 +132,8 @@ async function acceptRequest({env,fetchImpl,threadId,msgs,account,plan,intakeTok
  }
  let option={status:'failed'};
  try{option=await prefill({env,fetchImpl,tenantId:TENANT,caseId,facts:plan.facts,name:plan.facts?.name||'E-mailes tesztvendég',email:AUTO_GUEST,
-  phone:plan.facts?.phone||'',channel:'email',now:()=>clock().getTime(),...(quoteFn?{quoteFn}:{})});}catch{option={status:'failed'};}
+  phone:plan.facts?.phone||'',channel:'email',now:()=>clock().getTime(),...(quoteFn?{quoteFn}:{}),
+  ...(plan.tub?{mainNote:tubNoteLines(plan.tub,'e-mailes igény').join(' | ')}:{})});}catch{option={status:'failed'};}
  if(typeof notify==='function'){
   try{await notify(env,fetchImpl,'email',option.status==='created'?'A vendég elfogadta; a Previo-tesztben 48 órás opcióként rögzítve ('+option.unit+'. egység) – ellenőrizd és erősítsd meg.':'A vendég elfogadta – a Previo-opció nem jött létre, ellenőrizd a napi kezelőben.',caseId);}catch{}
  }

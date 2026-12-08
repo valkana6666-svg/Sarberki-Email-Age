@@ -6,6 +6,7 @@
 // the letters are read by the Gmail path's own extractor (extractServerMessage, follow-ups keep the known details), the
 // offer comes from the chat's offer builder, acceptance uses the shared ACCEPT pattern. The final confirmation stays human.
 import {ACCEPT} from './voice-turn.mjs';
+import {callTubState,tubDayList} from './voice-tub.mjs';
 import {extractServerMessage} from './server-message-extraction.mjs';
 import {automatedMailReason} from './automated-mail-filter.mjs';
 import {senderAddress} from '../gmail-policy.mjs';
@@ -103,8 +104,49 @@ const BOOK_INVITE={
  de:'Wenn Sie buchen möchten, schreiben Sie uns bitte das An- und Abreisedatum, die Anzahl der Erwachsenen und Kinder (mit Alter) sowie den gewünschten Haustyp – wir senden Ihnen dann unser Angebot.',
  en:'If you would like to book, please send us your arrival and departure dates, the number of adults and children (with their ages) and the accommodation type you prefer, and we will send you our offer.',
  si:'Če želite rezervirati, nam prosim sporočite datum prihoda in odhoda, število odraslih in otrok (s starostjo) ter želeno vrsto nastanitve, in poslali vam bomo ponudbo.'};
+// Owner 2026-12-08 („kértem dézsát, de nem válaszolt”): a hot tub wish in the guest's letters (the same reading as on the
+// phone) is confirmed in the offer with the days, guests and price, paid on site; after acceptance it goes into the
+// option's Previo note. No wish → the offer's general line stays.
+const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const TUB_LINE={
+ hu:(t,days)=>days?`A dézsát is felírtuk: ${days}, ${t.persons} főre, 24 óránként ${fmt(t.per24h)} Ft, összesen ${fmt(t.total)} Ft; a díjat a helyszínen kell rendezni, a pontos időpontot munkatársunk egyezteti.`
+  :`A dézsát is felírtuk: ${t.persons} főre 24 óránként ${fmt(t.per24h)} Ft, a díjat a helyszínen kell rendezni. Kérjük, írja meg, melyik napokra kéri.`,
+ de:(t,days)=>days?`Den Badezuber haben wir auch notiert: ${days}, für ${t.persons} Personen, ${fmt(t.per24h)} Ft pro 24 Stunden, zusammen ${fmt(t.total)} Ft; die Gebühr wird vor Ort bezahlt, die genaue Uhrzeit stimmt unser Team mit Ihnen ab.`
+  :`Den Badezuber haben wir auch notiert: für ${t.persons} Personen ${fmt(t.per24h)} Ft pro 24 Stunden, vor Ort zu bezahlen. Bitte schreiben Sie uns, für welche Tage Sie ihn möchten.`,
+ en:(t,days)=>days?`We have also noted the hot tub: ${days}, for ${t.persons} guests, ${fmt(t.per24h)} HUF per 24 hours, ${fmt(t.total)} HUF in total; it is paid on site, and our team will agree the exact time with you.`
+  :`We have also noted the hot tub: for ${t.persons} guests ${fmt(t.per24h)} HUF per 24 hours, paid on site. Please let us know which days you would like it.`,
+ si:(t,days)=>days?`Zabeležili smo tudi masažno kad: ${days}, za ${t.persons} oseb, ${fmt(t.per24h)} HUF na 24 ur, skupaj ${fmt(t.total)} HUF; plača se na kraju samem, točen čas uskladi naš sodelavec.`
+  :`Zabeležili smo tudi masažno kad: za ${t.persons} oseb ${fmt(t.per24h)} HUF na 24 ur, plačilo na kraju samem. Prosimo, sporočite nam, za katere dni jo želite.`};
+const GENERAL_EXTRA=/A dézsát és más szolgáltatást külön egyeztetjük\. ?/;
+export function threadTub(msgs,account,facts){
+ if(!facts?.arrival||!facts?.departure)return null;
+ const words=msgs.filter(m=>m.from!==account).map(m=>ownWords(m.text||'')).filter(Boolean);
+ const st=callTubState(words,{arrival:facts.arrival,departure:facts.departure,guests:(facts.adults||0)+(facts.children||0)||null});
+ return st.wished?{days:st.days,persons:st.persons,hour:st.hour,per24h:st.per24h,total:st.total}:null;
+}
+export function tubLine(tub,lang){
+ const l=TUB_LINE[lang]?lang:'hu';
+ if(!(tub.days.length&&tub.total))return TUB_LINE[l](tub,null);
+ // HU letters: „május 22., 23., 24. és 25.” (one month name per month).
+ const HU_MON=['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
+ const days=l!=='hu'?tubDayList(tub.days,l):(()=>{const parts=[];let prev=null;for(const d of tub.days){const m=+d.slice(5,7)-1,n=+d.slice(8)+'.';parts.push(m===prev?n:HU_MON[m]+' '+n);prev=m;}
+  return parts.length>1?parts.slice(0,-1).join(', ')+' és '+parts.at(-1):parts[0];})();
+ return TUB_LINE[l](tub,days);
+}
+function withTub(plan,tub){
+ if(!tub)return plan;
+ if(plan.kind==='accept')return {...plan,tub};
+ if(!['offer','reoffer'].includes(plan.kind)||typeof plan.text!=='string')return plan;
+ const line=tubLine(tub,plan.lang),acc=T[plan.lang]?.accept;
+ let text=GENERAL_EXTRA.test(plan.text)?plan.text.replace(GENERAL_EXTRA,line+'\n'):acc&&plan.text.includes(acc)?plan.text.replace(acc,line+'\n\n'+acc):plan.text;
+ return {...plan,tub,text};
+}
 export async function planReply(input){
  const plan=await basePlan(input);
+ let tub=null;try{tub=threadTub(input.msgs,input.account,plan.facts);}catch{tub=null;}
+ return finishPlan(input,withTub(plan,tub));
+}
+async function finishPlan(input,plan){
  // A booking letter that also asks something (owner 2026-12-08: „…és lehet kutyát vinni?”): only the question
  // sentences go to the approved-facts assistant; its answer stands before the booking part. No answer → letter unchanged.
  if(!['ask','offer','reoffer'].includes(plan.kind)||typeof input.infoFn!=='function'||typeof plan.text!=='string')return plan;
@@ -207,6 +249,6 @@ export function missingLetter(facts,lang){
  return letter(l,ASK[l].intro+'\n'+items.map(k=>'– '+ASK[l][k]).join('\n'));
 }
 // After the option was written (or not): the guest's confirmation letter.
-export function heldText(lang,{created,total}){
- const l=T[lang]?lang:'hu';return letter(l,created?T[l].held(huf(total)):T[l].failed,false);
+export function heldText(lang,{created,total,tub=null}){
+ const l=T[lang]?lang:'hu';return letter(l,created?T[l].held(huf(total))+(tub?'\n\n'+tubLine(tub,l):''):T[l].failed,false);
 }
