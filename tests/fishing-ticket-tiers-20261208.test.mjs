@@ -32,7 +32,10 @@ test('a specific pass question lists only that; monthly or two-week: there is no
 
 test('the AI assistant knows the passes and when to give them',()=>{
  const k=chatAssistKnowledge();
- assert.match(k,/alapból csak a 12 órás, a 24 órás és a heti jegyet/);
- assert.match(k,/első féléves bérlet 43 000 \/ 21 500 Ft, második féléves bérlet 53 000 \/ 26 500 Ft/);
+ assert.match(k,/általános kérdésre a 12 órás, a 24 órás és a heti jegyet mondd/);
+ assert.match(k,/Normál tavon: 12 órás jegy felnőtteknek 5 000 Ft, gyermekeknek 2 500 Ft; 24 órás jegy felnőtteknek 7 500 Ft, gyermekeknek 3 750 Ft; heti jegy felnőtteknek 32 500 Ft, gyermekeknek 16 250 Ft\./);
+ assert.match(k,/Rekord tavon: 12 órás jegy felnőtteknek 7 500 Ft, gyermekeknek 3 750 Ft; 24 órás jegy felnőtteknek 11 250 Ft, gyermekeknek 5 650 Ft/);
+ assert.match(k,/első féléves bérlet felnőtteknek 43 000 Ft, gyermekeknek 21 500 Ft; második féléves bérlet felnőtteknek 53 000 Ft, gyermekeknek 26 500 Ft/);
+ assert.match(k,/Tavanként külön mondatban/);
  assert.match(k,/Havi vagy kéthetes jegy nincs/);
 });

@@ -32,5 +32,5 @@ test('question battery (owner 2026-11-15): the rule part never answers a hook qu
  assert.match(chatbotReply({message:'Szakállas horog engedélyezett?',language:'hu'}).reply,/^Szakállas horog nem használható/);
  const {chatAssistKnowledge}=await import('../shared-core/chat-assist.mjs');const kb=chatAssistKnowledge();
  assert.match(kb,/Összesen 15 ház/);assert.match(kb,/Dézsa a következő háztípusoknál van, a ház mellett: VIP apartman, Családi faház, Deluxe faház, Különálló 2 fős faház\. Aki olyan házban lakik, amely mellett nincs dézsa \(például az osztott apartmanok\), egy másik háznál lévő szabad dézsát bérelhet/); // owner 2026-11-24
- assert.match(kb,/Rekord tó: 12 órás 7 500 \/ 3 750 Ft/);assert.doesNotMatch(kb,/\b(?:7|8|9|10)\/[ABC]\b/,'no internal house numbers');
+ assert.match(kb,/Rekord tavon: 12 órás jegy felnőtteknek 7 500 Ft, gyermekeknek 3 750 Ft/);assert.doesNotMatch(kb,/\b(?:7|8|9|10)\/[ABC]\b/,'no internal house numbers');
 });

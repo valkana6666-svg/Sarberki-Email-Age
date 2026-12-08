@@ -66,12 +66,15 @@ function extraFacts(){
  L.push('Fizetés: a foglalót banki átutalással kérjük; a fizetés részleteit a visszaigazolással küldjük.');
  L.push('Szállásár: pontos árat a pontos érkezési és távozási dátum, a háztípus és a létszám (felnőttek, gyermekek életkora) alapján adunk; kérjük, írja meg ezeket a chatben, és elkészítjük az ajánlatot.');
  L.push('Foglalás: a chatben foglalási igényt lehet küldeni, vagy online: '+BUSINESS.bookingUrl+'; a foglalás a visszaigazolásunkkal válik érvényessé.');
- const tk=f.tickets,row=(lake,name)=>name+': 12 órás '+n(tk[lake].adult.hours12)+' / '+n(tk[lake].child.hours12)+' Ft, 24 órás '+n(tk[lake].adult.hours24)+' / '+n(tk[lake].child.hours24)+' Ft, heti '+n(tk[lake].adult.week)+' / '+n(tk[lake].child.week)+' Ft';
- L.push('Horgászjegyek (felnőtt / gyermek) – '+row('normal','Normál tó')+'; '+row('record','Rekord tó')+'. A rekord tavi jegy a normál tóra is érvényes. Faházvendégek 12 órás jegyet nem válthatnak, nekik 24 órás jegy kell.');
- // Owner 2026-12-08: a general ticket question gets the 12-hour, 24-hour and weekly tickets; the yearly and the
- // first/second half-year passes only when the guest asks for other tickets or for these passes.
- const pass=(lake,name)=>name+': éves bérlet '+n(tk[lake].adult.year)+' / '+n(tk[lake].child.year)+' Ft, első féléves bérlet '+n(tk[lake].adult.half1)+' / '+n(tk[lake].child.half1)+' Ft, második féléves bérlet '+n(tk[lake].adult.half2)+' / '+n(tk[lake].child.half2)+' Ft';
- L.push('Horgászjegy-kérdésre alapból csak a 12 órás, a 24 órás és a heti jegyet mondd. Bérletek (felnőtt / gyermek), csak ha a vendég más jegyet, éves vagy féléves bérletet kérdez – '+pass('normal','Normál tó')+'; '+pass('record','Rekord tó')+'. Havi vagy kéthetes jegy nincs.');
+ // Owner 2026-12-08: tickets are said lake by lake (first Normál tó, then Rekord tó), each ticket with the adult and the
+ // child price, as in the owner's earlier call; a general question gets the 12-hour, 24-hour and weekly tickets, the
+ // yearly and the first/second half-year passes only when the guest asks for other tickets or for passes.
+ const tk=f.tickets,price=(lake,key,name)=>name+' felnőtteknek '+n(tk[lake].adult[key])+' Ft, gyermekeknek '+n(tk[lake].child[key])+' Ft';
+ const lakeLine=(lake,name,keys)=>name+': '+keys.map(([k,label])=>price(lake,k,label)).join('; ')+'.';
+ const DAY=[['hours12','12 órás jegy'],['hours24','24 órás jegy'],['week','heti jegy']],PASS=[['year','éves bérlet'],['half1','első féléves bérlet'],['half2','második féléves bérlet']];
+ L.push('Horgászjegyek – '+lakeLine('normal','Normál tavon',DAY)+' '+lakeLine('record','Rekord tavon',DAY)+' A rekord tavi jegy a normál tóra is érvényes. Faházvendégek 12 órás jegyet nem válthatnak, nekik 24 órás jegy kell.');
+ L.push('Horgászbérletek (csak ha a vendég más jegyet, éves vagy féléves bérletet kérdez) – '+lakeLine('normal','Normál tavon',PASS)+' '+lakeLine('record','Rekord tavon',PASS)+' Havi vagy kéthetes jegy nincs.');
+ L.push('Horgászjegy-válasz formája: általános kérdésre a 12 órás, a 24 órás és a heti jegyet mondd; konkrét kérdésre csak a kérdezett jegyet. Tavanként külön mondatban (először Normál tavon, aztán Rekord tavon), jegytípusonként felnőtt és gyermek árral, pontosan a fenti formában; a jegytípusokat és a tavakat ne vond össze.');
  const m=f.minimumCm;L.push('Minimum méretek: süllő '+m.zander+' cm, csuka '+m.pike+' cm, ponty '+m.carp+' cm, amur '+m.grassCarp+' cm, harcsa '+m.catfish+' cm.');
  const k=f.fishPerKg;L.push('Elvihető hal ára kilogrammonként: süllő '+n(k.zander)+' Ft, csuka '+n(k.pike)+' Ft, harcsa '+n(k.catfish)+' Ft, 5 kg alatti ponty '+n(k.carpUnder5Kg)+' Ft, 5 kg alatti amur '+n(k.grassCarpUnder5Kg)+' Ft, keszeg '+n(k.bream)+' Ft, kárász '+n(k.crucian)+' Ft.');
  L.push('A teljes horgászati szabályzat: '+f.rulesSource);
