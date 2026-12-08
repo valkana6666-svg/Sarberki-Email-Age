@@ -1,3 +1,4 @@
+import {asModernFunction} from '../../shared-core/server-lambda-adapter.mjs';
 // Public metadata only; no service_role, DB credentials or tokens are returned.
 const project='https://mojnqizbcaczstguikpv.supabase.co';
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
@@ -19,3 +20,5 @@ export function createChatbotConfigHandler({env=process.env}={}){
  };
 }
 export const handler=createChatbotConfigHandler();
+// Modern runtime (no 4 KB environment cap); the event-style handler above stays the tested entry point.
+export default asModernFunction(handler);

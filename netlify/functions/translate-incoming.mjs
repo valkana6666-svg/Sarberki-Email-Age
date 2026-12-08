@@ -1,3 +1,4 @@
+import {asModernFunction} from '../../shared-core/server-lambda-adapter.mjs';
 import {createHash} from 'node:crypto';
 import {createOperatorCookieSession,OperatorSessionError} from '../../shared-core/operator-cookie-session.mjs';
 import {assertClosedTranslation,translationConfigured,translateClosedIncoming} from '../../shared-core/server-translation.mjs';
@@ -35,3 +36,5 @@ export function createTranslationHandler({env=process.env,fetchImpl=fetch,now=Da
  };
 }
 export const handler=createTranslationHandler();
+// Modern runtime (no 4 KB environment cap); the event-style handler above stays the tested entry point.
+export default asModernFunction(handler);

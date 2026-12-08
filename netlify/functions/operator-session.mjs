@@ -1,3 +1,4 @@
+import {asModernFunction} from '../../shared-core/server-lambda-adapter.mjs';
 import {createOperatorCookieSession,OperatorSessionError,operatorSessionErrorBody} from '../../shared-core/operator-cookie-session.mjs';
 const headers={'Content-Type':'application/json','Cache-Control':'private, no-store','Pragma':'no-cache','Expires':'0','X-Content-Type-Options':'nosniff'};
 export function createOperatorSessionHandler({env=process.env,fetchImpl=fetch,now=Date.now}={}){
@@ -21,3 +22,5 @@ export function createOperatorSessionHandler({env=process.env,fetchImpl=fetch,no
  };
 }
 export const handler=createOperatorSessionHandler();
+// Modern runtime (no 4 KB environment cap); the event-style handler above stays the tested entry point.
+export default asModernFunction(handler);

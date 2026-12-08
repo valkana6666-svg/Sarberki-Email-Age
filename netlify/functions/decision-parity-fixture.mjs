@@ -1,3 +1,4 @@
+import {asModernFunction} from '../../shared-core/server-lambda-adapter.mjs';
 // Server-only migration proof: fixed synthetic data, no provider or persistence.
 // The public chatbot is not routed here and real messages are never accepted.
 import {createOperatorCookieSession,OperatorSessionError} from '../../shared-core/operator-cookie-session.mjs';
@@ -44,3 +45,5 @@ export function createDecisionParityHandler({env=process.env,fetchImpl=fetch,ses
  };
 }
 export const handler=createDecisionParityHandler();
+// Modern runtime (no 4 KB environment cap); the event-style handler above stays the tested entry point.
+export default asModernFunction(handler);

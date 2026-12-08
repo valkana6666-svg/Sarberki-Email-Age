@@ -1,3 +1,4 @@
+import {asModernFunction} from '../../shared-core/server-lambda-adapter.mjs';
 import {createHash} from 'node:crypto';
 import {previoBookingNote,notifyPushover} from '../../shared-core/operator-notify.mjs';
 import {askEmailAssist,emailAssistConfigured} from '../../shared-core/email-assist.mjs';
@@ -1034,3 +1035,5 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
  };
 }
 export const handler=createCaseHandler();
+// Modern runtime (no 4 KB environment cap); the event-style handler above stays the tested entry point.
+export default asModernFunction(handler);

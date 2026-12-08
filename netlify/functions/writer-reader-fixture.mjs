@@ -1,3 +1,4 @@
+import {asModernFunction} from '../../shared-core/server-lambda-adapter.mjs';
 import {preparePendingEditableFixture,EDITABLE_FIXTURE_ID} from '../../shared-core/server-pending-editable-fixture.mjs';
 import {cloudSyntheticApprovalEnabled,cloudSyntheticReviewProviders,assertCloudSyntheticReviewCase} from '../../shared-core/cloud-synthetic-approval.mjs';
 import {createOperatorCookieSession,OperatorSessionError} from '../../shared-core/operator-cookie-session.mjs';
@@ -42,3 +43,5 @@ export function createWriterReaderFixtureHandler({env=process.env,fetchImpl=fetc
  };
 }
 export const handler=createWriterReaderFixtureHandler();
+// Modern runtime (no 4 KB environment cap); the event-style handler above stays the tested entry point.
+export default asModernFunction(handler);
