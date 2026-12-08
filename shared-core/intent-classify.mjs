@@ -34,7 +34,11 @@ export const INTENT_INSTRUCTIONS='You route messages of a guest talking (by chat
 const SCHEMA={type:'object',additionalProperties:false,required:['labels'],properties:{labels:{type:'array',items:{type:'string',enum:INTENT_LABELS}}}};
 
 // Labels for the messages (oldest first), or null. Only the last MAX_TURNS are sent; earlier ones get null.
-export async function classifyIntents({messages},{env=process.env,fetchImpl=fetch,timeoutMs=5000}={}){
+// Owner's call 2026-12-08 16:29: every phone turn took 5.5–6.8 s – the classifier ran into its 5 s limit (live check: 3 of 4
+// calls gave no labels after ~5–6 s, one answered in 1.4 s). The rule-based routing works without the labels, so the
+// caller never waits more than 2.5 s for them.
+export const INTENT_TIMEOUT_MS=2500;
+export async function classifyIntents({messages},{env=process.env,fetchImpl=fetch,timeoutMs=INTENT_TIMEOUT_MS}={}){
  const cfg=intentConfigured(env);if(!cfg)return null;
  if(!Array.isArray(messages)||!messages.length||messages.some(m=>typeof m!=='string'||m.length>1000))return null;
  const recent=messages.slice(-MAX_TURNS),pad=messages.length-recent.length;
