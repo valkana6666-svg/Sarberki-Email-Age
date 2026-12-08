@@ -17,7 +17,7 @@ function setup({unreadableIndex=-1,messages=null,now=null,onSaveCase=null,onTria
  const doc={getElementById:id=>elements[id],visibilityState:'visible',createElement:()=>new Element(),createDocumentFragment:()=>Object.assign(new Element(),{fragment:true})};
  let authenticated=true,expired=false,sessionHold=null,callback,reads=0,restores=0,release;const consentRequests=[];
  const google={accounts:{oauth2:{initTokenClient(options){assert.equal(options.scope,'https://www.googleapis.com/auth/gmail.readonly');assert.equal(options.include_granted_scopes,false);callback=options.callback;return {requestAccessToken(input){consentRequests.push(input);}};}}}};
- const reader=createDailyEmailReader({documentImpl:doc,canRead:()=>authenticated,restoreSession:async()=>{restores++;if(sessionHold)await sessionHold;if(!authenticated||expired)throw Error('AUTH_REQUIRED');},...(now?{now:()=>now}:{}),loadGoogleImpl:async()=>google,clientId:'synthetic',onSaveCase,onTriage,readInbox:async token=>{assert.equal(token,'SYNTHETIC_TOKEN');reads++;if(release)await release;if(messages)return messages;return [0,1,2].map(index=>({payload:{mimeType:'text/plain',headers:[{name:'Subject',value:'Kitalált levél '+(index+1)},{name:'From',value:'guest@synthetic.invalid'}],body:{data:index===unreadableIndex?'%%%':Buffer.from('Kitalált érdeklődés. Levél '+(index+1)).toString('base64url')}}}));}});
+ const reader=createDailyEmailReader({documentImpl:doc,canRead:()=>authenticated,restoreSession:async()=>{restores++;if(sessionHold)await sessionHold;if(!authenticated||expired)throw Error('AUTH_REQUIRED');},...(now?{now:()=>now}:{}),loadGoogleImpl:async()=>google,clientId:'synthetic',onSaveCase,onTriage,readInbox:async token=>{assert.equal(token,'SYNTHETIC_TOKEN');reads++;if(release)await release;if(messages)return messages;return [0,1,2].map(index=>({payload:{mimeType:'text/plain',headers:[{name:'Subject',value:'Foglalás – kitalált levél '+(index+1)},{name:'From',value:'guest@synthetic.invalid'}],body:{data:index===unreadableIndex?'%%%':Buffer.from('Kitalált érdeklődés. Levél '+(index+1)).toString('base64url')}}}));}});
  return {reader,e:elements,doc,consentRequests,get callback(){return callback;},get reads(){return reads;},get restores(){return restores;},hideForConsent(){doc.visibilityState='hidden';authenticated=false;reader.suspend();reader.setEnabled(false);},returnFromConsent(){doc.visibilityState='visible';authenticated=true;reader.setEnabled(true);},logout(){authenticated=false;reader.clear();},delay(p){release=p;},expire(){expired=true;},holdSession(p){sessionHold=p;},get authenticated(){return authenticated;},set authenticated(v){authenticated=v;}};
 }
 test('daily Gmail uses readonly consent and shared reader, opens original without persisting or submitting a case',async()=>{
@@ -126,6 +126,38 @@ async function openInbox(options){
 }
 const select=async(h,index)=>{h.e['email-picker'].value=String(index);await h.e['email-picker'].listeners.change();};
 const checks=h=>h.e['email-draft-checks'].children.map(child=>child.textContent).join('\n');
+test('daily topic filtering removes unrelated mail from picker, detail, triage and encrypted snapshot',async()=>{
+ const calls=[];
+ const messages=[marked('Számla','Kérem, utalja át a számla összegét.',{id:'48f2a0b1c2d3e4c0'}),
+  marked('Foglalás május','Faházat szeretnék.',{id:'48f2a0b1c2d3e4c1'})];
+ const h=await openInbox({messages,onTriage:async input=>{calls.push(input);return [];}});
+ assert.equal(h.e['email-list'].children.length,1);
+ assert.equal(h.e['email-picker'].children.length,1);
+ assert.match(h.e['email-detail'].textContent,/Foglalás május/);
+ assert.doesNotMatch(h.e['email-detail'].textContent,/számla összegét/);
+ assert.match(h.e['email-status'].textContent,/1 egyéb levél elrejtve/);
+ assert.deepEqual(calls[0].messageIds,['48f2a0b1c2d3e4c1']);
+ assert.deepEqual(h.reader.snapshot().messages.map(m=>m.id),['48f2a0b1c2d3e4c1']);
+ h.logout();
+});
+test('old encrypted snapshot is filtered again and its selected preview cannot move to another message',()=>{
+ const h=setup(),snap={messages:[
+  {id:'48f2a0b1c2d3e4c0',threadId:'unrelated',labelIds:['INBOX'],internalDate:'1790000000000',subject:'Számla',from:'guest@example.test',text:'Kérem, utalja át a számla összegét.'},
+  {id:'48f2a0b1c2d3e4c1',threadId:'stay',labelIds:['INBOX'],internalDate:'1790000000000',subject:'Foglalás',from:'sarberkito@gmail.com',text:'Faházat szeretnék.'}
+ ],selected:0,preview:{text:'Elrejtett levélhez tartozó tervezet',review:'',checks:[]}};
+ assert.equal(h.reader.restoreSnapshot(snap),true);
+ assert.equal(h.e['email-list'].children.length,1);
+ assert.match(h.e['email-detail'].textContent,/Faházat szeretnék/);
+ assert.equal(h.e['email-draft-text'].value,'');
+ assert.equal(h.reader.snapshot().messages.length,1);
+ assert.equal(h.reader.restoreSnapshot({...snap,messages:[snap.messages[0]]}),true);
+ assert.equal(h.e['email-list'].children.length,0);
+ assert.equal(h.e['email-picker'].disabled,true);
+ assert.equal(h.e['email-next'].disabled,true);
+ assert.equal(h.e['email-detail'].textContent,'');
+ assert.equal(h.reader.snapshot(),null);
+ h.logout();
+});
 function noNetworkOrStorage(){
  const calls=[],saved={fetch:globalThis.fetch,localStorage:globalThis.localStorage,sessionStorage:globalThis.sessionStorage,console:{...console}};
  globalThis.fetch=(...args)=>{calls.push(['fetch',args]);throw Error('NETWORK_FORBIDDEN');};

@@ -8,6 +8,7 @@ export function reviewDisplay(text,review){
 }
 import {readTestGmailInbox,TEST_GMAIL_ACCOUNT,gmailReadableBody,isTestInquiry,isTestPairInquiry,senderAddress,isTestGuestSender} from '../gmail-policy.mjs';
 import {automatedMailReason} from '../shared-core/automated-mail-filter.mjs';
+import {visibleDailyEmails,dailyEmailHeaders} from './email-visibility.mjs';
 import {buildEmailInquiryDraft} from '../shared-core/inquiry-channel-adapters.mjs';
 import {closedMailRequestFromGmailRecord} from '../shared-core/synthetic-mail-fixtures.mjs';
 import {languageFromText} from '../sarberki-core.mjs';
@@ -105,6 +106,8 @@ export function createDailyEmailReader({canRead,restoreSession,loadGoogleImpl=lo
  }
  function setEnabled(enabled){if(enabled&&!googleApi)void loadGoogleImpl().then(api=>{googleApi=api;}).catch(()=>{});el('read-email').disabled=!enabled||busy;if(enabled&&queuedConsent)void processConsent();if(enabled&&!busy)el('email-status').textContent='Beolvasás: '+TEST_GMAIL_ACCOUNT+'. A Google külön olvasási engedélyt kér.';}
  function showMessages(messages,turn){
+  const total=messages.length;messages=visibleDailyEmails(messages);
+  clearPicker();el('email-detail').textContent='';selectedIndex=-1;
   const fragment=documentImpl.createDocumentFragment(),options=documentImpl.createDocumentFragment(),buttons=[];labels=[];triage=new Map();
   const headers=messages.map(message=>Object.fromEntries((message.payload?.headers||[]).map(h=>[h.name.toLowerCase(),h.value])));
   const open=index=>{
@@ -133,8 +136,10 @@ export function createDailyEmailReader({canRead,restoreSession,loadGoogleImpl=lo
   });
   chooseMessage=open;el('email-picker').replaceChildren(options);el('email-picker').disabled=!messages.length;el('email-picker-wrap').hidden=false;
   el('email-list').replaceChildren(fragment);
-  el('email-status').textContent=messages.length+' levél beolvasva. Válasszon levelet a választóból vagy a görgethető listából.'+(onSaveCase?' Csak a jelölt tesztlevél menthető foglalásként (Writer-jogosultsággal); más levélnél a mentés nem érhető el.':' A felhős foglalásként mentés ebben a nézetben nem érhető el.');
+  el('email-status').textContent=messages.length+' Sárberki-témájú levél; '+(total-messages.length)+' egyéb levél elrejtve. Válasszon levelet a választóból vagy a görgethető listából.'+(onSaveCase?' Csak a jelölt tesztlevél menthető foglalásként (Writer-jogosultsággal); más levélnél a mentés nem érhető el.':' A felhős foglalásként mentés ebben a nézetben nem érhető el.');
   shown=messages;if(messages.length)open(0);
+  else el('email-status').textContent='Nincs megjeleníthető, Sárberki-témájú levél. '+total+' egyéb levél elrejtve; a Gmailben megmaradnak.';
+  return messages;
  }
  // Group labels from the server triage; the current selection is refreshed so its button follows the group.
  const TRIAGE_LABEL={new:'[Új] ',followup:'[Folytatás] ',uncertain:'[Bizonytalan] ',stored:'[Már beolvasva] '};
@@ -182,8 +187,8 @@ export function createDailyEmailReader({canRead,restoreSession,loadGoogleImpl=lo
    await restoreSession();if(!active(turn))return;
    el('email-status').textContent='E-mailek beolvasása…';
    const messages=await readInbox(result.access_token,{search:globalThis.location?.search||''});
-   if(active(turn))showMessages(messages,turn);
-   const ids=(messages||[]).map(m=>m?.id).filter(id=>/^[a-f0-9]{12,32}$/.test(id||'')).slice(0,15);
+   const visible=active(turn)?showMessages(messages,turn):[];
+   const ids=visible.map(m=>m?.id).filter(id=>/^[a-f0-9]{12,32}$/.test(id||'')).slice(0,15);
    if(onTriage&&ids.length&&active(turn)){
     try{const results=await onTriage({token:result.access_token,messageIds:ids});if(active(turn))applyTriage(results);}
     catch{if(active(turn))el('email-status').textContent+=' A levelek csoportosítása most nem sikerült; a mentés így is működik.';}
@@ -278,7 +283,7 @@ export function createDailyEmailReader({canRead,restoreSession,loadGoogleImpl=lo
   const messages=shown.map(message=>{
    const h=Object.fromEntries((message.payload?.headers||[]).map(x=>[x.name.toLowerCase(),x.value]));
    let text=null;try{text=Object.hasOwn(message,'restoredText')?message.restoredText:gmailReadableBody(message.payload);}catch{}
-   return {id:message.id,threadId:message.threadId,labelIds:message.labelIds,internalDate:message.internalDate,subject:h.subject??null,from:h.from??null,text};
+   return {id:message.id,threadId:message.threadId,labelIds:message.labelIds,internalDate:message.internalDate,subject:h.subject??null,from:h.from??null,headers:Object.fromEntries(Object.entries(dailyEmailHeaders(message)).filter(([key])=>['auto-submitted','precedence','list-id','list-unsubscribe','x-autoreply','x-autorespond','x-auto-response-suppress','sender','reply-to','return-path'].includes(key))),text};
   });
   const previewShown=previewSource&&!el('email-draft-text').disabled;
   return {messages,selected:selectedIndex,preview:previewShown?{text:el('email-draft-text').value,review:el('email-draft-review').textContent,
@@ -290,18 +295,20 @@ export function createDailyEmailReader({canRead,restoreSession,loadGoogleImpl=lo
   const valid=snap.messages.every(m=>str(m.id,128)&&(m.threadId==null||str(m.threadId,128))&&Array.isArray(m.labelIds)&&m.labelIds.every(x=>str(x,64))&&str(m.internalDate,20)&&
    (m.subject==null||str(m.subject,2000))&&(m.from==null||str(m.from,2000))&&(m.text===null||str(m.text,200000)));
   if(!valid||!Number.isInteger(snap.selected))return false;
+  if(snap.messages.some(m=>m.headers!==undefined&&(!m.headers||typeof m.headers!=='object'||Array.isArray(m.headers)||Object.keys(m.headers).length>100||Object.entries(m.headers).some(([k,v])=>!str(k,100)||!str(v,20000)))))return false;
   const messages=snap.messages.map(m=>({id:m.id,threadId:m.threadId,labelIds:m.labelIds,internalDate:m.internalDate,restoredText:m.text,
-   payload:{headers:[...(m.subject==null?[]:[{name:'Subject',value:m.subject}]),...(m.from==null?[]:[{name:'From',value:m.from}])]}}));
-  clearPicker();const turn=++generation;showMessages(messages,turn);
-  if(snap.selected>=0&&snap.selected<messages.length)chooseMessage?.(snap.selected);
-  const p=snap.preview;
+   payload:{headers:[...Object.entries(m.headers||{}).map(([name,value])=>({name,value})),...(m.subject==null?[]:[{name:'Subject',value:m.subject}]),...(m.from==null?[]:[{name:'From',value:m.from}])]}}));
+  clearPicker();const turn=++generation;const visible=showMessages(messages,turn);
+  const index=visible.indexOf(messages[snap.selected]);
+  if(index>=0)chooseMessage?.(index);
+  const p=index>=0?snap.preview:null;
   // The preview is restored only where the current gate still allows a preview for this message.
   if(p&&previewSource&&str(p.text,20000)&&str(p.review,40000)&&Array.isArray(p.checks)&&p.checks.length<=40&&p.checks.every(x=>str(x,1000))){
    el('email-draft-checks').replaceChildren(...p.checks.map(text=>{const li=documentImpl.createElement('li');li.textContent=text;return li;}));
    el('email-draft-text').value=p.text;el('email-draft-text').disabled=false;el('email-draft-review').textContent=p.review;
    el('email-draft-status').textContent='Helyi előnézet visszaállítva (titkosított, 4 óráig érvényes helyi másolat): nincs mentve foglalásként, nem küldhető, nem Previo-foglalás.';
   }
-  el('email-status').textContent=messages.length+' levél visszaállítva a titkosított, 4 óráig érvényes helyi másolatból. Új levelekhez olvassa be újra a postafiókot.';
+  el('email-status').textContent=visible.length+' Sárberki-témájú levél visszaállítva a titkosított, 4 óráig érvényes helyi másolatból. Új levelekhez olvassa be újra a postafiókot.';
   onChange();return true;
  }
  return {clear,setEnabled,suspend,conceal,reveal,snapshot,restoreSnapshot,requestSendToken};
