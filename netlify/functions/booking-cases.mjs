@@ -206,6 +206,10 @@ export function testMailboxView(record,authority,tenant='sarberki-test',previoRe
    lines:data.callTranscript.lines.filter(l=>l&&['agent','caller'].includes(l.role)&&typeof l.text==='string').slice(0,300).map(l=>({role:l.role,text:l.text.slice(0,1500)}))}:null,
   // V3-1: where the request came from; phone/chat cases have no Gmail thread to reply to.
   channel:['phone','chat'].includes(data.sourceReceipt?.provider)?data.sourceReceipt.provider:'gmail',
+  // Owner 2026-12-08: the automatic e-mail TEST chain is stored on the chat path; the daily view shows it as e-mail.
+  // Cases recorded before the marker are recognised by their fixed first line.
+  origin:data.sourceReceipt?.provider==='chat'&&(data.sourceReceipt?.origin==='email-auto'||
+   String(data.messages?.[0]?.text||'').startsWith('E-mailes foglalási igény (automatikus TEST-lánc'))?'email-auto':null,
   draft:{text:latest.text,operatorReviewText:latest.operatorReviewText??null,createdAt:latest.createdAt??null,hash:createHash('sha256').update(String(latest.text),'utf8').digest('hex')},
   // Display hint: the owner switch for the read-only Previo checks (free units, price, unit) is on.
   previoRead:previoRead===true,

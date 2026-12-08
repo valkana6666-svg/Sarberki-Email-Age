@@ -120,7 +120,7 @@ export async function createIntakeRequest({channel,externalId,facts,summary,tran
  delete data.linkReview;
  data.messages=data.messages.map(m=>scope(m,true));
  data.sender='intake:'+channel;
- data.sourceReceipt={provider:channel,external_id:externalId,received_at:at};
+ data.sourceReceipt={provider:channel,external_id:externalId,received_at:at,...(source==='email-auto'?{origin:'email-auto'}:{})};
  // Owner 2026-11-27: the whole phone conversation so far (assistant + caller), shown in the daily view.
  // Owner 2026-12-02: the whole chat (chatbot + guest) too, same shape; the daily view labels it by channel.
  if(['phone','chat'].includes(channel)&&validTranscript(transcript))data.callTranscript={updatedAt:at,lines:transcript.map(l=>({role:l.role,text:l.text}))};

@@ -292,10 +292,10 @@ async function openTestMailboxCase(caseId,turn,status){
  }
  // Owner 2026-11-27: the whole phone conversation – the staff see everything that was said, also after the booking.
  if(record.callTranscript&&Array.isArray(record.callTranscript.lines)&&record.callTranscript.lines.length){
-  const chat=record.channel==='chat';
-  const head=document.createElement('h4');head.textContent=(chat?'Teljes chat-beszélgetés':'Teljes telefonos beszélgetés')+(record.callTranscript.updatedAt?' (frissítve: '+localTime(record.callTranscript.updatedAt)+')':'');
+  const mail=record.origin==='email-auto',chat=record.channel==='chat'&&!mail;
+  const head=document.createElement('h4');head.textContent=(mail?'Teljes e-mail-levélváltás':chat?'Teljes chat-beszélgetés':'Teljes telefonos beszélgetés')+(record.callTranscript.updatedAt?' (frissítve: '+localTime(record.callTranscript.updatedAt)+')':'');
   const body=document.createElement('p');body.className='readout transcript';
-  body.textContent=record.callTranscript.lines.map(l=>(l.role==='agent'?(chat?'🤖 Chatbot: ':'🤖 Asszisztens: '):(chat?'💬 Vendég: ':'📞 Hívó: '))+l.text).join('\n\n');
+  body.textContent=record.callTranscript.lines.map(l=>(l.role==='agent'?(mail?'🤖 Automatikus válasz: ':chat?'🤖 Chatbot: ':'🤖 Asszisztens: '):(mail?'✉️ Vendég: ':chat?'💬 Vendég: ':'📞 Hívó: '))+l.text).join('\n\n');
   messages.append(head,body);
  }
  const values=record.values||{};
@@ -306,7 +306,7 @@ async function openTestMailboxCase(caseId,turn,status){
  // Owner 2026-11-14: a chat/phone request with an e-mail address can get the approved letter (and voucher) by e-mail.
  const reqMail=typeof record.values?.email==='string'&&record.values.email?record.values.email:'';
  detailChannel=record.channel;
- const chName=record.channel==='phone'?'telefon (AI-recepciós)':'chat';
+ const chName=record.channel==='phone'?'telefon (AI-recepciós)':record.origin==='email-auto'?'e-mail (automatikus TEST-lánc, Gmail-szál)':'chat';
  const source=record.channel==='phone'||record.channel==='chat'?'Forrás: '+chName+(reqMail?' – e-mail: '+reqMail+'; a jóváhagyott levél a „Küldés e-mailben” gombbal megy ki (új levélként).\n':' – e-mail-cím nincs: válasz visszahívással; a levél a „Jóváhagyott szöveg másolása” gombbal másolható.\n'):'';
  // Chat/phone (owner 2026-11-14): the approved letter goes out by e-mail (if given) or is copied - not 'Válasz küldése'.
  const chanApproved=(record.channel==='phone'||record.channel==='chat')&&record.approval==='approved_internal'&&!status?'Belső jóváhagyás mentve. '+(reqMail?'A levél a „Küldés e-mailben” gombbal küldhető (csak a tesztcímre).':'A levél a „Jóváhagyott szöveg másolása” gombbal másolható; a vendéget hívd vissza.'):null;
