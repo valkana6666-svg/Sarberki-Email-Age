@@ -19,12 +19,15 @@ import {BUSINESS} from '../business-config.mjs';
 const GMAIL='https://gmail.googleapis.com/gmail/v1/users/me',TOKEN_URL='https://oauth2.googleapis.com/token';
 const TEST_PROJECT='https://mojnqizbcaczstguikpv.supabase.co',TENANT='sarberki-test';
 export const MAX_SENDS_PER_RUN=5;
+// The test mailbox's own OAuth client (owner 2026-12-08, project „API”): the client ID is public (not a secret), so the
+// owner only enters the secret and the refresh token in Netlify.
+export const GMAIL_AUTO_CLIENT_ID='1010465901774-grv6u2ftop07b7dkdeoncn51c7nv093n.apps.googleusercontent.com';
 const b64=t=>Buffer.from(t,'utf8').toString('base64'),b64url=t=>Buffer.from(t,'utf8').toString('base64url');
 const headerSafe=v=>typeof v==='string'&&v.length<=2000&&!/[\r\n]/.test(v);
 
 // The test mailbox's own access token from its durable grant (no browser, nothing stored).
 export async function gmailAutoToken(env,fetchImpl){
- const id=env.GMAIL_AUTO_CLIENT_ID,secret=env.GMAIL_AUTO_CLIENT_SECRET,refresh=env.GMAIL_AUTO_REFRESH_TOKEN;
+ const id=env.GMAIL_AUTO_CLIENT_ID||GMAIL_AUTO_CLIENT_ID,secret=env.GMAIL_AUTO_CLIENT_SECRET,refresh=env.GMAIL_AUTO_REFRESH_TOKEN;
  if(![id,secret,refresh].every(v=>typeof v==='string'&&/^[\x21-\x7e]{8,1024}$/.test(v)))return {stage:'setup'};
  try{
   const r=await fetchImpl(TOKEN_URL,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'Content-Type':'application/x-www-form-urlencoded'},
