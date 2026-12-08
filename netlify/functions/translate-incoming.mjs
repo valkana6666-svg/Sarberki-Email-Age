@@ -35,6 +35,6 @@ export function createTranslationHandler({env=process.env,fetchImpl=fetch,now=Da
   }
  };
 }
-export const handler=createTranslationHandler();
-// Modern runtime (no 4 KB environment cap); the event-style handler above stays the tested entry point.
+const handler=createTranslationHandler();
+// Modern runtime only: a named `handler` export would put the function back in Lambda mode (4 KB environment cap).
 export default asModernFunction(handler);

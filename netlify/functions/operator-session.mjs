@@ -21,6 +21,6 @@ export function createOperatorSessionHandler({env=process.env,fetchImpl=fetch,no
   }catch(error){return error instanceof OperatorSessionError?reply(error.status,operatorSessionErrorBody(error),error.setCookie):reply(503,{error:'SESSION_SERVICE_UNAVAILABLE'});}
  };
 }
-export const handler=createOperatorSessionHandler();
-// Modern runtime (no 4 KB environment cap); the event-style handler above stays the tested entry point.
+const handler=createOperatorSessionHandler();
+// Modern runtime only: a named `handler` export would put the function back in Lambda mode (4 KB environment cap).
 export default asModernFunction(handler);

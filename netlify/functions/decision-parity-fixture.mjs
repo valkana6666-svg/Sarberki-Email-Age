@@ -44,6 +44,6 @@ export function createDecisionParityHandler({env=process.env,fetchImpl=fetch,ses
   }catch{return reply(503,{error:'FIXTURE_UNAVAILABLE'},session.setCookie);}
  };
 }
-export const handler=createDecisionParityHandler();
-// Modern runtime (no 4 KB environment cap); the event-style handler above stays the tested entry point.
+const handler=createDecisionParityHandler();
+// Modern runtime only: a named `handler` export would put the function back in Lambda mode (4 KB environment cap).
 export default asModernFunction(handler);

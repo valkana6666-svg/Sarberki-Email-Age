@@ -4,10 +4,10 @@ import {asModernFunction} from '../shared-core/server-lambda-adapter.mjs';
 
 const six=['booking-cases','chatbot-test-config','decision-parity-fixture','operator-session','translate-incoming','writer-reader-fixture'];
 
-test('the six event-style functions also export a modern default (no 4 KB environment cap)',async()=>{
+test('the six functions export only a modern default (no 4 KB environment cap)',async()=>{
  for(const name of six){
   const mod=await import(`../netlify/functions/${name}.mjs`);
-  assert.equal(typeof mod.handler,'function',name);
+  assert.equal(mod.handler,undefined,name+': a named handler export forces Lambda compatibility mode');
   assert.equal(typeof mod.default,'function',name);
  }
 });

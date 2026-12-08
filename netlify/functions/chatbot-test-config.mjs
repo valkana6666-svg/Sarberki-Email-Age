@@ -19,6 +19,6 @@ export function createChatbotConfigHandler({env=process.env}={}){
   return reply(200,{enabled:true,syntheticOnly:true,tenantId:'sarberki-test',supabaseUrl:project,publishableKey:env.SUPABASE_PUBLISHABLE_KEY});
  };
 }
-export const handler=createChatbotConfigHandler();
-// Modern runtime (no 4 KB environment cap); the event-style handler above stays the tested entry point.
+const handler=createChatbotConfigHandler();
+// Modern runtime only: a named `handler` export would put the function back in Lambda mode (4 KB environment cap).
 export default asModernFunction(handler);

@@ -42,6 +42,6 @@ export function createWriterReaderFixtureHandler({env=process.env,fetchImpl=fetc
   }
  };
 }
-export const handler=createWriterReaderFixtureHandler();
-// Modern runtime (no 4 KB environment cap); the event-style handler above stays the tested entry point.
+const handler=createWriterReaderFixtureHandler();
+// Modern runtime only: a named `handler` export would put the function back in Lambda mode (4 KB environment cap).
 export default asModernFunction(handler);

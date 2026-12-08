@@ -1034,6 +1034,6 @@ export function createCaseHandler({env=process.env,fetchImpl=fetch,isolatedAppro
   }
  };
 }
-export const handler=createCaseHandler();
-// Modern runtime (no 4 KB environment cap); the event-style handler above stays the tested entry point.
+const handler=createCaseHandler();
+// Modern runtime only: a named `handler` export would put the function back in Lambda mode (4 KB environment cap).
 export default asModernFunction(handler);
