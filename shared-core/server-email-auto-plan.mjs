@@ -143,9 +143,9 @@ async function basePlan({msgs,account,offerFn,draftFn,infoFn=null,clock=()=>new 
  if(offer?.status==='MISSING'&&offer.reason==='UNKNOWN')return {kind:'wait',lang,facts,text:null};
  if(accepted){
   if(offer?.status==='AVAILABLE'&&offer.total===lastOffer.offer)return {kind:'accept',lang,facts,offer,text:null};
-  if(offer?.status==='AVAILABLE')return {kind:'reoffer',lang,facts,offerTotal:offer.total,text:letter(lang,T[lang].changed+'\n\n'+offer.text+'\n\n'+T[lang].accept)};
+  if(offer?.status==='AVAILABLE')return {kind:'reoffer',lang,facts,offerTotal:offer.total,text:letter(lang,T[lang].changed+'\n\n'+offer.text+'\n\n'+T[lang].accept+(hasName(facts)?'':'\n'+NAME_ASK[lang]))};
  }
- if(offer?.status==='AVAILABLE')return {kind:'offer',lang,facts,offerTotal:offer.total,text:letter(lang,offer.text+'\n\n'+T[lang].accept)};
+ if(offer?.status==='AVAILABLE')return {kind:'offer',lang,facts,offerTotal:offer.total,text:letter(lang,offer.text+'\n\n'+T[lang].accept+(hasName(facts)?'':'\n'+NAME_ASK[lang]))};
  // Unavailable (with alternatives) or incomplete: the offer builder's own text, else the e-mail engine's letter.
  if(offer?.status==='UNAVAILABLE'&&offer.text)return {kind:'ask',lang,facts,text:letter(lang,offer.text)};
  // Several houses / too many guests for the type: the offer builder's own sentence (the team arranges it).
@@ -157,10 +157,10 @@ async function basePlan({msgs,account,offerFn,draftFn,infoFn=null,clock=()=>new 
 // Incomplete request: ONE letter that asks only for what is still missing (dates, adults, children's ages, house type).
 const MISSING_ITEMS=['DATES','ADULTS','CHILD_AGES','CABIN'];
 const ASK={
- hu:{intro:'Köszönjük érdeklődését! Az ajánlathoz kérjük, írja meg még:',DATES:'az érkezés és a távozás napját',ADULTS:'hány felnőtt érkezik',CHILD_AGES:'a gyermekek életkorát',CABIN:'melyik háztípust választja (VIP, Deluxe, Családi, Különálló 2 fős vagy Osztott apartman)'},
- de:{intro:'Vielen Dank für Ihre Anfrage! Für das Angebot schreiben Sie uns bitte noch:',DATES:'das An- und Abreisedatum',ADULTS:'wie viele Erwachsene kommen',CHILD_AGES:'das Alter der Kinder',CABIN:'welchen Haustyp Sie wählen (VIP, Deluxe, Familienhaus, separates Haus für 2 oder geteiltes Apartment)'},
- en:{intro:'Thank you for your enquiry! For the offer, please let us know:',DATES:'your arrival and departure dates',ADULTS:'how many adults are coming',CHILD_AGES:'the ages of the children',CABIN:'which accommodation you choose (VIP, Deluxe, Family, separate cabin for 2 or shared-house apartment)'},
- si:{intro:'Hvala za vaše povpraševanje! Za ponudbo nam prosim sporočite še:',DATES:'datum prihoda in odhoda',ADULTS:'koliko odraslih pride',CHILD_AGES:'starost otrok',CABIN:'katero nastanitev izberete (VIP, Deluxe, družinska hiška, samostojna hiška za 2 ali apartma v deljeni hiši)'}};
+ hu:{intro:'Köszönjük érdeklődését! Az ajánlathoz kérjük, írja meg még:',NAME:'az Ön nevét (a foglaláshoz)',DATES:'az érkezés és a távozás napját',ADULTS:'hány felnőtt érkezik',CHILD_AGES:'a gyermekek életkorát',CABIN:'melyik háztípust választja (VIP, Deluxe, Családi, Különálló 2 fős vagy Osztott apartman)'},
+ de:{intro:'Vielen Dank für Ihre Anfrage! Für das Angebot schreiben Sie uns bitte noch:',NAME:'Ihren Namen (für die Buchung)',DATES:'das An- und Abreisedatum',ADULTS:'wie viele Erwachsene kommen',CHILD_AGES:'das Alter der Kinder',CABIN:'welchen Haustyp Sie wählen (VIP, Deluxe, Familienhaus, separates Haus für 2 oder geteiltes Apartment)'},
+ en:{intro:'Thank you for your enquiry! For the offer, please let us know:',NAME:'your name (for the booking)',DATES:'your arrival and departure dates',ADULTS:'how many adults are coming',CHILD_AGES:'the ages of the children',CABIN:'which accommodation you choose (VIP, Deluxe, Family, separate cabin for 2 or shared-house apartment)'},
+ si:{intro:'Hvala za vaše povpraševanje! Za ponudbo nam prosim sporočite še:',NAME:'vaše ime (za rezervacijo)',DATES:'datum prihoda in odhoda',ADULTS:'koliko odraslih pride',CHILD_AGES:'starost otrok',CABIN:'katero nastanitev izberete (VIP, Deluxe, družinska hiška, samostojna hiška za 2 ali apartma v deljeni hiši)'}};
 // The thread's guest letters read one after the other by the Gmail path's extractor; a later letter's details win,
 // a follow-up keeps the known ones (the extractor's own follow-up rules).
 export function threadValues(guestMsgs){
@@ -192,9 +192,18 @@ export function missingItems(facts){
  if(typeof f.cabin!=='string'||!f.cabin)out.push('CABIN');
  return out;
 }
+// Owner 2026-12-08: the name is asked too when the letters do not give it (a signature such as „Üdv, Nagy Péter” counts).
+// It never blocks the offer: with everything else known the offer goes out with NAME_ASK at its end.
+export const hasName=facts=>typeof facts?.name==='string'&&facts.name.trim().length>1;
+export const NAME_ASK={
+ hu:'A foglaláshoz kérjük, írja meg a nevét is.',
+ de:'Für die Buchung schreiben Sie uns bitte auch Ihren Namen.',
+ en:'For the booking, please also let us know your name.',
+ si:'Za rezervacijo nam prosim sporočite tudi vaše ime.'};
 export function missingLetter(facts,lang){
- const l=ASK[lang]?lang:'hu',items=missingItems(facts);
- if(!items.length)return '';
+ const l=ASK[lang]?lang:'hu',base=missingItems(facts);
+ if(!base.length)return '';
+ const items=[...base,...(hasName(facts)?[]:['NAME'])];
  return letter(l,ASK[l].intro+'\n'+items.map(k=>'– '+ASK[l][k]).join('\n'));
 }
 // After the option was written (or not): the guest's confirmation letter.
