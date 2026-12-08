@@ -50,3 +50,24 @@ test('e-mail mode tells the model to give no answer to off-topic or greeting-onl
  await askChatAssist({message:'Szia',language:'hu'},{env,fetchImpl});
  assert.match(sent[1].instructions,/Greetings, thanks and small talk: answer briefly/,'the chatbot keeps its own behaviour');
 });
+
+test('a booking letter with a question: the question is answered first, then the booking part',async()=>{
+ let asked;
+ const p=await planReply({msgs:one('Jó napot! A Családi faházat szeretnénk 2027. május 20-tól 23-ig, 2 felnőtt. Lehet kutyát vinni?'),account:ACC,
+  offerFn:async()=>({status:'AVAILABLE',total:189000,text:'Családi faház, 2027. május 20–23., 2 felnőtt: 189 000 Ft.'}),draftFn,clock:CLOCK,
+  infoFn:async r=>{asked=r;return 'Igen, kutyát is hozhat.';}});
+ assert.equal(p.kind,'offer');assert.equal(p.offerTotal,189000);
+ assert.equal(asked.text,'Lehet kutyát vinni?','only the question goes to the assistant');
+ const lines=p.text.split('\n');
+ assert.equal(lines[0],'Tisztelt Vendégünk!');assert.equal(lines[2],'Igen, kutyát is hozhat.');
+ assert.ok(p.text.indexOf('kutyát is hozhat')<p.text.indexOf('189 000 Ft'));
+});
+
+test('a booking letter without a question, or an unanswerable one, keeps the booking letter unchanged',async()=>{
+ const offerFn=async()=>({status:'MISSING',reason:'ADULTS',text:'hány fő?'});
+ let calls=0;
+ const a=await planReply({msgs:one('A Családi faházat szeretnénk 2027. május 20-tól 23-ig.'),account:ACC,offerFn,draftFn,clock:CLOCK,infoFn:async()=>{calls++;return 'x';}});
+ assert.equal(a.text,'LEVÉL');assert.equal(calls,0);
+ const b=await planReply({msgs:one('A Családi faházat szeretnénk 2027. május 20-tól 23-ig. Ki nyerte a meccset?'),account:ACC,offerFn,draftFn,clock:CLOCK,infoFn:async()=>null});
+ assert.equal(b.text,'LEVÉL');
+});

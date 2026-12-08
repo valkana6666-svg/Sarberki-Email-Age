@@ -96,7 +96,24 @@ const BOOK_INVITE={
  de:'Wenn Sie buchen möchten, schreiben Sie uns bitte das An- und Abreisedatum, die Anzahl der Erwachsenen und Kinder (mit Alter) sowie den gewünschten Haustyp – wir senden Ihnen dann unser Angebot.',
  en:'If you would like to book, please send us your arrival and departure dates, the number of adults and children (with their ages) and the accommodation type you prefer, and we will send you our offer.',
  si:'Če želite rezervirati, nam prosim sporočite datum prihoda in odhoda, število odraslih in otrok (s starostjo) ter želeno vrsto nastanitve, in poslali vam bomo ponudbo.'};
-export async function planReply({msgs,account,offerFn,draftFn,infoFn=null,clock=()=>new Date()}){
+export async function planReply(input){
+ const plan=await basePlan(input);
+ // A booking letter that also asks something (owner 2026-12-08: „…és lehet kutyát vinni?”): only the question
+ // sentences go to the approved-facts assistant; its answer stands before the booking part. No answer → letter unchanged.
+ if(!['ask','offer','reoffer'].includes(plan.kind)||typeof input.infoFn!=='function'||typeof plan.text!=='string')return plan;
+ const last=input.msgs.at(-1),questions=questionSentences(ownWords(last?.text||''));
+ if(!questions)return plan;
+ let answer=null;try{answer=await input.infoFn({text:questions,language:plan.lang});}catch{answer=null;}
+ return typeof answer==='string'&&answer.trim()?{...plan,text:withAnswer(plan.text,plan.lang,answer.trim())}:plan;
+}
+export function questionSentences(text){
+ return String(text||'').split(/\n+|(?<=[.!?])\s+/).map(x=>x.trim()).filter(x=>/\?$/.test(x)).join(' ').slice(0,1000);
+}
+function withAnswer(text,lang,answer){
+ const hi=T[lang]?.hi,lines=text.split('\n');
+ return hi&&lines[0]===hi?[hi,'',answer,...lines.slice(1)].join('\n'):answer+'\n\n'+text;
+}
+async function basePlan({msgs,account,offerFn,draftFn,infoFn=null,clock=()=>new Date()}){
  const guestMsgs=msgs.filter(m=>m.from!==account),last=msgs.at(-1);
  const lastTurns=turns(last.text);
  const values=threadValues(guestMsgs),facts=chatFacts(values),language=values.language;
