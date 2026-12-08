@@ -17,6 +17,7 @@ import {normalizeSpokenEmail,speakEmail} from './voice-request.mjs';
 import {isStaffRequest,staffAnswer} from './staff-transfer.mjs';
 import {callTubState,tubDays,tubPricePer24h,isTubTurn,isTubRequest,tubTexts,parseTubRequest,tubReply,outsideDays,tubDayList,namedDays} from './voice-tub.mjs';
 import {chatbotReply} from '../chatbot-v1.mjs';
+import {fishingQuestion} from '../fishing-rules.mjs';
 const cabinPriceQuestion=t=>chatbotReply({message:t}).intent==='price';
 
 const MAX_UTTERANCES=40,MAX_LEN=1000;
@@ -66,7 +67,10 @@ const SAY={hu:[[/7=6 kedvezmény/gu,'kedvezmény: minden hetedik éjszaka ingyen
 // Letter placeholders („the availability is confirmed separately”, „the total price follows”) are noise on the phone
 // (owner's ElevenLabs call 2026-11-25): the caller hears only the facts and the question.
 const dropPlaceholders=(t,lang)=>{for(const p of [...(PLACEHOLDER[lang]||[]),...(PLACEHOLDER.hu||[])])t=t.split(p).join('');return t;};
+// Owner's call 2026-12-08: „5 000/2 500 forint” was read as one jumble – a pair of numbers is said with „illetve”.
+const PAIR={hu:', illetve ',de:' bzw. ',en:' and ',si:' oziroma '};
 export function speakable(text,max=700,lang='hu'){
+ text=String(text||'').replace(/(\d)\s*\/\s*(?=\d)/g,'$1'+(PAIR[lang]||PAIR.hu));
  text=speechify(dropPlaceholders(String(text||'').replace(CUT,''),lang),lang);
  for(const [re,to] of SAY[lang]||[])text=text.replace(re,to);
  if(lang==='hu')text=speakNumbersHu(text);
@@ -369,6 +373,14 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
   }
  }
  const sideQuestion=facts&&r.decision&&!changed&&!stayAsk&&source==='engine';
+ // Owner's calls 2026-12-08: a fishing ticket question got „felnőtt/gyermek áruk rendre öt ezer/két ezer ötszáz…” and the
+ // record lake was cut off by the phone length limit. A plain ticket question is answered from the approved ticket table,
+ // lake by lake, each ticket with the adult and the child price by name; this answer may be longer than other replies.
+ let maxLen=450;
+ if(!booked&&(sideQuestion||!r.decision&&!r.noAssist)&&source!=='tub'){
+  const tq=fishingQuestion(last,lang)?.spokenTickets;
+  if(tq){text=tq;source='fishing_tickets';maxLen=900;}
+ }
  if((sideQuestion||!r.decision&&!r.noAssist)&&source==='engine'&&assistFn){
   // The caller's last words (speech is split into fragments), so „… a normál tóra. Minden négy napra.” is one question.
   // Only a short fragment („Minden négy napra.”) is joined with the caller's previous words; a full question stands alone
@@ -391,7 +403,7 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  if(source==='engine')text=withoutPhoneQuestion(text,lang);
  // After the booking is saved (the agent passes booked:true) the offer is never followed by „would you like to book?”.
  if(booked)text=String(text).replace(new RegExp('\\s*(?:'+Object.values(ASK_BOOK).map(x=>x.replace(/[?]/g,'\\?')).join('|')+')\\s*$'),'');
- return {reply:speakable(text,450,lang),language:lang,source,
+ return {reply:speakable(text,maxLen,lang),language:lang,source,
   facts:{arrival:snap.dates?.arrival??null,departure:snap.dates?.departure??null,adults:Number.isInteger(snap.adults)?snap.adults:null,
    children:Number.isInteger(snap.children)?snap.children:null,cabin:snap.cabin||null},
   offer:offer?{status:offer.status,total:Number.isSafeInteger(offer.total)?offer.total:null}:null};

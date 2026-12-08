@@ -188,8 +188,11 @@ test('owner call 2026-11-26: name asked, digits read back one by one, „14:00�
 test('owner call 2026-11-26: a full side question stands alone (not joined with the check-in question)',async()=>{
  const asked=[];const assistFn=async({message})=>{asked.push(message);return 'A napijegy 7 500 Ft.';};
  const base=['Deluxe faház 2027. április 4-től 10-ig, öt felnőtt.','Hány órától lehet átvenni a szállást?'];
- await voiceTurn({utterances:[...base,'És a horgász napi jegy?'],clock:C,offerFn:async()=>OFFER,assistFn});
- assert.equal(asked.at(-1),'És a horgász napi jegy?');
+ // Since 2026-12-08 a ticket question is answered from the ticket table (not the model): only the day ticket, no check-in.
+ const t=await voiceTurn({utterances:[...base,'És a horgász napi jegy?'],clock:C,offerFn:async()=>OFFER,assistFn});
+ assert.equal(t.source,'fishing_tickets');assert.match(t.reply,/huszonnégy órás jegy/);assert.doesNotMatch(t.reply,/heti|átvenni|órától/);
+ await voiceTurn({utterances:[...base,'És milyen halak vannak a tóban?'],clock:C,offerFn:async()=>OFFER,assistFn});
+ assert.equal(asked.at(-1),'És milyen halak vannak a tóban?');
 });
 
 // The owner's first call over the Telnyx number (conv_2401m8d4bdnkfgn8g5drh8r5v0w7), synthetic address.

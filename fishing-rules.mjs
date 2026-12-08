@@ -60,6 +60,7 @@ export function fishingQuestion(text='', language='hu') {
   // tickets of both lakes (adult / child); a specific question lists only what was asked. The yearly and the
   // first/second half-year passes are given only when the guest asks for other tickets or for these passes.
   // Cabin guests cannot buy a 12-hour ticket; they buy the 24-hour one.
+  let spoken=null;
   if(asksTicket){
    const t=fishing.tickets,money=n=>({hu:String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' Ft',de:String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' Ft',en:String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',')+' HUF',si:String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' HUF'})[lang];
    const want24=/(?:24\s*(?:ór|h\b|hour|stunden|ur\b)|24-hour|napi(?:jegy)?|day\s*ticket|tageskarte|dnevn)/iu.test(text);
@@ -80,6 +81,11 @@ export function fishingQuestion(text='', language='hu') {
    const rows=lakes.map(lake=>'– '+W[lake]+': '+durations.map(d=>W[d]+' '+money(t[lake].adult[d]).replace(/ (Ft|HUF)$/,'')+' / '+money(t[lake].child[d])).join('; ')+'.');
    const notes=[(lakes.includes('record'))&&W.valid,(durations.includes('hours24')||durations.includes('hours12'))&&W.no12,askedMissing&&W.none].filter(Boolean);
    answers.push([W.head,...rows,...notes].join('\n'));
+   // Spoken form (phone, owner 2026-12-08): lake by lake, each ticket with the adult and the child price by name –
+   // no „5 000 / 2 500” pairs, which were read out as one jumble.
+   const AC={hu:['jegy','felnőtteknek','gyermekeknek'],de:['','Erwachsene','Kinder'],en:['ticket','adults','children'],si:['','odrasli','otroci']}[lang];
+   const named=d=>W[d]+(AC[0]&&!/bérlet|pass/.test(W[d])?' '+AC[0]:'');
+   spoken=[...lakes.map(lake=>W[lake]+': '+durations.map(d=>named(d)+' '+AC[1]+' '+money(t[lake].adult[d])+', '+AC[2]+' '+money(t[lake].child[d])).join('; ')+'.'),...notes].join(' ');
   }
   if(wantsHook) answers.push({
     hu:'Szakállas horog nem használható; kizárólag szakáll nélküli, legfeljebb 6-os méretű horog engedélyezett.',
@@ -106,7 +112,7 @@ export function fishingQuestion(text='', language='hu') {
     si:'Ribolovno vprašanje je treba preveriti glede na jezero, vrsto karte in starostno skupino.'
   }[lang]);
   const kind=answers.length>1?'combined':wantsGeneral?'general_conditions':wantsHook||wantsBoat?'rule':asksTicket?'tickets':'review';
-  return {namespace:fishing.namespace,kind,answer:answers.join(' '),
+  return {namespace:fishing.namespace,kind,answer:answers.join(' '),spokenTickets:kind==='tickets'?spoken:null,
     source:wantsHook||wantsMinimum?fishing.rulesSource:fishing.source,verifiedAt:fishing.verifiedAt,validFrom:fishing.validFrom,
     accommodationTotalAffected:false};
 }
