@@ -15,6 +15,7 @@ import {createSupabaseTransport} from './supabase-case-repository.mjs';
 import {mailBody} from './server-test-mailbox-send.mjs';
 import {TEST_GMAIL_ACCOUNT,gmailReadableBody} from '../gmail-policy.mjs';
 import {BUSINESS} from '../business-config.mjs';
+import {askChatAssist,chatAssistConfigured} from './chat-assist.mjs';
 
 const GMAIL='https://gmail.googleapis.com/gmail/v1/users/me',TOKEN_URL='https://oauth2.googleapis.com/token';
 const TEST_PROJECT='https://mojnqizbcaczstguikpv.supabase.co',TENANT='sarberki-test';
@@ -75,6 +76,8 @@ export async function runEmailAuto({env=process.env,fetchImpl=globalThis.fetch,c
   // The chat's last line points at the chat form; the e-mail letter adds its own acceptance instruction instead.
   return o?.status==='AVAILABLE'?{...o,text:o.text.split('\n').slice(0,-1).join('\n')}:o;
  };
+ // Letters with no booking detail: the chatbot's approved-facts assistant in e-mail mode (off-topic → no reply).
+ const infoFn=chatAssistConfigured(env)?async({text,language})=>askChatAssist({message:text.slice(0,1000),language},{env,fetchImpl,audience:'email'}):null;
  const result={status:'ok',threads:0,sent:0,skipped:{}};
  for(const {id} of (list?.threads||[]).slice(0,20)){
   if(result.sent>=MAX_SENDS_PER_RUN)break;
@@ -83,9 +86,10 @@ export async function runEmailAuto({env=process.env,fetchImpl=globalThis.fetch,c
   let msgs;try{msgs=threadMessages(await gmail('/threads/'+id+'?format=full'),{bodyOf:gmailReadableBody});}catch{result.skipped.READ=(result.skipped.READ||0)+1;continue;}
   const guard=guardThread(msgs,{account});
   if(!guard.ok){result.skipped[guard.reason]=(result.skipped[guard.reason]||0)+1;continue;}
-  let plan;try{plan=await planReply({msgs,account,offerFn,draftFn:async({facts,language})=>missingLetter(facts,language),clock});}
+  let plan;try{plan=await planReply({msgs,account,offerFn,draftFn:async({facts,language})=>missingLetter(facts,language),infoFn,clock});}
   catch{result.skipped.PLAN=(result.skipped.PLAN||0)+1;continue;}
   if(plan.kind==='wait'){result.skipped.WAIT=(result.skipped.WAIT||0)+1;continue;}
+  if(plan.kind==='skip'){result.skipped.NOT_ANSWERED=(result.skipped.NOT_ANSWERED||0)+1;continue;}
   let text=plan.text;
   if(plan.kind==='accept'){
    const r=await acceptRequest({env,fetchImpl,threadId:id,msgs,account,plan,intakeToken,notify,prefill,quoteFn,clock});

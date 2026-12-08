@@ -87,8 +87,10 @@ const letter=(lang,body)=>[T[lang].hi,'',body.trim(),'',T[lang].bye].join('\n');
 
 // Decide the answer for a guarded thread. offerFn({facts,language}) = the chat's buildChatOffer with fresh Previo TEST
 // capacity and price; draftFn({texts,language}) = the e-mail draft engine's letter for an incomplete request.
-// Returns {kind:'ask'|'offer'|'reoffer'|'accept'|'wait', text, offerTotal?, facts?, offer?}.
-export async function planReply({msgs,account,offerFn,draftFn,clock=()=>new Date()}){
+// Returns {kind:'ask'|'offer'|'reoffer'|'accept'|'wait'|'info'|'skip', text, offerTotal?, facts?, offer?}.
+// infoFn({text,language}) = the approved-facts assistant for a letter with no booking detail at all (null = no answer).
+export const INFO_WINDOW_MS=30*60*1000;
+export async function planReply({msgs,account,offerFn,draftFn,infoFn=null,clock=()=>new Date()}){
  const guestMsgs=msgs.filter(m=>m.from!==account),last=msgs.at(-1);
  const lastTurns=turns(last.text);
  const values=threadValues(guestMsgs),facts=chatFacts(values),language=values.language;
@@ -96,7 +98,17 @@ export async function planReply({msgs,account,offerFn,draftFn,clock=()=>new Date
  const lastOffer=[...msgs].reverse().find(m=>m.from===account&&m.offer);
  const offeredAfter=lastOffer&&msgs.indexOf(lastOffer)<msgs.indexOf(last);
  const accepted=offeredAfter&&lastTurns.some(t=>ACCEPT.test(t)||SPRACHE_ACCEPT.test(t))&&!lastTurns.some(t=>DECLINE.test(t));
- const offer=facts?await offerFn({facts,language:lang}):null;
+ // No booking detail in the whole thread (owner 2026-12-08): a question about the houses, fishing, cabins and the like
+// is answered from the approved facts only; anything else (off-topic, unanswerable, assistant off) gets NO automatic
+// reply – a human reads it. Only a fresh letter is asked about, so an unanswered one is not re-sent to the model forever.
+ if(!facts){
+  const fresh=Date.parse(last.at||'')>clock().getTime()-INFO_WINDOW_MS;
+  const text=ownWords(last.text);
+  let answer=null;
+  if(fresh&&text&&typeof infoFn==='function'){try{answer=await infoFn({text,language:lang});}catch{answer=null;}}
+  return typeof answer==='string'&&answer.trim()?{kind:'info',lang,facts,text:letter(lang,answer)}:{kind:'skip',lang,facts,text:null};
+ }
+ const offer=await offerFn({facts,language:lang});
  // A complete request whose fresh capacity/price read failed: nothing is sent, the next run checks again.
  if(offer?.status==='MISSING'&&offer.reason==='UNKNOWN')return {kind:'wait',lang,facts,text:null};
  if(accepted){
