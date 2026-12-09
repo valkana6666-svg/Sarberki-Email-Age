@@ -27,7 +27,10 @@ export function createChatOfferHandler({env=process.env,fetchImpl=fetch,now=()=>
  return async request=>{
   // Owner 2026-12-09: on the live site (LIVE_CHAT=on) the free places are READ from the live Previo 753011.
   const site=chatSite(env),live=site?.environment==='live';
-  const capacityFn=!site?null:live?liveChatCapacity(env,fetchImpl):env.INTAKE_CHAT_ENABLED==='test-only'?chatOfferCapacity(env,fetchImpl):null;
+  // Owner 2026-12-09 („addig tudunk tesztelni külön?”): the TEST site can rehearse the live flow – free places READ from
+  // the live Previo (CHAT_LIVE_AVAILABILITY=read-only, default off); the option still goes to TEST 73521 as before.
+  const rehearse=!live&&env.CHAT_LIVE_AVAILABILITY==='read-only';
+  const capacityFn=!site?null:live?liveChatCapacity(env,fetchImpl):env.INTAKE_CHAT_ENABLED!=='test-only'?null:rehearse?liveChatCapacity(env,fetchImpl):chatOfferCapacity(env,fetchImpl);
   if(!capacityFn)return json(503,{error:'OFFER_DISABLED'});
   if(request.method!=='POST')return json(405,{error:'METHOD_NOT_ALLOWED'});
   if(!chatRequestAllowed(request,site))return json(403,{error:'FORBIDDEN'});

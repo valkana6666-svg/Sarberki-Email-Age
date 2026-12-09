@@ -167,3 +167,4 @@ Frissítve: 2026-12-02. Teljes előzmény, minden engedély és eredmény szó s
 - 2026-12-09 PERM-20261209-LIVE-GUEST-HISTORY-READ élő próba: **PASS**. Run 48378671917, egy olvasó `searchReservations` hívás a 753011-ben, 2024-12-09 → 2026-12-09.
   - HTTP 200, 2436 foglalás, ebből 1960 távozott (9-es státusz). A `contactPerson` blokkban van név, e-mail és telefon mező; csak a mezőneveket ellenőriztük, értéket nem.
   - Az éles olvasókulcs jogosult a törzsvendég-ellenőrzésre. Kiírva csak darabszám és mezőnév; írás nem történt.
+- 2026-12-09 tulajdonos („addig tudunk tesztelni külön?”): főpróba-kapcsoló a TEST-oldalon. `CHAT_LIVE_AVAILABILITY=read-only` (alapból KI) mellett a TEST-chat ajánlata a szabad helyet az éles 753011-ből olvassa (csak GET, éles olvasókulccsal); az opció továbbra is TEST 73521. Kitalált vendégadattal próbálható az éles menet. npm test 3216/3216. A TEST-oldal beállítását Work végzi (#9).

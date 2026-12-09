@@ -139,6 +139,22 @@ test('live returning-guest check: own switch, live read-only key, 753011 searchR
  assert.ok(!calls.some(c=>/makeReservation|setReservation|cancel/i.test(c.url+c.body)),'reads only');
 });
 
+test('TEST site rehearsal: CHAT_LIVE_AVAILABILITY=read-only reads the live 753011 availability; default stays TEST 73521',async()=>{
+ const calls=[];const fetchImpl=async(url,o={})=>{calls.push({url:String(url),headers:o.headers||{},method:o.method||'GET'});return new Response(JSON.stringify({data:[]}));};
+ const TEST_ORIGIN='https://leafy-chimera-2403e5.netlify.app';
+ const env={INTAKE_CHAT_ENABLED:'test-only',PREVIO_READ_API_ENABLED:'sandbox-73521-only',PREVIO_HOTEL_ID:'73521',PREVIO_API_KEY:'T'.repeat(24),
+  PREVIO_RATE_PLAN_ID:'1',PREVIO_ROOM_KIND_MAP:JSON.stringify({deluxe:'1'}),PREVIO_LIVE_API_KEY:'L'.repeat(24)};
+ const body={language:'hu',facts:{arrival:'2027-07-12',departure:'2027-07-15',adults:2,children:0,cabin:'deluxe'}};
+ await createChatOfferHandler({env,fetchImpl})(req('chat-offer',body,TEST_ORIGIN));
+ assert.ok(calls.some(c=>c.headers['X-Previo-Hotel-Id']==='73521')&&!calls.some(c=>c.headers['X-Previo-Hotel-Id']==='753011'),'default: TEST');
+ calls.length=0;
+ await createChatOfferHandler({env:{...env,CHAT_LIVE_AVAILABILITY:'read-only'},fetchImpl})(req('chat-offer',body,TEST_ORIGIN));
+ const p=calls.filter(c=>c.url.includes('previo'));
+ assert.ok(p.length&&p.every(c=>c.method==='GET'&&c.headers['X-Previo-Hotel-Id']==='753011'&&c.headers.Authorization==='ApiKey '+'L'.repeat(24)),'rehearsal: live read only');
+ calls.length=0;
+ assert.equal((await createChatOfferHandler({env:{...env,CHAT_LIVE_AVAILABILITY:'read-only',INTAKE_CHAT_ENABLED:''},fetchImpl})(req('chat-offer',body,TEST_ORIGIN))).status,503,'still needs the TEST chat switch');
+});
+
 test('the shared decision core accepts the live store tenant (the live e-mail path needs it too), still no foreign tenant',async()=>{
  const {evaluateCentralInquiry}=await import('../shared-core/central-inquiry-decision.mjs');
  assert.doesNotThrow(()=>evaluateCentralInquiry({tenantId:'sarberki-live',message:'Deluxe 2027-07-12 – 2027-07-15, 2 felnőtt'}));
