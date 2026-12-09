@@ -69,16 +69,18 @@ const LANG_REQUEST=[[/(?:auf|in)\s+deutsch|deutsch\s+bitte|németül|in\s+german
  [/magyarul|in\s+hungarian|auf\s+ungarisch|v\s+madžarščini/iu,'hu'],[/v\s+slovenščini|slovensko|in\s+slovenian|auf\s+slowenisch|szlovénül/iu,'si']];
 // Explicit in-memory conversation, no cross-session or browser storage. Each
 // new turn invalidates external evidence; facts never imply verified capacity.
-export function createChatInquirySession({language='auto',clock=()=>new Date()}={}){
+// startLanguage (owner 2026-12-09, website chat): automatic language that greets in the page's language first.
+export function createChatInquirySession({language='auto',startLanguage='hu',clock=()=>new Date()}={}){
  const mode=value=>value==='sl'?'si':['auto','hu','de','en','si'].includes(value)?value:'auto';
+ const start=mode(startLanguage)==='auto'?'hu':mode(startLanguage);
  let languageMode=mode(language);
- language=languageMode==='auto'?'hu':languageMode;
+ language=languageMode==='auto'?start:languageMode;
  let facts={},early={},bookingContext=false,turns=0,lastDecision=null,lastTurn=null,pendingArrival=null;
  return Object.freeze({
   get language(){return language;},
   get languageMode(){return languageMode;},
   setLanguage(value){languageMode=mode(value);if(languageMode!=='auto')language=languageMode;},
-  reset(){facts={};early={};bookingContext=false;turns=0;lastDecision=null;lastTurn=null;pendingArrival=null;language=languageMode==='auto'?'hu':languageMode;},
+  reset(){facts={};early={};bookingContext=false;turns=0;lastDecision=null;lastTurn=null;pendingArrival=null;language=languageMode==='auto'?start:languageMode;},
   reply(message,{language:nextLanguage,question=false}={}){
    if(typeof message!=='string'||message.length>1000||++turns>100)throw Error('CHAT_INPUT_LIMIT');
    // Owner's calls 2026-11-27/28: „május 15-étől 20-áig”, „1-jétől”, „3-ától” = „15-től 20-ig” (chat and phone alike).

@@ -78,8 +78,8 @@ export function quickRepliesFor(decision,language){
  return [];
 }
 
-export function mountChatView(root,{audience='guest',language='auto',clock,capacityProvider=null,requestSender=null,assistProvider=null,offerProvider=null,intentProvider=null}={}){
- const operator=audience==='operator',session=createChatInquirySession({language,clock});
+export function mountChatView(root,{audience='guest',language='auto',startLanguage='hu',clock,capacityProvider=null,requestSender=null,assistProvider=null,offerProvider=null,intentProvider=null}={}){
+ const operator=audience==='operator',session=createChatInquirySession({language,startLanguage,clock});
  const log=root.querySelector('[data-chat-log]'),input=root.querySelector('[data-chat-input]');
  const form=root.querySelector('[data-chat-form]'),reset=root.querySelector('[data-chat-reset]');
  const select=operator?root.querySelector('[data-chat-language]'):null;
@@ -215,7 +215,8 @@ export function mountChatView(root,{audience='guest',language='auto',clock,capac
   log.append(item);log.scrollTop=log.scrollHeight;
  }
  function updateStatus(){
-  if(status)status.textContent=(session.languageMode==='auto'?'Automatikus nyelv':'Kézi nyelv')+': '+session.language.toUpperCase();
+  // The website guest window shows no language-mode line (owner 2026-12-09).
+  if(status&&operator)status.textContent=(session.languageMode==='auto'?'Automatikus nyelv':'Kézi nyelv')+': '+session.language.toUpperCase();
  }
  function greeting(){
   log.replaceChildren();append('Sárberki',renderChatbotIntent('welcome',session.language),session.language,renderChatbotIntent('welcome','hu'));updateStatus();

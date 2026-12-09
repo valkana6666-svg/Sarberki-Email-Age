@@ -40,3 +40,14 @@ test('the static build publishes the window and the loader',()=>{
  const build=read('scripts/build-static.cjs');
  assert.match(build,/'widget\.html','widget-config\.mjs'/);
 });
+test('website window: automatic language that greets in the page language and follows the guest',async()=>{
+ const {createChatInquirySession}=await import('../sarberki-chatbot-project/chat-session.mjs');
+ const s=createChatInquirySession({language:'auto',startLanguage:'de'});
+ assert.equal(s.languageMode,'auto');assert.equal(s.language,'de');
+ s.reset();assert.equal(s.language,'de');
+ assert.equal(createChatInquirySession({language:'auto',startLanguage:'sl'}).language,'si');
+ assert.equal(createChatInquirySession({language:'auto',startLanguage:'xx'}).language,'hu');
+ assert.equal(createChatInquirySession({language:'en',startLanguage:'de'}).language,'en');
+ const html=read('sarberki-chatbot-project/widget.html');
+ assert.match(html,/language:'auto',startLanguage:/);
+});

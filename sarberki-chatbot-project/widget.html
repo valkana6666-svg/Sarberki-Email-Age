@@ -82,7 +82,8 @@ document.querySelector('[data-close]').addEventListener('click',()=>{try{parent.
 // Enter sends, Shift+Enter is a new line (phone keyboards keep their own line break).
 const input=document.querySelector('[data-chat-input]'),form=document.querySelector('[data-chat-form]');
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();form.requestSubmit();}});
-mountChatView(document.querySelector('main'),{audience:'guest',language:lang,requestSender:createChatRequestSender(),offerProvider:createChatOfferProvider(),
+// Automatic language (a guest may write in another language than the page's); greets in the page's language.
+mountChatView(document.querySelector('main'),{audience:'guest',language:'auto',startLanguage:lang==='auto'?'hu':lang,requestSender:createChatRequestSender(),offerProvider:createChatOfferProvider(),
  assistProvider:createChatAssistProvider(),intentProvider:createChatIntentProvider()});
 </script>
 </body>
