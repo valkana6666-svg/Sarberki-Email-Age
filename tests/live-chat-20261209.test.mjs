@@ -113,6 +113,32 @@ test('mirror booking: the live chat writes the full guest contact into the TEST 
  await run(false,'guest@example.test');assert.match(JSON.stringify(last),/Chatből érkezett\..*állítsd megerősítettre/,'TEST chat note unchanged');
 });
 
+test('live returning-guest check: own switch, live read-only key, 753011 searchReservations only (PERM-20261209-LIVE-GUEST-HISTORY-READ)',async()=>{
+ const {liveGuestHistoryChecker,previoGuestHistoryChecker}=await import('../shared-core/server-previo-guest-history.mjs');
+ const keys={PREVIO_LIVE_API_KEY:'L'.repeat(24),PREVIO_API_KEY:'T'.repeat(24)};
+ assert.equal(liveGuestHistoryChecker(keys),null,'default off');
+ assert.equal(liveGuestHistoryChecker({...keys,LIVE_RETURNING_CHECK:'read-only',PREVIO_LIVE_API_KEY:'T'.repeat(24)}),null,'never the TEST key');
+ assert.equal(previoGuestHistoryChecker({...keys,LIVE_RETURNING_CHECK:'read-only'}),null,'the TEST checker is not switched by the live switch');
+ const calls=[];
+ const fetchImpl=async(url,o={})=>{calls.push({url:String(url),method:o.method,headers:o.headers,body:o.body});
+  if(String(url).includes('searchReservations'))return new Response('<reservations></reservations>');
+  return new Response(JSON.stringify({data:[]}));};
+ const env={...base,...keys,LIVE_RETURNING_CHECK:'read-only'};
+ const contact={name:'Minta Vendég',email:'guest@example.test',phone:'+36 30 000 0000'};
+ const {returningOfferPricing}=await import('../shared-core/server-returning-offer.mjs');
+ const price=returningOfferPricing({env,fetchImpl,guest:contact,history:liveGuestHistoryChecker(env,fetchImpl)});
+ const r=await price({cabin:'deluxe',arrival:'2027-07-12',departure:'2027-07-15',adults:2,children:[]});
+ assert.ok(r.decision,'the live history was asked');
+ const hist=calls.filter(c=>c.url.includes('searchReservations'));
+ assert.equal(hist.length,1);assert.equal(hist[0].url,'https://api.previo.app/x1/hotel/searchReservations');
+ assert.match(hist[0].body,/<hotId>753011<\/hotId>/);assert.equal(hist[0].headers.Authorization,'ApiKey '+'L'.repeat(24));
+ const offerSrc=readFileSync(new URL('../netlify/functions/chat-offer.mjs',import.meta.url),'utf8'),intakeSrc=readFileSync(new URL('../netlify/functions/chat-intake.mjs',import.meta.url),'utf8');
+ assert.match(offerSrc,/live\?returningOfferPricing\(\{env,fetchImpl,history:liveHistory,/);
+ assert.match(intakeSrc,/const checkGuest=live\?Boolean\(liveHistory\)&&completeReturningContact\(guest\)/);
+ assert.match(intakeSrc,/\.\.\.\(live\?\{history:liveHistory\}:\{\}\)/);
+ assert.ok(!calls.some(c=>/makeReservation|setReservation|cancel/i.test(c.url+c.body)),'reads only');
+});
+
 test('the shared decision core accepts the live store tenant (the live e-mail path needs it too), still no foreign tenant',async()=>{
  const {evaluateCentralInquiry}=await import('../shared-core/central-inquiry-decision.mjs');
  assert.doesNotThrow(()=>evaluateCentralInquiry({tenantId:'sarberki-live',message:'Deluxe 2027-07-12 – 2027-07-15, 2 felnőtt'}));

@@ -13,6 +13,7 @@ import {prefillChatBooking} from '../../shared-core/server-chat-prefill.mjs';
 import {completeReturningContact,returningOfferPricing} from '../../shared-core/server-returning-offer.mjs';
 import {isTestGuestSender} from '../../gmail-policy.mjs';
 import {chatSite,chatRequestAllowed} from '../../shared-core/server-chat-site.mjs';
+import {liveGuestHistoryChecker} from '../../shared-core/server-previo-guest-history.mjs';
 
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 // Chat log sent by the page: [{role:'guest'|'bot',text}] (≤80 lines). Kept in the case summary (≤8000 chars together).
@@ -91,11 +92,13 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   let accepted='',pricing=null;
   if(input.acceptedTotal!==undefined){
    const guest={name:input.facts.name,email,phone:phoneOk?input.phone.trim():''};
-   const checkGuest=!live&&env.RETURNING_GUEST_CHECK==='test-only'&&completeReturningContact(guest)&&isTestGuestSender(email);
+   // Live (PERM-20261209-LIVE-GUEST-HISTORY-READ): the LIVE past stays, read only, with their own switch.
+   const liveHistory=live?liveGuestHistoryChecker(env,fetchImpl):null;
+   const checkGuest=live?Boolean(liveHistory)&&completeReturningContact(guest):env.RETURNING_GUEST_CHECK==='test-only'&&completeReturningContact(guest)&&isTestGuestSender(email);
    let now=null;
    try{
     const q=offerInput(input.facts);
-    if(q){pricing=await returningOfferPricing({env,fetchImpl,guest:checkGuest?guest:null})(q);now=pricing.quote?.total;}
+    if(q){pricing=await returningOfferPricing({env,fetchImpl,guest:checkGuest?guest:null,...(live?{history:liveHistory}:{})})(q);now=pricing.quote?.total;}
    }catch{}
    if(checkGuest&&now!==input.acceptedTotal)return json(409,{error:'PRICE_CHANGED'});
    accepted='✅ A vendég a chatben VÉGLEGESÍTETTE a foglalási igényét a felajánlott áron: '+hufText(input.acceptedTotal)+' Ft'+

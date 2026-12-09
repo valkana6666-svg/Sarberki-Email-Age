@@ -9,6 +9,8 @@ import {returningOfferPricing} from '../../shared-core/server-returning-offer.mj
 import {isTestGuestSender} from '../../gmail-policy.mjs';
 import {BUSINESS} from '../../business-config.mjs';
 import {chatSite,chatRequestAllowed,liveChatCapacity} from '../../shared-core/server-chat-site.mjs';
+import {liveGuestHistoryChecker} from '../../shared-core/server-previo-guest-history.mjs';
+import {completeReturningContact} from '../../shared-core/server-returning-offer.mjs';
 
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 
@@ -34,7 +36,10 @@ export function createChatOfferHandler({env=process.env,fetchImpl=fetch,now=()=>
   if(!input||typeof input!=='object'||Array.isArray(input)||!['facts,language','contact,facts,language'].includes(Object.keys(input).sort().join(','))||!['hu','de','en','si'].includes(input.language))return json(400,{error:'INVALID_INPUT'});
   const t=now();if(t-windowStart>60000){windowStart=t;count=0;}
   if(++count>perMinute)return json(429,{error:'TRY_LATER'});
-  const price=returningOfferPricing({env,fetchImpl,guest:!live&&typeof input.contact?.email==='string'&&isTestGuestSender(input.contact.email)?input.contact:null});
+  // Live (PERM-20261209-LIVE-GUEST-HISTORY-READ): a full contact is checked against the LIVE past stays, read only.
+  const liveHistory=live?liveGuestHistoryChecker(env,fetchImpl):null;
+  const price=live?returningOfferPricing({env,fetchImpl,history:liveHistory,guest:liveHistory&&completeReturningContact(input.contact)?input.contact:null})
+   :returningOfferPricing({env,fetchImpl,guest:typeof input.contact?.email==='string'&&isTestGuestSender(input.contact.email)?input.contact:null});
   const quoteFn=async q=>(await price(q)).quote;
   try{return json(200,{offer:await buildChatOffer({facts:input.facts,language:input.language,capacityFn,personalizedQuoteFn:input.contact?quoteFn:undefined,contactProvided:Boolean(input.contact),cancellationDays:BUSINESS.bookingRules.cancellationDaysUnder15Guests})});}
   catch{return json(200,{offer:null});}

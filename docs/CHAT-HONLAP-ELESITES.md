@@ -26,13 +26,13 @@ A chat élesben válaszol, ajánlatot ad (szabad hely + ár), és a foglalási i
   - Tükörfoglalás (tulajdonos 12-09): a TEST-opcióba a vendég teljes neve, e-mail-címe és telefonszáma is bekerül (`PREVIO_SEND_GUEST_CONTACT` kapcsolóval).
 - Átmásolás (tulajdonos 12-09): az éles Previo-írás engedélyéig a személyzet a TEST-opcióból kézzel rögzíti a foglalást az éles Previóban, ugyanazzal az SC-számmal; a házat az éles naptár szerint választja. A Previo-megjegyzés és a Pushover ezt írja.
 - Menet: rövid próbaüzem az éles oldalon (olvasás élesből, írás TEST-be). Ha hibátlan, átállás az éles Previo-írásra, külön éles írási engedéllyel.
-- Törzsvendég-kedvezmény ellenőrzése élesben még nincs: ehhez az éles vendégadatbázis olvasása kell, ez külön kérdés.
+- Törzsvendég (20%) élesben (PERM-20261209-LIVE-GUEST-HISTORY-READ): teljes kapcsolattartásnál (név + e-mail + telefon) az éles Previo távozott foglalásait csak olvassa (`searchReservations`, 753011). Az összevetés csak memóriában történik. Kapcsoló: `LIVE_RETURNING_CHECK=read-only`. Előtte igazolni kell, hogy az éles kulcs jogosult erre a hívásra.
 - A „Tesztüzem” felirat csak a teszthoston látszik.
 - Javítva: a közös döntési mag eddig nem ismerte az éles bérlőt (`sarberki-live`). Élesben az e-mailes ügy is elakadt volna.
 
 ### Élesítés előtt kell (sorrendben)
 1. **Éles Supabase telepítése** és mentés/visszaállítás próba (Work + engedély). Benne az intake-fiók az éles adattárban.
-2. **Éles Netlify-oldal:** `SARBERKI_DEPLOYMENT=live`, `SARBERKI_LIVE_ORIGIN`, `SARBERKI_LIVE_SUPABASE_URL`, az intake-kulcsok, az OpenAI-kulcs és a modellek, `PREVIO_LIVE_API_KEY`, `INTAKE_NOTIFY=pushover`; a TEST-opcióhoz a TEST Previo kulcsa és zárai (`PREVIO_API_KEY`, `PREVIO_HOTEL_ID=73521`, `PREVIO_READ_API_ENABLED`, `PREVIO_WRITE_ENABLED`, `PREVIO_WRITE_PERMISSION_ID`, `CHAT_PREVIO_PREFILL`, `PREVIO_SEND_GUEST_CONTACT`, `LIVE_CHAT_TEST_OPTION=73521`). Utoljára `LIVE_CHAT=on`. A kiadás `[netlify-live-release]` jelöléssel épül.
+2. **Éles Netlify-oldal:** `SARBERKI_DEPLOYMENT=live`, `SARBERKI_LIVE_ORIGIN`, `SARBERKI_LIVE_SUPABASE_URL`, az intake-kulcsok, az OpenAI-kulcs és a modellek, `PREVIO_LIVE_API_KEY`, `LIVE_RETURNING_CHECK=read-only`, `INTAKE_NOTIFY=pushover`; a TEST-opcióhoz a TEST Previo kulcsa és zárai (`PREVIO_API_KEY`, `PREVIO_HOTEL_ID=73521`, `PREVIO_READ_API_ENABLED`, `PREVIO_WRITE_ENABLED`, `PREVIO_WRITE_PERMISSION_ID`, `CHAT_PREVIO_PREFILL`, `PREVIO_SEND_GUEST_CONTACT`, `LIVE_CHAT_TEST_OPTION=73521`). Utoljára `LIVE_CHAT=on`. A kiadás `[netlify-live-release]` jelöléssel épül.
 3. **Engedélyek rögzítése a `docs/V1-ALLAPOT.md`-be:**
    - éles Previo-olvasás a vendégajánlathoz (a PERM-20261123-LIVE-SHOW csak a kezelői megjelenítésre szólt);
    - valódi vendégadat fogadása;
