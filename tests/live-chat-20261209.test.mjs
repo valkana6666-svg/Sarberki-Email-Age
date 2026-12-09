@@ -98,15 +98,19 @@ test('live chat + LIVE_CHAT_TEST_OPTION=73521: the 48-hour option goes to Previo
 
 test('mirror booking: the live chat writes the full guest contact into the TEST option; elsewhere only the test pair',async()=>{
  const {prefillChatBooking}=await import('../shared-core/server-chat-prefill.mjs');
- const run=async(mirrorContact,email)=>{let got;
+ let last;const run=async(mirrorContact,email)=>{let got;
   const writer={createOption:async a=>{got=a;return {resId:1,unit:'1',optionExpiresUtc:'2027-07-01T00:00:00Z'};},modifyBooking:async()=>{},cancelOwnOption:async()=>{}};
   await prefillChatBooking({env:{CHAT_PREVIO_PREFILL:'test-only'},tenantId:'sarberki-live',caseId:'tm-'+'a'.repeat(24),mirrorContact,
    facts:{arrival:'2027-07-12',departure:'2027-07-15',adults:2,children:0,cabin:'deluxe'},name:'Minta Vendég',email,phone:'+36 30 000 0000',
    writer,unitCheckFn:async()=>({status:'free'}),collideFn:null,historyFn:null});
-  return got?.contact;};
+  last=got;return got?.contact;};
  assert.deepEqual(await run(true,'guest@example.test'),{email:'guest@example.test',phone:'+36 30 000 0000'});
  assert.equal(await run(false,'guest@example.test'),null,'TEST chat: real-looking contact stays out');
  assert.equal(await run('yes','guest@example.test'),null,'only an exact true');
+ await run(true,'guest@example.test');const note=JSON.stringify(last);
+ assert.match(note,/Éles honlapi chatből érkezett\. Másold át kézzel az éles Previóba ugyanezzel a foglalási számmal\./);
+ assert.doesNotMatch(note,/állítsd megerősítettre/,'the TEST option is not to be confirmed');
+ await run(false,'guest@example.test');assert.match(JSON.stringify(last),/Chatből érkezett\..*állítsd megerősítettre/,'TEST chat note unchanged');
 });
 
 test('the shared decision core accepts the live store tenant (the live e-mail path needs it too), still no foreign tenant',async()=>{

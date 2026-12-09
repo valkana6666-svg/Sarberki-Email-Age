@@ -24,6 +24,7 @@ A chat élesben válaszol, ajánlatot ad (szabad hely + ár), és a foglalási i
   - az éles Previo (753011) írása tilos, később jön, külön engedéllyel.
 - A TEST-opció az éles készletet nem zárolja: a kezelő a végleges foglalást kézzel rögzíti az éles Previóban.
   - Tükörfoglalás (tulajdonos 12-09): a TEST-opcióba a vendég teljes neve, e-mail-címe és telefonszáma is bekerül (`PREVIO_SEND_GUEST_CONTACT` kapcsolóval).
+- Átmásolás (tulajdonos 12-09): az éles Previo-írás engedélyéig a személyzet a TEST-opcióból kézzel rögzíti a foglalást az éles Previóban, ugyanazzal az SC-számmal; a házat az éles naptár szerint választja. A Previo-megjegyzés és a Pushover ezt írja.
 - Menet: rövid próbaüzem az éles oldalon (olvasás élesből, írás TEST-be). Ha hibátlan, átállás az éles Previo-írásra, külön éles írási engedéllyel.
 - Törzsvendég-kedvezmény ellenőrzése élesben még nincs: ehhez az éles vendégadatbázis olvasása kell, ez külön kérdés.
 - A „Tesztüzem” felirat csak a teszthoston látszik.

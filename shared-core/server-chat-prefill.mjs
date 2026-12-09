@@ -43,7 +43,10 @@ export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantI
  const okPhone=/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(tel)?tel:null,okMail=/^[^\s@<>"(),;:]{1,64}@[^\s@<>"(),;:]{1,190}\.[A-Za-z]{2,}$/.test(mail)?mail:null;
  const contact=isTestGuestSender(mail)?{email:mail,phone:okPhone}:mirrorContact===true&&(okMail||okPhone)?{email:okMail,phone:okPhone}:null;
  const values={arrival:input.arrival,departure:input.departure,adults:String(input.adults),children:String(input.children.length),child_ages:input.children.join(',')};
- const note=channel==='email'?EMAIL_NOTE+weeklyNote(quote)+priceBreakdownNote(quote):(channel==='phone'?PHONE_NOTE.replace('Telefonról érkezett.','Telefonról érkezett.'+returningSentence(returning,quote))+weeklyNote(quote):prefillNote(returning,quote))+priceBreakdownNote(quote);
+ const baseNote=channel==='email'?EMAIL_NOTE+weeklyNote(quote)+priceBreakdownNote(quote):(channel==='phone'?PHONE_NOTE.replace('Telefonról érkezett.','Telefonról érkezett.'+returningSentence(returning,quote))+weeklyNote(quote):prefillNote(returning,quote))+priceBreakdownNote(quote);
+ // Owner 2026-12-09: a live-chat mirror booking is copied BY HAND into the live Previo until the live write permission;
+ // the note says so first (Previo cuts long notes and drops commas and dashes).
+ const note=mirrorContact===true?mirrorNote(baseNote):baseNote;
  // P0 collision safety (owner 2026-12-01): each unit is checked fresh just before the write. If Previo still refuses the
  // unit (another request or an outside booking took it in between: 1001 → UNIT_TAKEN), the next free unit of the SAME
  // type is tried; nothing else is retried, and success is reported only after Previo's own answer.
@@ -107,6 +110,10 @@ const weeklyNote=quote=>quote?.weeklyFree?.amount>0?` Hetedik éjszaka ingyen ke
 // price. Previo drops „%” „:” „,” – words and brackets only.
 export {returningSentence} from './returning-guest.mjs';
 
+export const MIRROR_FIRST='Éles honlapi chatből érkezett. Másold át kézzel az éles Previóba ugyanezzel a foglalási számmal.';
+export function mirrorNote(note){
+ return String(note).replace('Chatből érkezett.',MIRROR_FIRST).replace(' Ellenőrizd és ha rendben van állítsd megerősítettre.',' A házat az éles naptár szerint válaszd.');
+}
 export function prefillNote(returning,quote){return prefillNoteBase(returning,quote)+weeklyNote(quote);}
 function prefillNoteBase(returning,quote){
  // Previo keeps letters, digits, dots and brackets but drops commas, colons and dashes (live TEST 2026-11-21): short
