@@ -6,7 +6,7 @@ Tulajdonosi döntés 2026-12-09: „kezdjük felkészíteni a rákötést”, é
 ## Kész (TEST)
 - `chat-embed.js` betöltő: egy sor a honlapra. Kattintásra nyitja a csak vendégeknek szóló chatablakot (`sarberki-chatbot-project/widget.html`).
 - Az ablakot csak a sarberkito.hu ágyazhatja be (CSP frame-ancestors). Sütit nem használ, nem követ.
-- A nyelvet automatikusan követi, az oldal nyelvén köszön. A `WIDGET_LIVE=false` beállítás miatt a „Tesztüzem” felirat látszik.
+- A nyelvet automatikusan követi, az oldal nyelvén köszön. A „Tesztüzem” felirat a teszthoston látszik.
 
 ## Döntés: B + C (tulajdonos, 2026-12-09: „C plusz B”)
 A chat élesben válaszol, ajánlatot ad (szabad hely + ár), és a foglalási igényt a napi kezelőbe küldi. **Ez a kör döntése, nem élesítési engedély.**
