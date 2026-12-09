@@ -26,7 +26,7 @@ A chat élesben válaszol, ajánlatot ad (szabad hely + ár), és a foglalási i
   - Tükörfoglalás (tulajdonos 12-09): a TEST-opcióba a vendég teljes neve, e-mail-címe és telefonszáma is bekerül (`PREVIO_SEND_GUEST_CONTACT` kapcsolóval).
 - Átmásolás (tulajdonos 12-09): az éles Previo-írás engedélyéig a személyzet a TEST-opcióból kézzel rögzíti a foglalást az éles Previóban, ugyanazzal az SC-számmal; a házat az éles naptár szerint választja. A Previo-megjegyzés és a Pushover ezt írja.
 - Menet: rövid próbaüzem az éles oldalon (olvasás élesből, írás TEST-be). Ha hibátlan, átállás az éles Previo-írásra, külön éles írási engedéllyel.
-- Törzsvendég (20%) élesben (PERM-20261209-LIVE-GUEST-HISTORY-READ): teljes kapcsolattartásnál (név + e-mail + telefon) az éles Previo távozott foglalásait csak olvassa (`searchReservations`, 753011). Az összevetés csak memóriában történik. Kapcsoló: `LIVE_RETURNING_CHECK=read-only`. Előtte igazolni kell, hogy az éles kulcs jogosult erre a hívásra.
+- Törzsvendég (20%) élesben (PERM-20261209-LIVE-GUEST-HISTORY-READ): teljes kapcsolattartásnál (név + e-mail + telefon) az éles Previo távozott foglalásait csak olvassa (`searchReservations`, 753011). Az összevetés csak memóriában történik. Kapcsoló: `LIVE_RETURNING_CHECK=read-only`. Az éles kulcs jogosultsága igazolva (12-09, run 48378671917: HTTP 200, 1960 távozott tartózkodás 2 év alatt).
 - A „Tesztüzem” felirat csak a teszthoston látszik.
 - Javítva: a közös döntési mag eddig nem ismerte az éles bérlőt (`sarberki-live`). Élesben az e-mailes ügy is elakadt volna.
 

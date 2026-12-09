@@ -164,3 +164,6 @@ Frissítve: 2026-12-02. Teljes előzmény, minden engedély és eredmény szó s
   - **Feltétel:** csak az éles chat élesítése után működik; előtte igazolni kell, hogy az éles kulcs jogosult a `searchReservations` hívásra.
   - **Zárás:** `LIVE_RETURNING_CHECK` törlése + újratelepítés.
 - 2026-12-09 PERM-20261209-LIVE-GUEST-HISTORY-READ megvalósítva (nincs bekapcsolva). `liveGuestHistoryChecker`: 753011 `searchReservations`, éles olvasókulccsal, `LIVE_RETURNING_CHECK=read-only` mellett. Bekötve az éles chat ajánlatába és véglegesítésébe (teljes kapcsolattartás esetén). A TEST-út változatlan. Teszt: live-chat-20261209 9/9, npm test 3215/3215. Élesítés előtt egy olvasó próba kell arra, hogy az éles kulcs jogosult-e erre a hívásra.
+- 2026-12-09 PERM-20261209-LIVE-GUEST-HISTORY-READ élő próba: **PASS**. Run 48378671917, egy olvasó `searchReservations` hívás a 753011-ben, 2024-12-09 → 2026-12-09.
+  - HTTP 200, 2436 foglalás, ebből 1960 távozott (9-es státusz). A `contactPerson` blokkban van név, e-mail és telefon mező; csak a mezőneveket ellenőriztük, értéket nem.
+  - Az éles olvasókulcs jogosult a törzsvendég-ellenőrzésre. Kiírva csak darabszám és mezőnév; írás nem történt.
