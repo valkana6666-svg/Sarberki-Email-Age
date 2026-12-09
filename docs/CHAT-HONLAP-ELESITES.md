@@ -46,3 +46,17 @@ A chat élesben válaszol, ajánlatot ad (szabad hely + ár), és a foglalási i
 **DE:** Das Chatfenster der Website beantwortet Fragen der Gäste. Die eingegebene Nachricht wird zur Beantwortung von OpenAI (KI-Anbieter) ohne Speicherung verarbeitet. Der Chat verwendet keine Cookies. Bei einer Buchungsanfrage verarbeiten wir Name, E-Mail-Adresse und Telefonnummer zur Bearbeitung der Anfrage (Rechtsgrundlage: vorvertragliche Maßnahmen). Speicherdauer: [vom Eigentümer auszufüllen].
 **EN:** The website chat answers guests' questions. To answer, the message is processed by OpenAI (AI provider) without being stored. The chat uses no cookies. For a booking request we process the name, e-mail address and phone number given in order to handle the request (legal basis: steps prior to a contract). Retention: [to be completed by the owner].
 
+## Éles adatbázis – a chatigény telepítési sorrendje (Claude, 2026-12-09; PGlite-próbával igazolva)
+`tests/intake-live-profile-pglite-20261209.test.mjs` pontosan ezt a sorrendet futtatja valódi PostgreSQL-en, éles profillal:
+1. `supabase/migrations/202610090001_case_store.sql`
+2. `deployment/deployment-profile/install.sql`, egy tranzakcióban: `sarberki.deployment_environment=live`, `sarberki.deployment_project_ref=<éles ref>`.
+3. `insert into sc_tenants(tenant_id,name) values('sarberki-live','Sárberki')`
+4. `deployment/cloud-approval/install.sql` + `separate-approver-permission.sql`, a `sarberki.*_install_project_ref=<éles ref>` és a friss mentés hash-ével.
+5. `sc_isolated_approval_key`: saját, új kulcs; az éles Netlify `ISOLATED_APPROVAL_ATTESTATION_KEY` párja, sosem a TEST-kulcs.
+6. `deployment/test-mailbox/install.sql` + `booking-status/unit/cancel/multiunit.sql`; a kapcsoló: `sc_test_mailbox_config.enabled=true`.
+7. Supabase Auth-ban új felhasználó: `intake-live@sarberki.invalid`, tagság nélkül. Utána `deployment/intake/enable-chat.sql`, majd `enable-chat.verify.sql` → VERIFY PASS.
+
+- A TEST intake-fiók, a TEST-token és a TEST bérlő élesben el van utasítva.
+- A napi kezelő éles bejelentkezéséhez és tagságaihoz a `docs/V1-LIVE-MAILBOX-PLAN.md` éles ügytár-lépései kellenek.
+- Telepítés csak tulajdonosi jóváhagyással történhet. Javaslat: a TEST-telepítő mintájára külön éles telepítő workflow, védett GitHub-környezettel és telefonos jóváhagyással.
+

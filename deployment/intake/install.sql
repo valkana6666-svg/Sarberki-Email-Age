@@ -1,4 +1,4 @@
--- TEST – V3-1 shared intake (owner-approved V3 plan, 2026-11-12, #9 6822281802): a phone call (voice agent) or a
+-- TEST (and, with the deployment profile, LIVE – owner 2026-12-09) – V3-1 shared intake (owner-approved V3 plan, 2026-11-12, #9 6822281802): a phone call (voice agent) or a
 -- chat conversation becomes a booking request in the SAME case store, as a test-mailbox case, so every existing
 -- operator step (price, finalize, V2 Previo option, cancel, modify, approval) works unchanged. Nothing is sent or
 -- booked here; a human approves as before. Requires deployment/test-mailbox/install.sql.
@@ -31,13 +31,30 @@ do $$ begin
 end $$;
 
 -- Same session guard as sc_tm_actor (switch, project binding, real unexpired session), but the right is the
--- intake registry, not a membership. TEST only: a deployment profile (live) is refused until configured.
+-- intake registry, not a membership. Owner 2026-12-09 (live website chat): with the deployment profile
+-- (deployment/deployment-profile/install.sql) the tenant, project and Auth issuer come from the profile, exactly as
+-- sc_tm_actor; without it the original TEST literals apply unchanged.
 create or replace function public.sc_intake_actor(p_tenant text)
 returns uuid language plpgsql stable security definer set search_path='' as $$
-declare actor uuid:=auth.uid(); claims jsonb:=nullif(current_setting('request.jwt.claims',true),'')::jsonb;
+declare actor uuid:=auth.uid(); claims jsonb:=nullif(current_setting('request.jwt.claims',true),'')::jsonb; p record;
 begin
  if to_regclass('public.sc_deployment_profile') is not null then
-  raise exception 'intake not configured for this deployment' using errcode='42501';
+  execute 'select environment,tenant_id,project_ref from public.sc_deployment_profile where singleton' into p;
+  if p.tenant_id is null or p_tenant is distinct from p.tenant_id
+  or not exists(select 1 from public.sc_test_mailbox_config where singleton and enabled)
+  or not exists(select 1 from public.sc_cloud_approval_binding where singleton and project_ref=p.project_ref)
+  or not exists(select 1 from public.sc_tenants where tenant_id=p_tenant and test_only=(p.environment='test'))
+  or actor is null or not exists(select 1 from public.sc_intake_actors where tenant_id=p_tenant and user_id=actor)
+  or claims->>'iss' is distinct from 'https://'||p.project_ref||'.supabase.co/auth/v1'
+  or claims->>'role' is distinct from 'authenticated'
+  or coalesce(claims->>'exp','')!~'^[0-9]+$' or (claims->>'exp')::numeric<=extract(epoch from now())
+  or coalesce(claims->>'session_id','')!~'^[a-f0-9-]{36}$' then
+   raise exception 'forbidden or expired' using errcode='42501';
+  end if;
+  if not exists(select 1 from auth.sessions where id=(claims->>'session_id')::uuid and user_id=actor and (not_after is null or not_after>now())) then
+   raise exception 'session revoked' using errcode='42501';
+  end if;
+  return actor;
  end if;
  if p_tenant is distinct from 'sarberki-test'
  or not exists(select 1 from public.sc_test_mailbox_config where singleton and enabled)

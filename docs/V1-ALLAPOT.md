@@ -178,3 +178,7 @@ Frissítve: 2026-12-02. Teljes előzmény, minden engedély és eredmény szó s
   - **Visszaküldendő (nem titkos):** a Supabase-projekt azonosítója (ref), régiója, a Netlify-oldal neve és címe. Jelszó és kulcs csak a tulajdonos jelszókezelőjébe kerül.
   - **Zárás:** a két erőforrás törlése, ha a tulajdonos visszavonja.
 - 2026-12-09 Claude megállapítás: a `deployment/intake/install.sql` (`sc_intake_create`) még TEST-kötött (bérlő `sarberki-test`, projekt-ref, JWT-kibocsátó). Az éles adatbázison a chat foglalási igénye ezért elakadna. Profilfüggővé kell tenni, mielőtt Work telepít az éles adatbázisra.
+- 2026-12-09 kész: a chatigény adatbázis-rétege profilfüggő. Az `sc_intake_actor` éles profilnál a bérlőt, a projektet és az Auth-kibocsátót a telepítési profilból veszi; profil nélkül a TEST-ág változatlan. Az `enable-chat(.verify).sql` élesben a saját `intake-live@sarberki.invalid` fiókot használja.
+  - PGlite éles profillal: az igény a `sarberki-live`-ba kerül. A TEST-fiók, a TEST-token, a TEST bérlő és az operátor el van utasítva; ugyanaz az igény kétszer nem jön létre.
+  - A TEST-adatbázishoz nem kell újratelepítés (nincs rajta profil, a régi függvény változatlanul működik).
+  - Teszt: npm test 3217/3217. Az éles telepítési sorrend a `docs/CHAT-HONLAP-ELESITES.md`-ben.
