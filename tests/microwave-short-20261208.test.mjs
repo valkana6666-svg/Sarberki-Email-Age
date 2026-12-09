@@ -21,3 +21,8 @@ test('owner 2026-12-08: the VIP cabin has a microwave too – its kitchen and in
  const vip=[...allCabinFactTexts()].filter(l=>/VIP/.test(l)&&/konyh|Küche|kitchen|kuhinj/i.test(l));
  for(const re of [/VIP[^']*mikrohullámú sütő/,/VIP[^']*Mikrowelle/,/VIP[^']*microwave/,/VIP[^']*mikrovalovn/])assert.ok(vip.filter(l=>re.test(l)).length>=2,String(re));
 });
+test('German plural "in den Hütten" gets the short all-cabins microwave answer (owner 2026-12-09)',()=>{
+ assert.deepEqual(cabinFactAnswers('Gibt es eine Mikrowelle in den Hütten?','de').lines,['Ja, in allen unseren Häusern gibt es eine Mikrowelle, auch in allen drei Einheiten des geteilten Hauses.']);
+ assert.deepEqual(cabinFactAnswers('Haben die Häuser eine Mikrowelle?','de').lines,['Ja, in allen unseren Häusern gibt es eine Mikrowelle, auch in allen drei Einheiten des geteilten Hauses.']);
+ assert.notDeepEqual(cabinFactAnswers('Gibt es Kühlschrank und Mikrowelle in den Hütten?','de').lines,['Ja, in allen unseren Häusern gibt es eine Mikrowelle, auch in allen drei Einheiten des geteilten Hauses.']);
+});

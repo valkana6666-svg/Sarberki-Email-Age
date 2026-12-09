@@ -58,7 +58,7 @@ const GENERAL=/milyen\s+(?:a|az)?\s*\S*\s*(?:faha|haz|apartman|egyseg)|milyen\s+
 // „A Deluxe faháznak milyen felszereltsége van?” (cabin before the question word; owner's call 2026-12-06 13:34).
 const EQUIPMENT=/felszerelts|felszereles|berendezes|berendezett|equipment|equipped|amenities|ausstattung|ausgestattet|oprem/;
 // „Minden házhoz / mindegyik faházban / every cabin / alle Häuser / vse hiške” – every cabin type (owner's call 12-06 13:34).
-const ALL=/(^|[^a-z])(?:minden|mindegyik|osszes|valamennyi)\s+(?:a\s+)?(?:fa)?ha[zt]|(^|[^a-z])(?:fa)?hazak(?:ban|nal|hoz|on)?([^a-z]|$)|(^|[^a-z])the\s+cabins|(^|[^a-z])mindegyik|every\s+(?:cabin|house)|all\s+(?:the\s+|of\s+the\s+)?(?:cabins|houses)|alle[nmrs]?\s+(?:hutte|haus|hauser)|(^|[^a-z])(?:vse|vsak)\w*\s+hisk/;
+const ALL=/(^|[^a-z])(?:minden|mindegyik|osszes|valamennyi)\s+(?:a\s+)?(?:fa)?ha[zt]|(^|[^a-z])(?:fa)?hazak(?:ban|nal|hoz|on)?([^a-z]|$)|(^|[^a-z])the\s+cabins|(^|[^a-z])mindegyik|every\s+(?:cabin|house)|all\s+(?:the\s+|of\s+the\s+)?(?:cabins|houses)|alle[nmrs]?\s+(?:hutte|haus|hauser)|(^|[^a-z])(?:hutten|hauser|hausern)([^a-z]|$)|(^|[^a-z])(?:vse|vsak)\w*\s+hisk/;
 const ALL_TYPES=['vip','family','deluxe','split'];
 // Owner 2026-12-08: „Minden faházhoz tartozik klíma. Ennyi, semmi több.” and „az összes házhoz tartozik stég”.
 const ALL_AC={hu:'Igen, minden faházhoz tartozik klíma.',de:'Ja, zu jedem Haus gehört eine Klimaanlage.',en:'Yes, every cabin has air conditioning.',si:'Da, vsaka hiška ima klimatsko napravo.'};
@@ -177,7 +177,7 @@ export function cabinFactAnswers(text='',language='hu'){
  if(features.length&&asks&&!intro){
   if(all&&features.length===1&&features[0]==='ac'){out.lines.push(ALL_AC[lang]);out.covers.add('airConditioning');return out;}
   if(all&&features.length===1&&features[0]==='jetty'){out.lines.push(ALL_JETTY[lang]);out.covers.add('pier');return out;}
-  if(features.length===1&&features[0]==='kitchen'&&MICRO.test(t)&&!/hut|fozolap|suto(?!\p{L})|sutov|fridge|hob|oven|kuhlschrank|kochfeld|backofen/u.test(t.replace(/mikrohullamu\s+suto\p{L}*/gu,''))){
+  if(features.length===1&&features[0]==='kitchen'&&MICRO.test(t)&&!/hut(?!te)|fozolap|suto(?!\p{L})|sutov|fridge|hob|oven|kuhlschrank|kochfeld|backofen/u.test(t.replace(/mikrohullamu\s+suto\p{L}*/gu,''))){
    if(all||cabins.length>1)out.lines.push(ALL_MICRO[lang]);else out.lines.push(ONE_MICRO[lang](T.name[lang][cabins[0]]));
    out.covers.add('appliancesLaundry');out.covers.add('kitchen');return out;
   }
