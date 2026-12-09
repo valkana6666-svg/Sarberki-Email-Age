@@ -1,6 +1,8 @@
 // Owner 2026-12-09: the sarberkito.hu website chat (widget.html, opened by /chat-embed.js).
-// WIDGET_LIVE stays false until the owner's separate go-live permission: the window shows a test notice.
-export const WIDGET_LIVE=false;
+// The test notice shows on the TEST host (and anywhere unknown); only the live chat host hides it. The live host serves
+// the chat only after the owner's go-live permission (LIVE_CHAT=on, scripts/live-site-functions.cjs).
+export const TEST_CHAT_ORIGIN='https://leafy-chimera-2403e5.netlify.app';
+export function widgetIsTest(origin){return origin===TEST_CHAT_ORIGIN||!/^https:\/\//.test(String(origin||''));}
 // The page language (WordPress/WPML: hu-HU, en-US, de-DE; Slovene sl/si) → the chat language; anything else: automatic.
 export function widgetLanguage(value){
  const v=String(value||'').trim().toLowerCase().slice(0,2);

@@ -65,7 +65,7 @@ form[data-chat-form] button[data-chat-reset]{background:transparent;color:var(--
 import {mountChatView} from './chat-view.mjs';
 import {createChatRequestSender,createChatOfferProvider} from './chat-request-client.mjs';
 import {createChatAssistProvider,createChatIntentProvider} from './chat-assist-client.mjs';
-import {widgetLanguage,WIDGET_TEXT,WIDGET_LIVE} from './widget-config.mjs';
+import {widgetLanguage,WIDGET_TEXT,widgetIsTest} from './widget-config.mjs';
 const lang=widgetLanguage(new URLSearchParams(location.search).get('lang'));
 const t=WIDGET_TEXT[lang==='auto'?'hu':lang];
 document.documentElement.lang=lang==='si'?'sl':lang==='auto'?'hu':lang;
@@ -74,7 +74,7 @@ document.querySelector('[data-close]').setAttribute('aria-label',t.close);
 document.querySelector('[data-chat-input]').setAttribute('aria-label',t.input);
 document.querySelector('[data-chat-input]').placeholder=t.placeholder;
 document.querySelector('[data-test-note]').textContent=t.testNote;
-document.querySelector('[data-test-note]').hidden=WIDGET_LIVE;
+document.querySelector('[data-test-note]').hidden=!widgetIsTest(location.origin);
 const privacy=document.querySelector('[data-privacy]');privacy.textContent=t.privacy+' ';
 const link=document.createElement('a');link.href=t.privacyUrl;link.target='_blank';link.rel='noopener';link.textContent=t.privacyLink;privacy.append(link);
 // Close: tell the page that opened the frame (chat-embed.js); it checks that the message comes from this origin.

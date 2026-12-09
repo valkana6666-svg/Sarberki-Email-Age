@@ -18,7 +18,7 @@ test('Previo booking note and deposit alerts carry the case; the callers pass it
  assert.match(sent[0].url,/\/napi-kezelo\/\?case=tm-a{24}$/);assert.match(sent[1].url,/\/napi-kezelo\/penzugy\.html\?case=tm-a{24}$/);
  const bc=readFileSync('netlify/functions/booking-cases.mjs','utf8');
  assert.equal((bc.match(/previoBookingNote\(saved\),\{caseId:saved\.case_id\}/g)||[]).length,2);
- assert.match(readFileSync('netlify/functions/chat-intake.mjs','utf8'),/jóváhagyás a napi kezelőben\.',created\?\.caseId\)/);
+ assert.match(readFileSync('netlify/functions/chat-intake.mjs','utf8'),/jóváhagyás a napi kezelőben\.',created\?\.caseId,site\)/);
  assert.match(readFileSync('netlify/functions/intake.mjs','utf8'),/notifyOperator\(env,fetchImpl,input\.channel,'',caseId\)/);
  assert.equal((readFileSync('netlify/functions/voice-request.mjs','utf8').match(/\(extra,caseId\)=>notifyOperator\(env,fetchImpl,'phone',extra,caseId\)/g)||[]).length,2);
  assert.match(readFileSync('napi-kezelo/napi.mjs','utf8'),/openCase\(id\)\.then\(\(\)=>\{const d=el\('case-detail'\);if\(!d\.hidden\)d\.scrollIntoView/);

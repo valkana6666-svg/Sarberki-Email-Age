@@ -116,7 +116,8 @@ function decidePrice(proof,capacity,now,facts,tenant){
 export function evaluateCentralInquiry({message='',language='hu',now=new Date(),facts=null,
  datesConfirmed=false,capacity=null,priceComponents=null,tenantId='sarberki',fallback=true}={}){
  // Trusted server context only; this is not an authentication or tenancy grant.
- if(!['sarberki','sarberki-test'].includes(tenantId))throw Error('UNSUPPORTED_INQUIRY_TENANT');
+ // sarberki-live: the live store tenant (owner 2026-12-09; the live V1 e-mail path needs it too).
+ if(!['sarberki','sarberki-test','sarberki-live'].includes(tenantId))throw Error('UNSUPPORTED_INQUIRY_TENANT');
  const time=now instanceof Date?now:new Date(now),timestamp=time.getTime();
  const parsed=String(message).trim()&&Number.isFinite(timestamp)?normalizeInquiryInput({sourceChannel:'manual',rawText:message,now:time}).normalized:{};
  const n={...parsed,...structuredClone(facts||{}),language,originalText:String(message)};

@@ -11,24 +11,14 @@ import {previoAvailabilitySource} from '../../shared-core/server-capacity-draft.
 import {previoSplitPlacementReader} from '../../shared-core/server-previo-split-placement.mjs';
 import {createSupabaseTransport} from '../../shared-core/supabase-case-repository.mjs';
 import {previoCapacityReader} from './booking-cases.mjs';
+import {notifyOperator} from '../../shared-core/server-intake-notify.mjs';
 
 const TEST_PROJECT='https://mojnqizbcaczstguikpv.supabase.co',TENANT='sarberki-test';
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 
-// V3-4: one Pushover note to the operator for a new phone/chat request. OFF unless INTAKE_NOTIFY=pushover (AGENTS:
-// automatic Pushover only with the owner's explicit permission). No personal data in the note; best effort only.
-// Owner 2026-12-03: the link opens THIS request in the daily view (?case=tm-…), no searching.
-export async function notifyOperator(env,fetchImpl,channel,extra='',caseId=null){
- if(env.INTAKE_NOTIFY!=='pushover')return false;
- const token=env.PUSHOVER_API_TOKEN?.trim(),user=env.PUSHOVER_USER_KEY?.trim();
- if(!token||!user)return false;
- const message=({phone:'Új telefonos foglalási igény érkezett a napi kezelőbe.',email:'Új e-mailes foglalási igény (automatikus TEST-lánc) érkezett a napi kezelőbe.'}[channel]||'Új chates foglalási igény érkezett a napi kezelőbe.')+(extra?' '+extra:'');
- try{
-  const r=await fetchImpl('https://api.pushover.net/1/messages.json',{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),
-   headers:{'Content-Type':'application/json'},body:JSON.stringify({token,user,title:'Sárberki TEST',message,url:'https://leafy-chimera-2403e5.netlify.app/napi-kezelo/'+(/^tm-[a-f0-9]{12,32}$/.test(String(caseId||''))?'?case='+caseId:''),url_title:'Napi kezelő'})});
-  return r.ok;
- }catch{return false;}
-}
+// V3-4 Pushover note: shared-core/server-intake-notify.mjs (owner 2026-12-09: the live chat build keeps it without this function).
+export {notifyOperator};
+
 export function createIntakeHandler({env=process.env,fetchImpl=fetch,now=()=>Date.now()}={}){
  return async request=>{
   if(env.INTAKE_ENABLED!=='test-only'||env.SUPABASE_URL!==TEST_PROJECT)return json(503,{error:'INTAKE_DISABLED'});

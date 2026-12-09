@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {widgetLanguage,WIDGET_TEXT,WIDGET_LIVE} from '../sarberki-chatbot-project/widget-config.mjs';
+import {widgetLanguage,WIDGET_TEXT,widgetIsTest} from '../sarberki-chatbot-project/widget-config.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 test('page language maps to the chat language',()=>{
@@ -15,7 +15,10 @@ test('every language has all window texts and the site privacy page',()=>{
   assert.equal(WIDGET_TEXT[l].privacyUrl,'https://sarberkito.hu/adatvedelmi-nyilatkozat/');
  }
 });
-test('not live until the owner says so: the test notice stays on',()=>{assert.equal(WIDGET_LIVE,false);});
+test('test notice on the TEST host and unknown hosts; hidden only on another https chat host',()=>{
+ assert.equal(widgetIsTest('https://leafy-chimera-2403e5.netlify.app'),true);assert.equal(widgetIsTest('null'),true);assert.equal(widgetIsTest(''),true);
+ assert.equal(widgetIsTest('https://chat.sarberkito.hu'),false);
+});
 test('the window is guest-only: no operator view, no capacity tools',()=>{
  const html=read('sarberki-chatbot-project/widget.html');
  assert.match(html,/audience:'guest'/);

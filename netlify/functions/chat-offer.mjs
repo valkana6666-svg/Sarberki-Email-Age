@@ -8,8 +8,8 @@ import {readPrevioFreeCapacity} from '../../shared-core/server-previo-rest-read.
 import {returningOfferPricing} from '../../shared-core/server-returning-offer.mjs';
 import {isTestGuestSender} from '../../gmail-policy.mjs';
 import {BUSINESS} from '../../business-config.mjs';
+import {chatSite,chatRequestAllowed,liveChatCapacity} from '../../shared-core/server-chat-site.mjs';
 
-const ORIGIN='https://leafy-chimera-2403e5.netlify.app';
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 
 // TEST 73521 only (the same env as the daily view's read); no live branch on this public path.
@@ -23,16 +23,18 @@ export function chatOfferCapacity(env,fetchImpl){
 export function createChatOfferHandler({env=process.env,fetchImpl=fetch,now=()=>Date.now(),perMinute=10}={}){
  let windowStart=0,count=0;
  return async request=>{
-  const capacityFn=env.INTAKE_CHAT_ENABLED==='test-only'?chatOfferCapacity(env,fetchImpl):null;
+  // Owner 2026-12-09: on the live site (LIVE_CHAT=on) the free places are READ from the live Previo 753011.
+  const site=chatSite(env),live=site?.environment==='live';
+  const capacityFn=!site?null:live?liveChatCapacity(env,fetchImpl):env.INTAKE_CHAT_ENABLED==='test-only'?chatOfferCapacity(env,fetchImpl):null;
   if(!capacityFn)return json(503,{error:'OFFER_DISABLED'});
   if(request.method!=='POST')return json(405,{error:'METHOD_NOT_ALLOWED'});
-  if(request.headers.get('origin')!==ORIGIN||request.headers.get('sec-fetch-site')!=='same-origin'||request.headers.get('content-type')?.split(';')[0]!=='application/json')return json(403,{error:'FORBIDDEN'});
+  if(!chatRequestAllowed(request,site))return json(403,{error:'FORBIDDEN'});
   const raw=await request.text();if(raw.length>2000)return json(413,{error:'TOO_LARGE'});
   let input;try{input=JSON.parse(raw);}catch{return json(400,{error:'INVALID_INPUT'});}
   if(!input||typeof input!=='object'||Array.isArray(input)||!['facts,language','contact,facts,language'].includes(Object.keys(input).sort().join(','))||!['hu','de','en','si'].includes(input.language))return json(400,{error:'INVALID_INPUT'});
   const t=now();if(t-windowStart>60000){windowStart=t;count=0;}
   if(++count>perMinute)return json(429,{error:'TRY_LATER'});
-  const price=returningOfferPricing({env,fetchImpl,guest:typeof input.contact?.email==='string'&&isTestGuestSender(input.contact.email)?input.contact:null});
+  const price=returningOfferPricing({env,fetchImpl,guest:!live&&typeof input.contact?.email==='string'&&isTestGuestSender(input.contact.email)?input.contact:null});
   const quoteFn=async q=>(await price(q)).quote;
   try{return json(200,{offer:await buildChatOffer({facts:input.facts,language:input.language,capacityFn,personalizedQuoteFn:input.contact?quoteFn:undefined,contactProvided:Boolean(input.contact),cancellationDays:BUSINESS.bookingRules.cancellationDaysUnder15Guests})});}
   catch{return json(200,{offer:null});}

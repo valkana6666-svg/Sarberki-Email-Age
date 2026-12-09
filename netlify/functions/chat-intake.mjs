@@ -7,13 +7,13 @@
 import {randomBytes,createHmac} from 'node:crypto';
 import {createIntakeRequest} from '../../shared-core/server-intake.mjs';
 import {createSupabaseTransport} from '../../shared-core/supabase-case-repository.mjs';
-import {notifyOperator} from './intake.mjs';
+import {notifyOperator} from '../../shared-core/server-intake-notify.mjs';
 import {offerInput} from '../../shared-core/server-chat-offer.mjs';
 import {prefillChatBooking} from '../../shared-core/server-chat-prefill.mjs';
 import {completeReturningContact,returningOfferPricing} from '../../shared-core/server-returning-offer.mjs';
 import {isTestGuestSender} from '../../gmail-policy.mjs';
+import {chatSite,chatRequestAllowed} from '../../shared-core/server-chat-site.mjs';
 
-const ORIGIN='https://leafy-chimera-2403e5.netlify.app',TEST_PROJECT='https://mojnqizbcaczstguikpv.supabase.co',TENANT='sarberki-test';
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 // Chat log sent by the page: [{role:'guest'|'bot',text}] (≤80 lines). Kept in the case summary (≤8000 chars together).
 export function validConversation(c){
@@ -50,9 +50,9 @@ const EMAIL_RE=/^[^\s@<>"(),;:]{1,64}@[^\s@<>"(),;:]{1,190}\.[A-Za-z]{2,}$/;
 
 // The dedicated intake account's session (the same login for the chat and the phone request); stage = which step
 // failed (TEST diagnostics, owner switch-on 2026-11-14) – no detail, no secret.
-export async function intakeAccountToken(env,fetchImpl){
+export async function intakeAccountToken(env,fetchImpl,project=chatSite({}).supabaseUrl){
  try{
-  const r=await fetchImpl(TEST_PROJECT+'/auth/v1/token?grant_type=password',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
+  const r=await fetchImpl(project+'/auth/v1/token?grant_type=password',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
    headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:env.INTAKE_ACCOUNT_EMAIL,password:env.INTAKE_ACCOUNT_PASSWORD})});
   if(!r.ok){let code='';try{code=String((await r.json())?.error_code||'').replace(/[^a-z_]/g,'').slice(0,40);}catch{}
    return {stage:'auth-'+r.status+(code?'-'+code:'')};}
@@ -63,9 +63,11 @@ export async function intakeAccountToken(env,fetchImpl){
 
 export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=()=>randomBytes(8).toString('hex')}={}){
  return async request=>{
-  if(env.INTAKE_ENABLED!=='test-only'||env.INTAKE_CHAT_ENABLED!=='test-only'||env.SUPABASE_URL!==TEST_PROJECT)return json(503,{error:'INTAKE_DISABLED'});
+  // Owner 2026-12-09: TEST as before; the live site only with LIVE_CHAT=on and its own Supabase project (chatSite).
+  const site=chatSite(env),live=site?.environment==='live';
+  if(!site||!live&&(env.INTAKE_ENABLED!=='test-only'||env.INTAKE_CHAT_ENABLED!=='test-only')||env.SUPABASE_URL!==site.supabaseUrl)return json(503,{error:'INTAKE_DISABLED'});
   if(request.method!=='POST')return json(405,{error:'METHOD_NOT_ALLOWED'});
-  if(request.headers.get('origin')!==ORIGIN||request.headers.get('sec-fetch-site')!=='same-origin'||request.headers.get('content-type')?.split(';')[0]!=='application/json')return json(403,{error:'FORBIDDEN'});
+  if(!chatRequestAllowed(request,site))return json(403,{error:'FORBIDDEN'});
   const raw=await request.text();if(raw.length>64000)return json(413,{error:'TOO_LARGE'});
   let input;try{input=JSON.parse(raw);}catch{return json(400,{error:'INVALID_INPUT'});}
   if(!input||typeof input!=='object'||Array.isArray(input)||!KEY_SETS.includes(Object.keys(input).filter(k=>k!=='requestId'&&k!=='conversation').sort().join(',')))return json(400,{error:'INVALID_INPUT'});
@@ -89,7 +91,7 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   let accepted='',pricing=null;
   if(input.acceptedTotal!==undefined){
    const guest={name:input.facts.name,email,phone:phoneOk?input.phone.trim():''};
-   const checkGuest=env.RETURNING_GUEST_CHECK==='test-only'&&completeReturningContact(guest)&&isTestGuestSender(email);
+   const checkGuest=!live&&env.RETURNING_GUEST_CHECK==='test-only'&&completeReturningContact(guest)&&isTestGuestSender(email);
    let now=null;
    try{
     const q=offerInput(input.facts);
@@ -105,18 +107,19 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   // The engine reads the guest's own lines (as before); the full log is kept beside it (callTranscript, shown as chat).
   const summary=chatSummary({head:accepted+review,transcript:input.transcript});
   const chatLog=chatTranscript(input.conversation);
-  const login=await intakeAccountToken(env,fetchImpl);if(login.stage)return json(503,{error:'TRY_LATER',stage:login.stage});
+  const login=await intakeAccountToken(env,fetchImpl,site.supabaseUrl);if(login.stage)return json(503,{error:'TRY_LATER',stage:login.stage});
   const token=login.token;
   try{
-   const transport=createSupabaseTransport({url:TEST_PROJECT+'/',publishableKey:env.SUPABASE_PUBLISHABLE_KEY,token,fetchImpl});
+   const transport=createSupabaseTransport({url:site.supabaseUrl+'/',publishableKey:env.SUPABASE_PUBLISHABLE_KEY,token,fetchImpl});
    const created=await createIntakeRequest({channel:'chat',externalId,facts:{...input.facts,...(phoneOk?{phone:input.phone.trim()}:{}),...(email?{email}:{}),language:input.language},summary,
-    transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:TENANT,...(chatLog?{transcript:chatLog}:{})});
+    transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:site.tenantId,...(chatLog?{transcript:chatLog}:{})});
    // Owner 2026-11-19 (PERM-20261119-CHAT-PREFILL): a confirmed chat booking is pre-filled in Previo TEST as an option.
    let prefill={status:'off'};
-   if(input.acceptedTotal!==undefined&&created?.caseId){
-    try{prefill=await prefillChatBooking({env,fetchImpl,tenantId:TENANT,caseId:created.caseId,facts:input.facts,name:input.facts?.name,email,phone:phoneOk?input.phone.trim():'',pricing});}catch{prefill={status:'failed'};}
+   // Never on the live site: nothing is written to Previo from the live chat (owner 2026-12-09).
+   if(!live&&input.acceptedTotal!==undefined&&created?.caseId){
+    try{prefill=await prefillChatBooking({env,fetchImpl,tenantId:site.tenantId,caseId:created.caseId,facts:input.facts,name:input.facts?.name,email,phone:phoneOk?input.phone.trim():'',pricing});}catch{prefill={status:'failed'};}
    }
-   await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.status==='created'?'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.':'A vendég véglegesítette – jóváhagyás a napi kezelőben.',created?.caseId);
+   await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.status==='created'?'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.':'A vendég véglegesítette – jóváhagyás a napi kezelőben.',created?.caseId,site);
    return json(200,{status:'sent'});
   }catch(error){
    // Owner 2026-12-02: a repeated press of the button (same requestId) – the request is already in; say so, nothing new.
