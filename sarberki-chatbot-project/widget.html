@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Sárberki chat</title>
+<!-- Owner 2026-12-09: the guest chat window that the sarberkito.hu website opens in a frame (chat-embed.js).
+     Guest audience only (no operator review, language switch or server tools); the same shared engine, offer, request
+     and assistant clients as the chatbot page. Live use needs the owner's separate go-live permission (WIDGET_LIVE). -->
+<style>
+:root{--blue:#0f2a7a;--blue2:#1a3c9c;--deep:#0c2263;--orange:#ff7a00;--orange2:#ff9d3d;--text:#f5f5f5;--muted:#c7d3f5;--line:#335bc4}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--blue);color:var(--text);display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--deep);border-bottom:3px solid var(--orange);flex:0 0 auto}
+.bar img{width:46px;height:32px}
+.bar h1{font-size:1rem;margin:0;flex:1}
+.bar small{display:block;font-weight:400;color:var(--muted);font-size:.78rem}
+.bar button{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px;min-width:40px;min-height:40px;font-size:1.1rem;cursor:pointer}
+.test-note{margin:0;padding:6px 12px;background:#5a2a00;color:#ffd7b0;font-size:.8rem;flex:0 0 auto}
+.test-note[hidden]{display:none}
+main{flex:1;display:flex;flex-direction:column;min-height:0;padding:10px 12px 12px}
+[data-chat-log]{flex:1;min-height:0;overflow:auto;padding:4px 2px;white-space:pre-wrap}
+.entry{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--blue2);overflow-wrap:anywhere;max-width:92%}
+.entry[data-role=guest]{margin-left:auto;background:#24489f}
+.sender{font-weight:700;font-size:.8rem;color:var(--orange2);margin-bottom:3px}
+[data-chat-status]{margin:4px 0;color:var(--orange2);font-size:.85rem;min-height:1em}
+.chat-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chat-chips[hidden]{display:none}
+.chat-chip{background:transparent;color:var(--text);border:1px solid var(--orange);border-radius:999px;padding:6px 12px;font:inherit;font-size:.9rem;cursor:pointer;min-height:36px}
+.chat-chip:hover{background:var(--orange);color:var(--deep)}
+.chat-request{margin:6px 0;padding:10px;border:1px solid var(--orange);border-radius:10px;background:var(--deep)}
+.chat-request label{display:block;margin:6px 0;font-size:.9rem}
+.chat-request input[type=text],.chat-request input[type=email],.chat-request input[type=tel]{display:block;width:100%;margin-top:3px}
+.chat-hint{color:var(--muted);font-size:.85rem}
+form[data-chat-form]{display:flex;gap:6px;align-items:flex-end;margin-top:6px}
+textarea,input{font:inherit;background:var(--deep);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px}
+textarea{flex:1;resize:none;min-height:44px;max-height:120px}
+textarea:focus,input:focus{outline:2px solid var(--orange);border-color:var(--orange)}
+button{font:inherit}
+form[data-chat-form] button,.chat-request button{background:var(--orange);color:var(--deep);border:0;border-radius:10px;font-weight:800;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+form[data-chat-form] button[data-chat-reset]{background:transparent;color:var(--orange2);border:1px solid var(--line)}
+.privacy{margin:6px 0 0;font-size:.72rem;color:var(--muted)}
+.privacy a{color:var(--orange2)}
+</style>
+</head>
+<body>
+<header class="bar">
+ <img src="../sarberki-logo-orange.svg" alt="" width="46" height="32">
+ <h1>Sárberki Horgásztó<small data-subtitle>Kérdezzen bátran!</small></h1>
+ <button type="button" data-close aria-label="Bezárás">✕</button>
+</header>
+<p class="test-note" data-test-note>Tesztüzem – kérjük, ne adjon meg valódi adatot.</p>
+<main>
+ <div data-chat-log role="log" aria-live="polite"></div>
+ <p data-chat-status role="status"></p>
+ <form data-chat-form>
+  <textarea data-chat-input rows="1" maxlength="1000" required aria-label="Üzenet"></textarea>
+  <button type="submit" aria-label="Küldés">➤</button>
+  <button type="button" data-chat-reset aria-label="Új beszélgetés">↺</button>
+ </form>
+ <p class="privacy" data-privacy></p>
+</main>
+<script type="module">
+import {mountChatView} from './chat-view.mjs';
+import {createChatRequestSender,createChatOfferProvider} from './chat-request-client.mjs';
+import {createChatAssistProvider,createChatIntentProvider} from './chat-assist-client.mjs';
+import {widgetLanguage,WIDGET_TEXT,WIDGET_LIVE} from './widget-config.mjs';
+const lang=widgetLanguage(new URLSearchParams(location.search).get('lang'));
+const t=WIDGET_TEXT[lang==='auto'?'hu':lang];
+document.documentElement.lang=lang==='si'?'sl':lang==='auto'?'hu':lang;
+document.querySelector('[data-subtitle]').textContent=t.subtitle;
+document.querySelector('[data-close]').setAttribute('aria-label',t.close);
+document.querySelector('[data-chat-input]').setAttribute('aria-label',t.input);
+document.querySelector('[data-chat-input]').placeholder=t.placeholder;
+document.querySelector('[data-test-note]').textContent=t.testNote;
+document.querySelector('[data-test-note]').hidden=WIDGET_LIVE;
+const privacy=document.querySelector('[data-privacy]');privacy.textContent=t.privacy+' ';
+const link=document.createElement('a');link.href=t.privacyUrl;link.target='_blank';link.rel='noopener';link.textContent=t.privacyLink;privacy.append(link);
+// Close: tell the page that opened the frame (chat-embed.js); it checks that the message comes from this origin.
+document.querySelector('[data-close]').addEventListener('click',()=>{try{parent.postMessage({type:'sarberki-chat:close'},'*');}catch{}});
+// Enter sends, Shift+Enter is a new line (phone keyboards keep their own line break).
+const input=document.querySelector('[data-chat-input]'),form=document.querySelector('[data-chat-form]');
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();form.requestSubmit();}});
+mountChatView(document.querySelector('main'),{audience:'guest',language:lang,requestSender:createChatRequestSender(),offerProvider:createChatOfferProvider(),
+ assistProvider:createChatAssistProvider(),intentProvider:createChatIntentProvider()});
+</script>
+</body>
+</html>

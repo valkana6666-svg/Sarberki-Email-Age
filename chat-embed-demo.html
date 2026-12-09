@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Chat beépítés – próba</title>
+<!-- Owner 2026-12-09: preview of how the chat button will sit on sarberkito.hu. Not the real website; no real data. -->
+<style>
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f1ea;color:#222}
+header{background:#0c2263;color:#fff;padding:18px 20px;border-bottom:4px solid #ff7a00}
+header h1{margin:0;font-size:1.3rem}
+main{max-width:760px;margin:0 auto;padding:20px}
+.card{background:#fff;border-radius:12px;padding:16px 18px;margin:0 0 16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+code{background:#eee;padding:2px 5px;border-radius:5px;font-size:.85rem;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><h1>Sárberki Horgásztó – beépítési próba</h1></header>
+<main>
+ <div class="card"><p><strong>Ez nem a valódi honlap.</strong> Így fog megjelenni a chat a sarberkito.hu oldalain: jobb alul a narancs gomb nyitja.</p>
+ <p>Tesztüzem – ne adjon meg valódi adatot.</p></div>
+ <div class="card"><p>A honlapra ez az egy sor kerül (élesítéskor):</p>
+ <p><code>&lt;script src="https://leafy-chimera-2403e5.netlify.app/chat-embed.js" defer&gt;&lt;/script&gt;</code></p>
+ <p>Nyelv: az oldal nyelve szerint (magyar, német, angol, szlovén). Próba: <a href="?">magyar</a> · <a href="?lang=de">német</a> · <a href="?lang=en">angol</a> · <a href="?lang=sl">szlovén</a></p></div>
+</main>
+<script>
+// Demo only: the ?lang= link stands in for the website's WPML page language.
+(function(){var l=new URLSearchParams(location.search).get('lang');if(l&&/^[a-z]{2}$/.test(l))document.documentElement.lang=l;})();
+</script>
+<script src="./chat-embed.js" defer></script>
+</body>
+</html>

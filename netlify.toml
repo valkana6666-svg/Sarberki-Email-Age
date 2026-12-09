@@ -31,6 +31,12 @@
     Pragma = "no-cache"
     Expires = "0"
 
+# Owner 2026-12-09: the guest chat window may be framed only by the Sárberki website (and this host's own demo page).
+[[headers]]
+  for = "/sarberki-chatbot-project/widget.html"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'self' https://sarberkito.hu https://www.sarberkito.hu"
+
 [[headers]]
   for = "/operator.webmanifest"
   [headers.values]
