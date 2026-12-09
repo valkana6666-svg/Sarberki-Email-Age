@@ -73,6 +73,28 @@ test('live request: live project and tenant, no Previo call (no option write) ev
  assert.equal(push.title,'Sárberki');assert.ok(push.url.startsWith(LIVE_ORIGIN+'/napi-kezelo/'));
 });
 
+test('live chat + LIVE_CHAT_TEST_OPTION=73521: the 48-hour option goes to Previo TEST 73521 only, never 753011 (PERM-20261209-LIVE-CHAT-TEST-OPTION)',async()=>{
+ const env={...base,SUPABASE_URL:LIVE_DB,INTAKE_HMAC_KEY:'ab'.repeat(32),SUPABASE_PUBLISHABLE_KEY:'sb_publishable_live',INTAKE_ACCOUNT_EMAIL:'intake@example.test',
+  INTAKE_ACCOUNT_PASSWORD:'not-a-real-secret',ISOLATED_APPROVAL_ATTESTATION_KEY:'e5'.repeat(32),CHAT_PREVIO_PREFILL:'test-only',PREVIO_WRITE_ENABLED:'sandbox-73521-only',
+  PREVIO_WRITE_PERMISSION_ID:'PERM-20261209-LIVE-CHAT-TEST-OPTION',PREVIO_READ_API_ENABLED:'sandbox-73521-only',PREVIO_API_KEY:'T'.repeat(24),PREVIO_HOTEL_ID:'73521',PREVIO_LIVE_API_KEY:'L'.repeat(24)};
+ const body={consent:true,acceptedTotal:130400,email:'guest@example.test',facts:{arrival:'2027-07-12',departure:'2027-07-15',adults:2,children:0,cabin:'deluxe',name:'Teszt Vendég'},
+  language:'hu',phone:'+36 30 000 0000',transcript:['Deluxe faházat kérnénk július 12–15.']};
+ const run=async e=>{const calls=[];
+  const fetchImpl=async(url,o={})=>{const u=String(url);calls.push({url:u,headers:o.headers||{},body:typeof o.body==='string'?o.body:''});
+   if(u.includes('/auth/v1/token'))return new Response(JSON.stringify({access_token:'jwt'}));
+   if(u.includes('supabase.co'))return new Response(JSON.stringify({caseId:'tm-'+'a'.repeat(24),revision:1}));
+   return new Response('<error/>',{status:500});};
+  const r=await createChatIntakeHandler({env:e,fetchImpl})(req('chat-intake',body));assert.equal(r.status,200);
+  return calls.filter(c=>c.url.includes('previo'));};
+ assert.equal((await run(env)).length,0,'switch off: nothing goes to Previo');
+ const previo=await run({...env,LIVE_CHAT_TEST_OPTION:'73521'});
+ assert.ok(previo.length>0,'switch on: the TEST option path runs');
+ for(const c of previo){
+  assert.doesNotMatch(JSON.stringify(c),/753011|LLLLLLLL/,'never the live property or the live key');
+  assert.match(JSON.stringify(c.headers)+c.body+c.url,/73521|TTTTTTTT/,'TEST property / TEST key only');
+ }
+});
+
 test('the shared decision core accepts the live store tenant (the live e-mail path needs it too), still no foreign tenant',async()=>{
  const {evaluateCentralInquiry}=await import('../shared-core/central-inquiry-decision.mjs');
  assert.doesNotThrow(()=>evaluateCentralInquiry({tenantId:'sarberki-live',message:'Deluxe 2027-07-12 – 2027-07-15, 2 felnőtt'}));

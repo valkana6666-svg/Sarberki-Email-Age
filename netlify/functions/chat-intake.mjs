@@ -115,8 +115,10 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
     transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:site.tenantId,...(chatLog?{transcript:chatLog}:{})});
    // Owner 2026-11-19 (PERM-20261119-CHAT-PREFILL): a confirmed chat booking is pre-filled in Previo TEST as an option.
    let prefill={status:'off'};
-   // Never on the live site: nothing is written to Previo from the live chat (owner 2026-12-09).
-   if(!live&&input.acceptedTotal!==undefined&&created?.caseId){
+   // Live site (PERM-20261209-LIVE-CHAT-TEST-OPTION): availability is READ from the live Previo, the 48-hour option is
+   // written to the TEST property 73521 only, with its own switch LIVE_CHAT_TEST_OPTION=73521 (the writer itself only
+   // ever writes 73521). The live property is never written from here.
+   if((!live||env.LIVE_CHAT_TEST_OPTION==='73521')&&input.acceptedTotal!==undefined&&created?.caseId){
     try{prefill=await prefillChatBooking({env,fetchImpl,tenantId:site.tenantId,caseId:created.caseId,facts:input.facts,name:input.facts?.name,email,phone:phoneOk?input.phone.trim():'',pricing});}catch{prefill={status:'failed'};}
    }
    await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.status==='created'?'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.':'A vendég véglegesítette – jóváhagyás a napi kezelőben.',created?.caseId,site);

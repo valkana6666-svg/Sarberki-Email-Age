@@ -18,21 +18,26 @@ A chat élesben válaszol, ajánlatot ad (szabad hely + ár), és a foglalási i
   - Csak a saját éles adattárba ír (bérlő: `sarberki-live`), a teszt címét és adattárát elutasítja.
 - Ajánlat élesben: a szabad helyet az éles Previóból (753011) csak olvassa, `GET /rest/calendar/availability`, saját olvasókulccsal (`PREVIO_LIVE_API_KEY`, sosem a TEST-kulcs). Az ár a meglévő árlistából jön.
 - Igény élesben: az éles napi kezelőbe kerül. Pushover „Sárberki” címmel, az éles napi kezelő linkjével.
-  - **Previóba élesben semmi nem íródik** (nincs opció-előtöltés), a TEST-kapcsoló megléte esetén sem.
-  - Törzsvendég-ellenőrzés élesben nincs.
+- **Opció (tulajdonos 12-09: „az élesből olvas, és a foglalást a tesztbe írja bele. 48 órás akcióval”, PERM-20261209-LIVE-CHAT-TEST-OPTION):**
+  - a „Foglalás véglegesítése” után egy 48 órás opció kerül a **Previo 73521 TEST**-be, a meglévő úton: idempotens SC-szám, ütközéskezelés, lejárat után automatikus lemondás a tesztoldalról;
+  - kapcsoló: `LIVE_CHAT_TEST_OPTION=73521`;
+  - az éles Previo (753011) írása tilos, később jön, külön engedéllyel.
+- A TEST-opció az éles készletet nem zárolja: a kezelő a végleges foglalást kézzel rögzíti az éles Previóban.
+  - A vendég e-mail-címe és telefonszáma nem kerül a TEST Previóba (csak a név); ezek az éles napi kezelőben látszanak.
+- Törzsvendég-kedvezmény ellenőrzése élesben még nincs: ehhez az éles vendégadatbázis olvasása kell, ez külön kérdés.
 - A „Tesztüzem” felirat csak a teszthoston látszik.
 - Javítva: a közös döntési mag eddig nem ismerte az éles bérlőt (`sarberki-live`). Élesben az e-mailes ügy is elakadt volna.
 
 ### Élesítés előtt kell (sorrendben)
 1. **Éles Supabase telepítése** és mentés/visszaállítás próba (Work + engedély). Benne az intake-fiók az éles adattárban.
-2. **Éles Netlify-oldal:** `SARBERKI_DEPLOYMENT=live`, `SARBERKI_LIVE_ORIGIN`, `SARBERKI_LIVE_SUPABASE_URL`, az intake-kulcsok, az OpenAI-kulcs és a modellek, `PREVIO_LIVE_API_KEY`, `INTAKE_NOTIFY=pushover`. Utoljára `LIVE_CHAT=on`. A kiadás `[netlify-live-release]` jelöléssel épül.
+2. **Éles Netlify-oldal:** `SARBERKI_DEPLOYMENT=live`, `SARBERKI_LIVE_ORIGIN`, `SARBERKI_LIVE_SUPABASE_URL`, az intake-kulcsok, az OpenAI-kulcs és a modellek, `PREVIO_LIVE_API_KEY`, `INTAKE_NOTIFY=pushover`; a TEST-opcióhoz a TEST Previo kulcsa és zárai (`PREVIO_API_KEY`, `PREVIO_HOTEL_ID=73521`, `PREVIO_READ_API_ENABLED`, `PREVIO_WRITE_ENABLED`, `PREVIO_WRITE_PERMISSION_ID`, `CHAT_PREVIO_PREFILL`, `LIVE_CHAT_TEST_OPTION=73521`). Utoljára `LIVE_CHAT=on`. A kiadás `[netlify-live-release]` jelöléssel épül.
 3. **Engedélyek rögzítése a `docs/V1-ALLAPOT.md`-be:**
    - éles Previo-olvasás a vendégajánlathoz (a PERM-20261123-LIVE-SHOW csak a kezelői megjelenítésre szólt);
    - valódi vendégadat fogadása;
    - éles aktiválás.
 4. Adatvédelmi kiegészítés (tervezet lent, jogi átnézés), és a „Powered by Netlify” jelvény kikapcsolása.
 5. **Beillesztés a WordPressbe** (WPCode, lábléc): `<script src="https://<éles chat host>/chat-embed.js" defer></script>`.
-6. **Visszavonás egy lépésben:** a sor kikapcsolása a WPCode-ban, vagy `LIVE_CHAT` törlése + újratelepítés.
+6. **Visszavonás egy lépésben:** a sor kikapcsolása a WPCode-ban, vagy `LIVE_CHAT` törlése + újratelepítés. Az opció külön is kikapcsolható: `LIVE_CHAT_TEST_OPTION` törlése.
 
 ## Adatvédelmi kiegészítés – TERVEZET (jogi átnézésre)
 **HU:** A honlap chatablaka a vendég kérdéseire ad választ. A beírt üzenetet a válasz elkészítéséhez az OpenAI (mesterségesintelligencia-szolgáltató) dolgozza fel, tárolás nélkül („store: false”). A chat sütit nem használ. Foglalási igény leadásakor a megadott nevet, e-mail-címet és telefonszámot az igény intézéséhez kezeljük (jogalap: szerződéskötést megelőző lépések). Megőrzési idő: [tulajdonos tölti ki]. Tárhely- és adatfeldolgozók: Netlify (tárhely), Supabase (igények tárolása), OpenAI (szövegfeldolgozás).
