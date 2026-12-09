@@ -20,7 +20,7 @@ export const PREFILL_OPTION_HOURS=48;
 // Owner 2026-11-26 (PERM-20261126-VOICE-OPTION): the phone assistant uses the same pre-fill with channel 'phone' – own
 // switch VOICE_INTAKE=test-only, Previo source „telefon” and its own staff note.
 export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantId,caseId,facts,name,email,phone,channel='chat',mainNote=null,
- quoteFn=fetchPublicPriceReference,writer=undefined,unitCheckFn=undefined,historyFn=undefined,collideFn=undefined,collisionPauseMs=1500,pricing=null,now=()=>Date.now()}={}){
+ mirrorContact=false,quoteFn=fetchPublicPriceReference,writer=undefined,unitCheckFn=undefined,historyFn=undefined,collideFn=undefined,collisionPauseMs=1500,pricing=null,now=()=>Date.now()}={}){
  if(!['chat','phone','email'].includes(channel))return {status:'off'};
  // Owner 2026-12-07 (PERM-20261207-EMAIL-AUTO): the automatic e-mail TEST chain – own switch EMAIL_AUTO=test-only.
  const switchFor={chat:'CHAT_PREVIO_PREFILL',phone:'VOICE_INTAKE',email:'EMAIL_AUTO'}[channel]; // each channel only its own switch
@@ -38,7 +38,10 @@ export async function prefillChatBooking({env,fetchImpl=globalThis.fetch,tenantI
  if(quote?.status!=='public_reference'||!Number.isSafeInteger(quote.accommodation)||quote.accommodation<=0||quote.cabin!==input.cabin)return {status:'failed',reason:'PRICE'};
  const mail=String(email||'').trim().toLowerCase(),tel=String(phone||'').trim();
  // Contact data to Previo: TEST test-pair senders only (AGENTS: no real guest data on TEST).
- const contact=isTestGuestSender(mail)?{email:mail,phone:/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(tel)?tel:null}:null;
+ // Owner 2026-12-09 (PERM-20261209-LIVE-CHAT-TEST-OPTION): a booking from the LIVE website chat is mirrored into TEST
+ // with the guest's full contact (mirrorContact, set only by the live chat-intake path with its own switch).
+ const okPhone=/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(tel)?tel:null,okMail=/^[^\s@<>"(),;:]{1,64}@[^\s@<>"(),;:]{1,190}\.[A-Za-z]{2,}$/.test(mail)?mail:null;
+ const contact=isTestGuestSender(mail)?{email:mail,phone:okPhone}:mirrorContact===true&&(okMail||okPhone)?{email:okMail,phone:okPhone}:null;
  const values={arrival:input.arrival,departure:input.departure,adults:String(input.adults),children:String(input.children.length),child_ages:input.children.join(',')};
  const note=channel==='email'?EMAIL_NOTE+weeklyNote(quote)+priceBreakdownNote(quote):(channel==='phone'?PHONE_NOTE.replace('Telefonról érkezett.','Telefonról érkezett.'+returningSentence(returning,quote))+weeklyNote(quote):prefillNote(returning,quote))+priceBreakdownNote(quote);
  // P0 collision safety (owner 2026-12-01): each unit is checked fresh just before the write. If Previo still refuses the

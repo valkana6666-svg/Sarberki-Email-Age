@@ -2,7 +2,7 @@
 // request to the live daily view. Off by default (LIVE_CHAT=on), never the TEST project or key, no Previo write.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,writeFileSync,readdirSync,rmSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,readdirSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
@@ -87,12 +87,26 @@ test('live chat + LIVE_CHAT_TEST_OPTION=73521: the 48-hour option goes to Previo
   const r=await createChatIntakeHandler({env:e,fetchImpl})(req('chat-intake',body));assert.equal(r.status,200);
   return calls.filter(c=>c.url.includes('previo'));};
  assert.equal((await run(env)).length,0,'switch off: nothing goes to Previo');
+ assert.match(readFileSync(new URL('../netlify/functions/chat-intake.mjs',import.meta.url),'utf8'),/prefillChatBooking\(\{env,fetchImpl,tenantId:site\.tenantId,mirrorContact:live,/);
  const previo=await run({...env,LIVE_CHAT_TEST_OPTION:'73521'});
  assert.ok(previo.length>0,'switch on: the TEST option path runs');
  for(const c of previo){
   assert.doesNotMatch(JSON.stringify(c),/753011|LLLLLLLL/,'never the live property or the live key');
   assert.match(JSON.stringify(c.headers)+c.body+c.url,/73521|TTTTTTTT/,'TEST property / TEST key only');
  }
+});
+
+test('mirror booking: the live chat writes the full guest contact into the TEST option; elsewhere only the test pair',async()=>{
+ const {prefillChatBooking}=await import('../shared-core/server-chat-prefill.mjs');
+ const run=async(mirrorContact,email)=>{let got;
+  const writer={createOption:async a=>{got=a;return {resId:1,unit:'1',optionExpiresUtc:'2027-07-01T00:00:00Z'};},modifyBooking:async()=>{},cancelOwnOption:async()=>{}};
+  await prefillChatBooking({env:{CHAT_PREVIO_PREFILL:'test-only'},tenantId:'sarberki-live',caseId:'tm-'+'a'.repeat(24),mirrorContact,
+   facts:{arrival:'2027-07-12',departure:'2027-07-15',adults:2,children:0,cabin:'deluxe'},name:'Minta Vendég',email,phone:'+36 30 000 0000',
+   writer,unitCheckFn:async()=>({status:'free'}),collideFn:null,historyFn:null});
+  return got?.contact;};
+ assert.deepEqual(await run(true,'guest@example.test'),{email:'guest@example.test',phone:'+36 30 000 0000'});
+ assert.equal(await run(false,'guest@example.test'),null,'TEST chat: real-looking contact stays out');
+ assert.equal(await run('yes','guest@example.test'),null,'only an exact true');
 });
 
 test('the shared decision core accepts the live store tenant (the live e-mail path needs it too), still no foreign tenant',async()=>{

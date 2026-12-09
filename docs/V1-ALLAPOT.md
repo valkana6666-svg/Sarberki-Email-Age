@@ -149,3 +149,9 @@ Frissítve: 2026-12-02. Teljes előzmény, minden engedély és eredmény szó s
   - **Kockázat:** a TEST-opció az éles készletet nem zárolja, ezért a kezelő foglal kézzel az éles Previóban.
   - **Zárás:** `LIVE_CHAT_TEST_OPTION` törlése + újratelepítés.
 - 2026-12-09 PERM-20261209-LIVE-CHAT-TEST-OPTION megvalósítva (bekapcsolva NINCS, élesítésre vár). A `chat-intake` élesben `LIVE_CHAT_TEST_OPTION=73521` mellett a meglévő TEST-opcióúton ír: 48 óra, SC-szám, ütközéskezelés, csak 73521. Teszt: a kapcsoló nélkül Previo-hívás nincs; bekapcsolva csak 73521 / TEST-kulcs, 753011 és az éles kulcs soha. live-chat-20261209 7/7, npm test 3213/3213.
+- **ELŐZETES – PERM-20261209-LIVE-CHAT-TEST-OPTION kiegészítés (tulajdonos, Claude-munkamenet 2026-12-09, megvalósítás ELŐTT):** „ha a chatbotról jön az élesítés után a foglalás, akkor a vendégadatot beírhatja a teszt környezetbe teljes mértékben … a foglalás az élesnek a tükörképe legyen, az éles previoban még nem foglaljon”.
+  - **Engedély:** az éles honlapi chatből jövő foglalás 48 órás TEST-opciójába (73521) a vendég teljes neve, e-mail-címe és telefonszáma is bekerül.
+  - **Kapcsolók:** a `LIVE_CHAT_TEST_OPTION=73521` és a meglévő `PREVIO_SEND_GUEST_CONTACT` kapcsoló.
+  - **Változatlan:** az éles Previo írása tilos. A TEST-oldal saját chatjére továbbra is csak a tesztpár elérhetősége kerül. GitHubra/#9-be vendégadat nem kerül.
+  - **Átállás az éles írásra:** csak rövid hibátlan próbaüzem után, külön éles írási engedéllyel.
+- 2026-12-09 tükörfoglalás megvalósítva (nincs bekapcsolva). `prefillChatBooking` `mirrorContact`: kizárólag az éles chat-intake állítja be. Az éles chatből jövő TEST-opcióba (73521) a teljes név, e-mail és telefon is bekerül. A TEST-oldal saját chatjére változatlanul csak a tesztpár elérhetősége. live-chat-20261209 8/8, npm test 3214/3214.

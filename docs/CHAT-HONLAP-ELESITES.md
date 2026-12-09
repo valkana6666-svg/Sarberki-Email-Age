@@ -23,14 +23,15 @@ A chat élesben válaszol, ajánlatot ad (szabad hely + ár), és a foglalási i
   - kapcsoló: `LIVE_CHAT_TEST_OPTION=73521`;
   - az éles Previo (753011) írása tilos, később jön, külön engedéllyel.
 - A TEST-opció az éles készletet nem zárolja: a kezelő a végleges foglalást kézzel rögzíti az éles Previóban.
-  - A vendég e-mail-címe és telefonszáma nem kerül a TEST Previóba (csak a név); ezek az éles napi kezelőben látszanak.
+  - Tükörfoglalás (tulajdonos 12-09): a TEST-opcióba a vendég teljes neve, e-mail-címe és telefonszáma is bekerül (`PREVIO_SEND_GUEST_CONTACT` kapcsolóval).
+- Menet: rövid próbaüzem az éles oldalon (olvasás élesből, írás TEST-be). Ha hibátlan, átállás az éles Previo-írásra, külön éles írási engedéllyel.
 - Törzsvendég-kedvezmény ellenőrzése élesben még nincs: ehhez az éles vendégadatbázis olvasása kell, ez külön kérdés.
 - A „Tesztüzem” felirat csak a teszthoston látszik.
 - Javítva: a közös döntési mag eddig nem ismerte az éles bérlőt (`sarberki-live`). Élesben az e-mailes ügy is elakadt volna.
 
 ### Élesítés előtt kell (sorrendben)
 1. **Éles Supabase telepítése** és mentés/visszaállítás próba (Work + engedély). Benne az intake-fiók az éles adattárban.
-2. **Éles Netlify-oldal:** `SARBERKI_DEPLOYMENT=live`, `SARBERKI_LIVE_ORIGIN`, `SARBERKI_LIVE_SUPABASE_URL`, az intake-kulcsok, az OpenAI-kulcs és a modellek, `PREVIO_LIVE_API_KEY`, `INTAKE_NOTIFY=pushover`; a TEST-opcióhoz a TEST Previo kulcsa és zárai (`PREVIO_API_KEY`, `PREVIO_HOTEL_ID=73521`, `PREVIO_READ_API_ENABLED`, `PREVIO_WRITE_ENABLED`, `PREVIO_WRITE_PERMISSION_ID`, `CHAT_PREVIO_PREFILL`, `LIVE_CHAT_TEST_OPTION=73521`). Utoljára `LIVE_CHAT=on`. A kiadás `[netlify-live-release]` jelöléssel épül.
+2. **Éles Netlify-oldal:** `SARBERKI_DEPLOYMENT=live`, `SARBERKI_LIVE_ORIGIN`, `SARBERKI_LIVE_SUPABASE_URL`, az intake-kulcsok, az OpenAI-kulcs és a modellek, `PREVIO_LIVE_API_KEY`, `INTAKE_NOTIFY=pushover`; a TEST-opcióhoz a TEST Previo kulcsa és zárai (`PREVIO_API_KEY`, `PREVIO_HOTEL_ID=73521`, `PREVIO_READ_API_ENABLED`, `PREVIO_WRITE_ENABLED`, `PREVIO_WRITE_PERMISSION_ID`, `CHAT_PREVIO_PREFILL`, `PREVIO_SEND_GUEST_CONTACT`, `LIVE_CHAT_TEST_OPTION=73521`). Utoljára `LIVE_CHAT=on`. A kiadás `[netlify-live-release]` jelöléssel épül.
 3. **Engedélyek rögzítése a `docs/V1-ALLAPOT.md`-be:**
    - éles Previo-olvasás a vendégajánlathoz (a PERM-20261123-LIVE-SHOW csak a kezelői megjelenítésre szólt);
    - valódi vendégadat fogadása;
