@@ -4,7 +4,7 @@
 // assist as the chatbot – no second decision engine. Stateless: each call replays the caller's utterances of the call
 // (from the provider's transcript or the tool arguments), so nothing is stored. No write, request, e-mail or booking.
 import {createHmac,timingSafeEqual} from 'node:crypto';
-import {createChatInquirySession} from '../sarberki-chatbot-project/chat-session.mjs';
+import {createChatInquirySession,shortTurnKind} from '../sarberki-chatbot-project/chat-session.mjs';
 import {requestFacts} from '../sarberki-chatbot-project/chat-request-client.mjs';
 import {hotTubWished,withoutPhoneQuestion} from '../sarberki-chatbot-project/chat-view.mjs';
 import {normalizeSpoken,speakNumbersHu} from './voice-normalize.mjs';
@@ -20,6 +20,7 @@ import {chatbotReply} from '../chatbot-v1.mjs';
 import {fishingQuestion} from '../fishing-rules.mjs';
 const cabinPriceQuestion=t=>chatbotReply({message:t}).intent==='price';
 
+const PHONE_THANKS={hu:'Szívesen! Van még valamiben segíthetek?',de:'Gern geschehen! Kann ich Ihnen noch bei etwas helfen?',en:'You are welcome! Can I help you with anything else?',si:'Ni za kaj! Vam lahko še s čim pomagam?'};
 const MAX_UTTERANCES=40,MAX_LEN=1000;
 
 // The caller's own utterances, oldest first. Retell sends the call with its transcript; a tool may also pass them as
@@ -69,8 +70,12 @@ const SAY={hu:[[/7=6 kedvezmény/gu,'kedvezmény: minden hetedik éjszaka ingyen
 const dropPlaceholders=(t,lang)=>{for(const p of [...(PLACEHOLDER[lang]||[]),...(PLACEHOLDER.hu||[])])t=t.split(p).join('');return t;};
 // Owner's call 2026-12-08: „5 000/2 500 forint” was read as one jumble – a pair of numbers is said with „illetve”.
 const PAIR={hu:', illetve ',de:' bzw. ',en:' and ',si:' oziroma '};
+const WEB={hu:'a Sárberki honlapján olvasható',de:'auf der Sárberki-Webseite',en:'on the Sárberki website',si:'na spletni strani Sárberki'};
 export function speakable(text,max=700,lang='hu'){
  text=String(text||'').replace(/(\d)\s*\/\s*(?=\d)/g,'$1'+(PAIR[lang]||PAIR.hu));
+ // Owner's call 2026-12-10: a web address came out on the phone as „…igen.hu/sarberki-horgaszto-…”. A link is never read
+ // out: the caller hears where to find it.
+ text=text.replace(/https?:\/\/[^\s)]+?(?=[.,;!?]?(?:\s|$))/g,WEB[lang]||WEB.hu);
  text=speechify(dropPlaceholders(String(text||'').replace(CUT,''),lang),lang);
  for(const [re,to] of SAY[lang]||[])text=text.replace(re,to);
  if(lang==='hu')text=speakNumbersHu(text);
@@ -381,6 +386,9 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
   const tq=fishingQuestion(last,lang)?.spokenTickets;
   if(tq){text=tq;source='fishing_tickets';maxLen=900;}
  }
+ // Owner's call 2026-12-10: „Köszönöm.” at the end was joined with the earlier question and got the VIP cabin text again.
+ // A plain thank-you outside a stay is a short, polite close on the phone – no model call, nothing repeated.
+ if(source==='engine'&&!r.decision&&!r.noAssist&&shortTurnKind(last)==='thanks'){text=PHONE_THANKS[lang]||PHONE_THANKS.hu;source='thanks';}
  if((sideQuestion||!r.decision&&!r.noAssist)&&source==='engine'&&assistFn){
   // The caller's last words (speech is split into fragments), so „… a normál tóra. Minden négy napra.” is one question.
   // Only a short fragment („Minden négy napra.”) is joined with the caller's previous words; a full question stands alone
