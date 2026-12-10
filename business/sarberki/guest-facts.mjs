@@ -10,6 +10,7 @@
 // specific answer (cabin-descriptions.mjs) replaces the general line; washing machine and dishwasher only in the VIP.
 import {BUSINESS} from '../../business-config.mjs';
 import {cabinFactAnswers} from './cabin-descriptions.mjs';
+import {TARIFF_2027} from '../../price-source/yearly-fishing-camping.mjs';
 
 export const GUEST_FACTS_VERSION='2026-12-10.1';
 const O=BUSINESS.operationalRules;
@@ -38,6 +39,9 @@ const LAYOUT_REST={
  split:{hu:'A családi faházak és a Deluxe faházak is egymás mellett vannak.',de:'Auch die Familienhäuser und die Deluxe-Häuser stehen jeweils nebeneinander.',en:'The Family cabins and the Deluxe cabins also stand side by side.',si:'Tudi družinske hiške in hiške Deluxe stojijo druga ob drugi.'},
  vip:{hu:'A családi, az osztott és a Deluxe faházak csoportonként egymás mellett vannak.',de:'Die Familien-, geteilten und Deluxe-Häuser stehen jeweils gruppenweise nebeneinander.',en:'The Family, split and Deluxe cabins stand side by side in their groups.',si:'Družinske, deljene in hiške Deluxe stojijo po skupinah druga ob drugi.'}};
 const SMALL=/különálló|kulonallo|két\s*fős\s*ház|ket\s*fos\s*haz|kétszemélyes\s*(?:fa)?ház|separate\s+(?:cabin|house)|separates?\s+haus|samostojn/iu;
+const CAMPING=/kemping|camping|campen|kamp(?:ing|iran|u|a)?(?!\p{L})|campsite|campground|sátor|sator|sátr|satr|lakókocsi|lakokocsi|lakóautó|lakoauto|wohnmobil|wohnwagen|zelt|caravan|motorhome|\btent\b|šotor|sotor|avtodom|prikolic/iu;
+const CAMP_PRICE=/mennyi|mennyibe|(?<!\p{L})ár(?:a|at|ak|ai|ok)?(?!\p{L})|(?<!\p{L})ar(?:a|ak|ai)?(?!\p{L})|díj|dij|kerül|kerul|price|cost|how\s+much|fee|preis|kost|gebühr|cena|cene|koliko|stane/iu;
+const C27=TARIFF_2027.camping,ci=C27.perItemDay;
 const BOOKING_WISH=/szeretn|foglal|kérn|kérünk|kerunk|book|buchen|reserv|rezerv/iu;
 export const GUEST_FACTS=Object.freeze([
  {id:'wifi',approved:'owner 2026-11-29 (#9 7253709816; 11-28, 11-18)',
@@ -144,11 +148,18 @@ export const GUEST_FACTS=Object.freeze([
  // Owner 2026-12-10: „2026-ban már nincsen kemping … kempingünk csak 2027-től van” (no 2026 prices needed); the
  // campsite facts dictated the same day. No camping prices are said; the dog fee is the cabins' 2027 fee (owner 2026-12-10).
  {id:'camping',approved:'owner 2026-12-10 (Claude session): from 2027, March–November, 24 h, opposite the cabins across the lake, ~10 m from the shore, electricity, water, separate washroom and shower, dogs and motorhomes welcome',
-  ask:/kemping|camping|campen|kamp(?:ing|iran|u|a)?(?!\p{L})|campsite|campground|sátor|sator|sátr|satr|lakókocsi|lakokocsi|lakóautó|lakoauto|wohnmobil|wohnwagen|zelt|caravan|motorhome|\btent\b|šotor|sotor|avtodom|prikolic/iu,
-  text:{hu:`Kempingünk 2027-től lesz, márciustól novemberig, éjjel-nappal nyitva. A faházakkal szemben, a tó túloldalán, a tóparttól körülbelül tíz méterre található. Van áram és víz, a kemping vendégeinek külön mosdó és zuhanyzó van. Lakóautóval is lehet jönni, kutyát is lehet hozni, állatonként és naponta ${n(fee27)} forintért, ugyanúgy, mint a faházakba. 2026-ban nincs kemping.`,
-   de:`Unseren Campingplatz gibt es ab 2027, geöffnet von März bis November rund um die Uhr. Er liegt gegenüber den Häusern auf der anderen Seite des Sees, etwa zehn Meter vom Ufer. Es gibt Strom und Wasser sowie eigene Waschräume und Duschen für die Campinggäste. Wohnmobile sind willkommen, Hunde dürfen mitkommen (${n(fee27).replace(' ','.')} Ft pro Tier und Tag, wie in den Häusern). 2026 gibt es keinen Campingplatz.`,
-   en:`Our campsite opens from 2027, from March to November, open 24 hours a day. It is opposite the cabins, on the other side of the lake, about ten metres from the shore. There is electricity and water, and separate washrooms and showers for campers. Motorhomes are welcome and dogs are allowed (${n(fee27).replace(' ',',')} HUF per pet per day, as in the cabins). There is no campsite in 2026.`,
-   si:`Kamp bomo imeli od leta 2027, odprt od marca do novembra, 24 ur na dan. Leži nasproti hišk, na drugi strani jezera, približno deset metrov od obale. Na voljo sta elektrika in voda ter ločene umivalnice in prhe za goste kampa. Avtodomi so dobrodošli, psi so dovoljeni (${n(fee27).replace(' ','.')} Ft na žival na dan, kot v hiškah). V letu 2026 kampa ni.`}},
+  ask:t=>CAMPING.test(t)&&!CAMP_PRICE.test(t),
+  text:{hu:`Kempingünk 2027-től lesz, márciustól novemberig, éjjel-nappal nyitva. A faházakkal szemben, a tó túloldalán, a tóparttól körülbelül tíz méterre található. Van áram és víz, a kemping vendégeinek külön mosdó és zuhanyzó van. Lakóautóval is lehet jönni, kutyát is lehet hozni, állatonként és naponta ${n(fee27)} forintért, ugyanúgy, mint a faházakba. 2026-ban nincs kemping. Ha kéri, elmondom a díjakat.`,
+   de:`Unseren Campingplatz gibt es ab 2027, geöffnet von März bis November rund um die Uhr. Er liegt gegenüber den Häusern auf der anderen Seite des Sees, etwa zehn Meter vom Ufer. Es gibt Strom und Wasser sowie eigene Waschräume und Duschen für die Campinggäste. Wohnmobile sind willkommen, Hunde dürfen mitkommen (${n(fee27).replace(' ','.')} Ft pro Tier und Tag, wie in den Häusern). 2026 gibt es keinen Campingplatz. Die Preise nenne ich gern.`,
+   en:`Our campsite opens from 2027, from March to November, open 24 hours a day. It is opposite the cabins, on the other side of the lake, about ten metres from the shore. There is electricity and water, and separate washrooms and showers for campers. Motorhomes are welcome and dogs are allowed (${n(fee27).replace(' ',',')} HUF per pet per day, as in the cabins). There is no campsite in 2026. I can tell you the fees.`,
+   si:`Kamp bomo imeli od leta 2027, odprt od marca do novembra, 24 ur na dan. Leži nasproti hišk, na drugi strani jezera, približno deset metrov od obale. Na voljo sta elektrika in voda ter ločene umivalnice in prhe za goste kampa. Avtodomi so dobrodošli, psi so dovoljeni (${n(fee27).replace(' ','.')} Ft na žival na dan, kot v hiškah). V letu 2026 kampa ni. Cene vam rad povem.`}},
+ // Owner 2026-12-10: „ha kempingről kérdeznek, akkor az alapdíjakat igen” – the 2027 base fees (price list 2026-09-30).
+ {id:'campingPrices',approved:'owner 2026-12-10 (Claude session); fees: TARIFF_2027.camping (Rezidencia 96 Kft., 2026-09-30)',
+  ask:t=>CAMPING.test(t)&&CAMP_PRICE.test(t),
+  text:{hu:`A kemping alapdíjai 2027-ben, naponta: személyenként ${n(C27.perPersonDay)} Ft; sátor, lakókocsi, autó vagy motor ${n(ci.tent)} Ft; lakóautó ${n(ci.motorhome)} Ft; áram ${n(ci.electricity)} Ft; kutya ${n(fee27)} Ft. Az idegenforgalmi adó nincs benne.`,
+   de:`Grundpreise des Campingplatzes 2027 pro Tag: ${n(C27.perPersonDay).replace(' ','.')} Ft pro Person; Zelt, Wohnwagen, Auto oder Motorrad ${n(ci.tent).replace(' ','.')} Ft; Wohnmobil ${n(ci.motorhome).replace(' ','.')} Ft; Strom ${n(ci.electricity).replace(' ','.')} Ft; Hund ${n(fee27).replace(' ','.')} Ft. Die Kurtaxe ist nicht enthalten.`,
+   en:`Campsite base fees in 2027, per day: ${n(C27.perPersonDay).replace(' ',',')} HUF per person; tent, caravan, car or motorbike ${n(ci.tent).replace(' ',',')} HUF; motorhome ${n(ci.motorhome).replace(' ',',')} HUF; electricity ${n(ci.electricity).replace(' ',',')} HUF; dog ${n(fee27).replace(' ',',')} HUF. The tourist tax is not included.`,
+   si:`Osnovne cene kampa v letu 2027 na dan: ${n(C27.perPersonDay).replace(' ','.')} Ft na osebo; šotor, počitniška prikolica, avto ali motor ${n(ci.tent).replace(' ','.')} Ft; avtodom ${n(ci.motorhome).replace(' ','.')} Ft; elektrika ${n(ci.electricity).replace(' ','.')} Ft; pes ${n(fee27).replace(' ','.')} Ft. Turistična taksa ni vključena.`}},
  // Owner 2026-12-10: „a ház közvetlenül a tóparton van, egy sétáló út választja el a tóparttól” – every distance question.
  {id:'lakeDistance',approved:'owner 2026-12-10 (Claude session)',
   ask:t=>LAKE.test(t)&&!SMALL.test(t),

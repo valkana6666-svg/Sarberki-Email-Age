@@ -27,3 +27,10 @@ test('a description question never gets the layout (owner 2026-12-10)',async()=>
   assert.doesNotMatch(await say(q),/egymás mellett|legelső faház|tóparton/,q);
  assert.match(await say('Hol vannak a Deluxe faházak?'),/^A négy Deluxe faház egymás mellett/);
 });
+test('campsite: description offers the fees; a price question or „igen” gets the 2027 base fees (owner 2026-12-10)',async()=>{
+ assert.match(await say('Van kemping?'),/2027-től.*márciustól novemberig.*tíz méterre.*két ezer száz forintért.*Ha kéri, elmondom a díjakat\.$/);
+ const fees=/^A kemping alapdíjai 2027-ben, naponta: személyenként ezernyolcszázötven forint; sátor, lakókocsi, autó vagy motor két ezer kétszáz forint; lakóautó három ezer hatszáz forint; áram két ezer hatszáz forint; kutya két ezer száz forint\. Az idegenforgalmi adó nincs benne\.$/;
+ assert.match(await say('Mennyibe kerül a kemping?'),fees);
+ const y=await voiceTurn({utterances:['Van kemping?','Igen, kérem.']});assert.equal(y.source,'camping_prices');assert.match(y.reply,fees);
+ assert.notEqual((await voiceTurn({utterances:['Van wifi?','Igen.']})).source,'camping_prices');
+});

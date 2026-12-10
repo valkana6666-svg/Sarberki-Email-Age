@@ -18,6 +18,7 @@ import {isStaffRequest,staffAnswer} from './staff-transfer.mjs';
 import {callTubState,tubDays,tubPricePer24h,isTubTurn,isTubRequest,tubTexts,parseTubRequest,tubReply,outsideDays,tubDayList,namedDays} from './voice-tub.mjs';
 import {chatbotReply} from '../chatbot-v1.mjs';
 import {fishingQuestion} from '../fishing-rules.mjs';
+import {guestFact,guestFactAnswers} from '../business/sarberki/guest-facts.mjs';
 const cabinPriceQuestion=t=>chatbotReply({message:t}).intent==='price';
 
 const PHONE_THANKS={hu:'Szívesen! Van még valamiben segíthetek?',de:'Gern geschehen! Kann ich Ihnen noch bei etwas helfen?',en:'You are welcome! Can I help you with anything else?',si:'Ni za kaj! Vam lahko še s čim pomagam?'};
@@ -415,6 +416,9 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  if(source==='engine')text=withoutPhoneQuestion(text,lang);
  // After the booking is saved (the agent passes booked:true) the offer is never followed by „would you like to book?”.
  if(booked)text=String(text).replace(new RegExp('\\s*(?:'+Object.values(ASK_BOOK).map(x=>x.replace(/[?]/g,'\\?')).join('|')+')\\s*$'),'');
+ // Owner 2026-12-10: the campsite answer offers the fees („Ha kéri, elmondom a díjakat.”) – „Igen.” right after it gets them.
+ const prevSaid=utterances.length>1?normalizeSpoken(utterances.at(-2)):'';
+ if(!booked&&YES_ONLY.test(last)&&prevSaid&&guestFactAnswers(prevSaid,lang).includes(guestFact('camping',lang))){text=guestFact('campingPrices',lang);source='camping_prices';}
  return {reply:speakable(text,maxLen,lang),language:lang,source,
   facts:{arrival:snap.dates?.arrival??null,departure:snap.dates?.departure??null,adults:Number.isInteger(snap.adults)?snap.adults:null,
    children:Number.isInteger(snap.children)?snap.children:null,cabin:snap.cabin||null},
