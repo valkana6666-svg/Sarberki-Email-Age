@@ -123,8 +123,28 @@ export function normalizeSpokenSi(text){
 
 // All four: the rules use language-specific words, so they do not disturb one another.
 // Misheard cabin names (speech-to-text): „de lux”, „de luks”, „dilux” → Deluxe; „víp”, „v i p” → VIP.
+// Owner 2026-12-10 („Dénusz, Linux, Csonádi … ami hasonló hangalakú, azt mind a megfelelő házhoz csatolja”): a word that
+// sounds close to a cabin name is the cabin. Known mishearings count anywhere (with a Hungarian suffix too); any other
+// near word (at most 2 sound changes) counts only right before „faház / ház / apartman”, so ordinary words stay as said.
+const CABIN_KEYS=[['Deluxe','deluksz'],['Családi','csaladi'],['Osztott','oszot'],['Különálló','kulonalo']];
+const CABIN_HEARD=[['Deluxe',/^(?:denusz|denux|linux|linuksz|delusz|deluksz|delux|dilux|telux)/],['Családi',/^(?:csonadi|csanadi|csaladi|csalladi)/],['VIP',/^(?:vip|wip|fip)$/]];
+const HOUSE_NEXT=/^[\s-]*(?:fa)?h[áa]z|^[\s-]*apartman/iu;
+function soundKey(w){return w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/x/g,'ksz').replace(/ks(?!z)/g,'ksz').replace(/(.)\1+/g,'$1');}
+function editDistance(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
+export function soundAlikeCabins(text){
+ return String(text||'').replace(/(?<![\p{L}\d])(\p{L}{3,})(?![\p{L}\d])/gu,(w,_x,off,all)=>{
+  if(/^(?:deluxe|csal[aá]di|vip(?!\p{L})|osztott|k[uü]l[oö]n[aá]ll[oó])/iu.test(w))return w;
+  const k=soundKey(w),houseNext=HOUSE_NEXT.test(all.slice(off+w.length,off+w.length+12));
+  for(const [name,re] of CABIN_HEARD){
+   if(!re.test(k)||name==='VIP'&&!houseNext)continue;
+   const m=k.match(re)[0];return name+(k.length>m.length&&!houseNext?'-'+k.slice(m.length):'');}
+  if(!houseNext||k.length<5)return w;
+  for(const [name,key] of CABIN_KEYS)if(name.toLowerCase()!==w.toLowerCase()&&editDistance(k,key)<=2)return name;
+  return w;});
+}
 export function normalizeCabinNames(text){
- return String(text||'').replace(/(?<!\p{L})(?:de|di)[\s-]?lu(?:x|ks|kse|xe)(?!\p{L})/giu,'Deluxe').replace(/(?<!\p{L})(?:v[\s.]?i[\s.]?p|víp|vájp)(?!\p{L})/giu,'VIP');
+ return soundAlikeCabins(String(text||'')).replace(/(?<!\p{L})(?:de|di)[\s-]?lu(?:x|ks|kse|xe)(?!\p{L})/giu,'Deluxe').replace(/(?<!\p{L})(?:v[\s.]?i[\s.]?p|víp|vájp)(?!\p{L})/giu,'VIP');
 }
 export function normalizeSpoken(text){
  text=normalizeCabinNames(text);

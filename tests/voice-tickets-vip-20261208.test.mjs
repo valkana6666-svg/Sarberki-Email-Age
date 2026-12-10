@@ -15,10 +15,14 @@ test('phone: a ticket question gets both lakes, each ticket with the adult and t
  assert.doesNotMatch(r.reply,/\/|rendre|bérlet/);
 });
 
-test('phone: other tickets → the three passes of both lakes',async()=>{
+// Owner 2026-12-10 (replaces 12-08 for the phone): „other tickets” = the short tickets not said yet, the passes named;
+// the pass prices come on „igen” or on a pass question.
+test('phone: other tickets → the short tickets, the passes named; a pass question → the three passes of both lakes',async()=>{
  const r=await voiceTurn({utterances:['Vannak még másfajta horgászjegyek is?'],language:'hu'});
- assert.match(r.reply,/első féléves bérlet felnőtteknek negyvenhárom ezer forint/);assert.match(r.reply,/második féléves bérlet felnőtteknek ötvenhárom ezer forint/);
- assert.match(r.reply,/Rekord tó: éves bérlet felnőtteknek százhuszonkilenc ezer forint/);
+ assert.match(r.reply,/tizenkét órás jegy.*huszonnégy órás jegy.*heti jegy/);assert.match(r.reply,/Éves és féléves bérlet is van/);
+ const p=await voiceTurn({utterances:['Mennyibe kerül a horgászbérlet?'],language:'hu'});
+ assert.match(p.reply,/első féléves bérlet felnőtteknek negyvenhárom ezer forint/);assert.match(p.reply,/második féléves bérlet felnőtteknek ötvenhárom ezer forint/);
+ assert.match(p.reply,/Rekord tó: éves bérlet felnőtteknek százhuszonkilenc ezer forint/);
 });
 
 test('a number pair with a slash is said with „illetve”',()=>{

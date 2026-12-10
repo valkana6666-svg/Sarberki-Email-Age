@@ -382,8 +382,12 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  // record lake was cut off by the phone length limit. A plain ticket question is answered from the approved ticket table,
  // lake by lake, each ticket with the adult and the child price by name; this answer may be longer than other replies.
  let maxLen=450;
- if(!booked&&(sideQuestion||!r.decision&&!r.noAssist)&&source!=='tub'){
-  const tq=fishingQuestion(last,lang)?.spokenTickets;
+ if(!booked&&source!=='tub'&&(sideQuestion||!r.decision&&!r.noAssist||!r.decision&&YES_ONLY.test(last))){
+  // Owner's call 2026-12-10: what was already said about tickets in this call is not said again (see fishing-rules).
+  const told=[];let offeredPasses=false;
+  for(const u of utterances.slice(0,-1)){const q=fishingQuestion(normalizeSpoken(u),lang,{told:[...told]});if(q?.spokenTickets){told.push(...q.saidTickets);offeredPasses=/bérlet is van|Halbjahreskarten|half-year passes|polletna karta/.test(q.spokenTickets);}else if(String(u).trim())offeredPasses=false;}
+  // „Igen, kérem.” right after the passes were offered → the pass prices.
+  const tq=YES_ONLY.test(last)?(offeredPasses?fishingQuestion('horgász bérlet ára',lang)?.spokenTickets:null):fishingQuestion(last,lang,{told})?.spokenTickets;
   if(tq){text=tq;source='fishing_tickets';maxLen=900;}
  }
  // Owner's call 2026-12-10: „Köszönöm.” at the end was joined with the earlier question and got the VIP cabin text again.

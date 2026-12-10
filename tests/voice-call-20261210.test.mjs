@@ -15,3 +15,21 @@ test('a real question after the thanks still gets an answer',async()=>{
  const r=await voiceTurn({utterances:['Köszönöm.','A VIP faház milyen felszereltségű?']});
  assert.notEqual(r.source,'thanks');
 });
+import {normalizeSpoken} from '../shared-core/voice-normalize.mjs';
+import {fishingQuestion} from '../fishing-rules.mjs';
+test('sound-alike cabin names go to the right cabin (owner 2026-12-10)',()=>{
+ for(const [said,cabin] of [['a Dénusz-faházba hány fő fér el?','Deluxe'],['A Linux faház milyen?','Deluxe'],['A Linuxban hány fő fér?','Deluxe'],['A Csonádi faházat kérnénk','Családi'],
+  ['a Csonádiba mennénk','Családi'],['Az Oszott apartman','Osztott'],['Fip faház','VIP'],['vipp faház','VIP'],['a családos faház','Családi']])assert.match(normalizeSpoken(said),new RegExp(cabin),said);
+ for(const said of ['különböző faházakban','melyik faház','a csendes faház','a kisebb faház','a nagyobb faház','egy másik faház','a legjobb faház','Fip','a Deluxe-ba','A VIP-be'])
+  assert.equal(normalizeSpoken(said),said,said);
+});
+test('phone: „other tickets” gives the short tickets not said yet, the passes only named; „igen” gives the passes',async()=>{
+ const u=['Mennyibe kerül a horgásznapi jegy?','Van még másfajta horgászjegy is?','Igen, kérem.'];
+ const a=await voiceTurn({utterances:u.slice(0,2)});
+ assert.equal(a.source,'fishing_tickets');assert.match(a.reply,/tizenkét órás jegy.*heti jegy/);assert.doesNotMatch(a.reply,/huszonnégy órás jegy felnőtteknek|normál tóra is érvényes|Faházvendégeknek/);
+ assert.match(a.reply,/Éves és féléves bérlet is van; ha kéri, elmondom az árukat\.$/);
+ const b=await voiceTurn({utterances:u});assert.equal(b.source,'fishing_tickets');assert.match(b.reply,/éves bérlet felnőtteknek nyolcvanhat ezer/);
+ assert.equal((await voiceTurn({utterances:['Igen, kérem.']})).source==='fishing_tickets',false);
+ // The chat (no `told`) keeps the 12-08 rule: other tickets = the passes.
+ assert.match(fishingQuestion('Van más horgászjegy is?','hu').answer,/éves bérlet/);
+});
