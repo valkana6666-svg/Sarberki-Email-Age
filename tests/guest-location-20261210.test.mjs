@@ -22,3 +22,8 @@ test('no layout line for a booking wish or a fishing ticket question',async()=>{
  assert.doesNotMatch(await say('Két Deluxe faházat szeretnénk egymás mellett.'),/egymás mellett helyezkedik/);
  assert.doesNotMatch(await say('Mennyibe kerül a napi jegy a tóra?'),/tóparton/);
 });
+test('a description question never gets the layout (owner 2026-12-10)',async()=>{
+ for(const q of ['Milyen faház a Deluxe ház?','Milyen faház az osztott faház?','Milyen a Deluxe faház?','Milyen az osztott faház?','Milyen a családi faház?','Milyen a VIP faház?','Mi az az osztott faház?','Hol van a Deluxe faház fürdőszobája?','Hány fős a Deluxe?'])
+  assert.doesNotMatch(await say(q),/egymás mellett|legelső faház|tóparton/,q);
+ assert.match(await say('Hol vannak a Deluxe faházak?'),/^A négy Deluxe faház egymás mellett/);
+});
