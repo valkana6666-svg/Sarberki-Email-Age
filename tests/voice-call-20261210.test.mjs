@@ -36,8 +36,10 @@ test('phone: „other tickets” gives the short tickets not said yet, the passe
 import {createChatInquirySession} from '../sarberki-chatbot-project/chat-session.mjs';
 test('the separate 2-person cabin is known; its equipment is not invented (owner call 2026-12-10)',()=>{
  const ask=q=>createChatInquirySession({language:'hu'}).reply(q).text;
- assert.match(ask('A különálló két fős faház milyen felszereltségű?'),/két egyszemélyes ágy.*pótágy.*Klimatizált, külön fürdőszobája.*hűtőszekrény, mikrohullámú sütő és kétzónás főzőlap/);
+ assert.match(ask('A különálló két fős faház milyen felszereltségű?'),/földszintes, klimatizált.*összetolható ágy.*pótágy.*Külön fürdőszobája.*hűtőszekrény, mikrohullámú sütő és kétzónás főzőlap/);
  assert.match(ask('Van stég a különálló háznál?'),/nincs jóváhagyott adatunk/);
+ assert.match(ask('Van dézsa a különálló házhoz?'),/saját dézsa tartozik/);assert.match(ask('Van terasza a különálló háznak?'),/terasza van/);
+ assert.match(ask('Milyen a különálló két fős ház?'),/földszintes.*kétszáz méterre.*összetolható.*televízió/);
  assert.match(ask('Milyen faházak vannak?'),/különálló két fős ház/);
  assert.match(ask('Klímás a különálló ház?'),/klimatizált/);
 });
