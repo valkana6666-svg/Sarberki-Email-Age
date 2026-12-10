@@ -141,11 +141,14 @@ export const GUEST_FACTS=Object.freeze([
    de:'Das separate Haus für 2 liegt etwa fünfzig Meter vom See und etwa zweihundert Meter von den anderen Häusern entfernt.',
    en:'The separate cabin for 2 is about fifty metres from the lake and about two hundred metres from the other cabins.',
    si:'Samostojna hiška za 2 je približno petdeset metrov od jezera in približno dvesto metrov od drugih hišk.'}},
- // Owner 2026-12-10: „2026-ban már nincsen kemping … kempingünk csak 2027-től van” (no 2026 prices needed).
- {id:'camping',approved:'owner 2026-12-10 (Claude session)',
+ // Owner 2026-12-10: „2026-ban már nincsen kemping … kempingünk csak 2027-től van” (no 2026 prices needed); the
+ // campsite facts dictated the same day. No camping prices or dog fee are said (not given for the guest answer).
+ {id:'camping',approved:'owner 2026-12-10 (Claude session): from 2027, March–November, 24 h, opposite the cabins across the lake, ~10 m from the shore, electricity, water, separate washroom and shower, dogs and motorhomes welcome',
   ask:/kemping|camping|campen|kamp(?:ing|iran|u|a)?(?!\p{L})|campsite|campground|sátor|sator|sátr|satr|lakókocsi|lakokocsi|lakóautó|lakoauto|wohnmobil|wohnwagen|zelt|caravan|motorhome|\btent\b|šotor|sotor|avtodom|prikolic/iu,
-  text:{hu:'Kempingünk 2027-től lesz; 2026-ban nincs kemping.',de:'Unseren Campingplatz gibt es ab 2027; 2026 gibt es keinen Campingplatz.',
-   en:'Our campsite will open from 2027; there is no campsite in 2026.',si:'Kamp bomo imeli od leta 2027; v letu 2026 kampa ni.'}},
+  text:{hu:'Kempingünk 2027-től lesz, márciustól novemberig, éjjel-nappal nyitva. A faházakkal szemben, a tó túloldalán, a tóparttól körülbelül tíz méterre található. Van áram és víz, a kemping vendégeinek külön mosdó és zuhanyzó van. Lakóautóval is lehet jönni, és kutyát is lehet hozni. 2026-ban nincs kemping.',
+   de:'Unseren Campingplatz gibt es ab 2027, geöffnet von März bis November rund um die Uhr. Er liegt gegenüber den Häusern auf der anderen Seite des Sees, etwa zehn Meter vom Ufer. Es gibt Strom und Wasser sowie eigene Waschräume und Duschen für die Campinggäste. Wohnmobile sind willkommen, Hunde dürfen mitkommen. 2026 gibt es keinen Campingplatz.',
+   en:'Our campsite opens from 2027, from March to November, open 24 hours a day. It is opposite the cabins, on the other side of the lake, about ten metres from the shore. There is electricity and water, and separate washrooms and showers for campers. Motorhomes are welcome and dogs are allowed. There is no campsite in 2026.',
+   si:'Kamp bomo imeli od leta 2027, odprt od marca do novembra, 24 ur na dan. Leži nasproti hišk, na drugi strani jezera, približno deset metrov od obale. Na voljo sta elektrika in voda ter ločene umivalnice in prhe za goste kampa. Avtodomi so dobrodošli, psi so dovoljeni. V letu 2026 kampa ni.'}},
  // Owner 2026-12-10: „a ház közvetlenül a tóparton van, egy sétáló út választja el a tóparttól” – every distance question.
  {id:'lakeDistance',approved:'owner 2026-12-10 (Claude session)',
   ask:t=>LAKE.test(t)&&!SMALL.test(t),

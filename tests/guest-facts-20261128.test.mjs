@@ -44,7 +44,9 @@ test('one versioned source: 26 approved facts, four languages, nothing invented'
  for(const f of GUEST_FACTS){assert.ok(f.approved,f.id);for(const l of ['hu','de','en','si'])assert.ok(f.text[l],f.id+l);}
  assert.deepEqual(Object.keys(Q).sort(),GUEST_FACTS.map(f=>f.id).sort(),'every fact has questions');
  const hu=guestFactLines('hu').join(' ');
- assert.doesNotMatch(hu,/nyitva|óráig nyitva|fűtés|mosás\s+díja|Ft\/mosás|wifi\s+díj/i,'no opening hours, heating or laundry fee');
+ assert.doesNotMatch(hu,/óráig nyitva|fűtés|mosás\s+díja|Ft\/mosás|wifi\s+díj/i,'no opening hours, heating or laundry fee');
+ // The campsite's opening (March–November, 24 h) is owner-approved (2026-12-10); the buffet still has no opening hours.
+ assert.doesNotMatch(guestFact('buffet','hu'),/nyitva/);assert.match(guestFact('camping','hu'),/márciustól novemberig, éjjel-nappal nyitva/);
  assert.match(guestFact('fireCooking','hu'),/Grillrács nem minden háznál van/,'the grill grate is not promised');
  assert.match(guestFact('nightFishing','hu'),/Külön éjszakai jegy nincs/);assert.doesNotMatch(guestFactLines('hu').join(' '),/éjszakai vagy 24 órás jeggyel/,'no night ticket (owner 11-29)');
  assert.match(guestFact('pets','hu'),/2026-ban 2 000 Ft, 2027-ben 2 100 Ft/);
