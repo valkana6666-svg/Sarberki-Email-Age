@@ -9,6 +9,9 @@ on:
       - scripts/test_backup_v2*.py
       - .github/workflows/sarberki-backup-v2.yml
       - docs/BACKUP-V2*.md
+      # Owner 2026-12-10 (private repository, Actions minutes): a docs-only commit runs no test.
+      - docs/**
+      - '*.md'
   workflow_dispatch:
     inputs:
       verify_deployed:
@@ -64,13 +67,3 @@ jobs:
         # Push validation stays offline; live smoke needs an explicit manual dispatch.
         if: ${{ github.event_name == 'workflow_dispatch' && vars.SARBERKI_PREVIO_LIVE_SMOKE_ENABLED == 'true' }}
         run: node tests/live-price-smoke.mjs
-
-  backup-copy-offline:
-    if: ${{ !contains(github.event.head_commit.message, '[sarberki-approval-once-20261011]') }}
-    name: Offline Windows encrypted-backup copy checks
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run synthetic backup copy safety regression
-        shell: pwsh
-        run: ./scripts/test-copy-owner-encrypted-backup.ps1

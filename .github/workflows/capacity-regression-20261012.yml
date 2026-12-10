@@ -1,13 +1,7 @@
 name: Capacity regression test branch
+# Owner 2026-12-10 (private repository, Actions minutes): the same full npm test already runs in the test branch checks
+# on every code push; this copy runs by hand only.
 on:
-  push:
-    branches: [gmail-test-subject-allowlist]
-    paths:
-      - '.github/workflows/capacity-regression-20261012.yml'
-      - '*.mjs'
-      - 'tests/**'
-      - 'price-source/**'
-      - 'package.json'
   workflow_dispatch:
 jobs:
   node-tests:

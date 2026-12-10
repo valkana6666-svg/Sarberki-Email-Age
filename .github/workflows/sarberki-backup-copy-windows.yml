@@ -1,0 +1,25 @@
+name: Offline Windows encrypted-backup copy checks
+
+# Owner 2026-12-10 (private repository, Actions minutes – Windows counts double): moved out of the test branch checks;
+# runs only when the backup copy scripts change, or by hand.
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths:
+      - scripts/copy-owner-encrypted-backup.ps1
+      - scripts/test-copy-owner-encrypted-backup.ps1
+      - .github/workflows/sarberki-backup-copy-windows.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup-copy-offline:
+    name: Offline Windows encrypted-backup copy checks
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run synthetic backup copy safety regression
+        shell: pwsh
+        run: ./scripts/test-copy-owner-encrypted-backup.ps1
