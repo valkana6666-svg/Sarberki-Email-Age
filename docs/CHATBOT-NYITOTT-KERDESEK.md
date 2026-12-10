@@ -41,5 +41,12 @@ Forrás: kérdéssor 2026-11-15 (102 kérdés) és 2026-11-16 (+40 nehezebb kér
 24. ✅ **Macska is hozható.** (tulajdonos 11-18)
 25. ✅ **Hivatalos forrás szerint igen:** a Previo-voucher 14:00–2:00 bejelentkezést ír, a recepció 24 órás (szabalyok.txt 2.2a). Nincs ellentmondás, nem kérdezzük újra.
 
+## Később megjelölendő (tulajdonos 2026-12-10: „később megjelölendő kérdésként mentsd el … majd utólag korrigáljuk”)
+26. ❓ **Főszezon vége:** a rendszerben 2026-ban az utolsó feláras éjszaka 08-20, 2027-ben 08-22 (a 2027-es árlista szerint). Egyformának kell lennie? Addig a jelenlegi számítás marad.
+27. ❓ **Kempingárak a vendégnek:** a 2027-es díjtábla megvan (sátor/lakókocsi/autó/motor 2 200, lakóautó 3 600, áram 2 600 Ft/nap, 1 850 Ft/fő/nap, villanyautó-töltés 26 000 Ft/24 óra, IFA nélkül). Mondja-e el a rendszer, ha rákérdeznek? Addig árat nem mond.
+28. ❓ **Kutyadíj a kempingben:** van-e, és mennyi (a tulajdonos szerint valószínűleg nincs, nem lényeges). Addig a kempingválasz csak annyit mond: kutyát lehet hozni.
+29. ❓ **Stég a különálló két fős háznál:** van-e. Addig: „nincs jóváhagyott adat”.
+30. ❓ **Különálló ház dézsája:** a „külön bérelhető” a többi házhoz igazítva került be; ha az árban benne van, javítandó.
+
 ---
 Állapot: a válaszokat a tulajdonos napi összefoglalóban adja meg; minden válasz után a tényt beírjuk és a kérdéssor újrafut.
