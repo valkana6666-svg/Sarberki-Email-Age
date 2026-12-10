@@ -33,3 +33,10 @@ test('phone: „other tickets” gives the short tickets not said yet, the passe
  // The chat (no `told`) keeps the 12-08 rule: other tickets = the passes.
  assert.match(fishingQuestion('Van más horgászjegy is?','hu').answer,/éves bérlet/);
 });
+import {createChatInquirySession} from '../sarberki-chatbot-project/chat-session.mjs';
+test('the separate 2-person cabin is known; its equipment is not invented (owner call 2026-12-10)',()=>{
+ const ask=q=>createChatInquirySession({language:'hu'}).reply(q).text;
+ assert.match(ask('A különálló két fős faház milyen felszereltségű?'),/^A különálló két fős ház két felnőttnek szól.*nincs jóváhagyott leírásunk/);
+ assert.match(ask('Milyen faházak vannak?'),/különálló két fős ház/);
+ assert.match(ask('Klímás a különálló ház?'),/nincs jóváhagyott adatunk/);
+});

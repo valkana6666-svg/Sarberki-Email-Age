@@ -46,7 +46,7 @@ test('Hungarian fishing rules and no fabricated availability',()=>{
  assert.match(fishing.reply,/állami horgászjegy/u);
  assert.match(fishing.reply,/szakáll nélküli/u);
  const cabins=chatbotReply({message:'Milyen faházak vannak?',language:'hu'});
- assert.match(cabins.reply,/Családi, VIP, Deluxe/u);
+ assert.match(cabins.reply,/Családi, VIP és Deluxe faház, osztott apartman, valamint egy különálló két fős ház/u);
  assert.match(cabins.reply,/külön ellenőrizzük/u);
 });
 

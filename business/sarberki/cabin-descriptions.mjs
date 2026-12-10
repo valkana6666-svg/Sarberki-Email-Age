@@ -21,6 +21,8 @@ export function cabinsIn(text){
  if(/(^|[^a-z])vip([^a-z]|$)/.test(t))out.push('vip');
  if(/csaladi|family|familien|druzinsk/.test(t))out.push('family');
  if(/osztott|oszt\s*haz|split|geteilt|deljen|apartman|apartment|apartma|wohnung|(^|[^a-z])[abc][ -]?(egyseg|einheit|unit|enot|apartman|apartment)/.test(t))out.push('split');
+ // Owner's call 2026-12-10: the separate 2-person cabin was not known here (its equipment question got the generic list).
+ if(/kulonallo|kulon\s*all|(ket|2)\s*(fos|szemelyes)\s*(fa)?haz|separate(s)?\s+(cabin|haus|house)|samostojn/.test(t))out.push('small');
  return out;
 }
 // A self-correction („a családi… bocsánat, az osztott faháznak”, „nem a VIP, hanem a Deluxe”, „sorry, I mean”) → only
@@ -83,6 +85,12 @@ const NOT_GENERAL=/hany\s*(fo|fot|szemely|ember)|fer(nek)?\s*el|mennyibe|mennyi|
 
 const T={
  overview:{
+  // Owner's call 2026-12-10: only the approved facts (2 adults, the 3rd bed for a child); the equipment is not described
+  // yet – nothing is invented until the owner gives the description.
+  small:{hu:`A különálló két fős ház két felnőttnek szól, a harmadik ágy gyermeknek; legfeljebb ${mx('small')} fő fér el. A felszereltségéről még nincs jóváhagyott leírásunk, munkatársunk szívesen tájékoztatja.`,
+   de:`Das separate Haus für 2 ist für zwei Erwachsene, das dritte Bett ist für ein Kind; höchstens ${mx('small')} Personen. Zur Ausstattung haben wir noch keine bestätigte Beschreibung, unser Team informiert Sie gern.`,
+   en:`The separate cabin for 2 is for two adults, the third bed is for a child; ${mx('small')} guests at most. We have no confirmed description of its equipment yet; our team will gladly tell you.`,
+   si:`Samostojna hiška za 2 je za dva odrasla, tretja postelja je za otroka; največ ${mx('small')} osebe. Potrjenega opisa opreme še nimamo, naša ekipa vam bo rada povedala.`},
   vip:{hu:`A VIP faház kétszintes, klimatizált, prémium belső kialakítású ház. Korszerű konyhája van nagy kerámia főzőlappal, jobb minőségű hűtővel és konyhai gépekkel, mikrohullámú sütővel, mosogatógéppel, és mosógép is van. Lent a nappaliban két fő alhat, fent egy franciaágyas hálószoba és egy hálószoba három egyszemélyes ággyal van, így összesen ${mx('vip')} fő fér el. Saját stégje van, és saját dézsa is tartozik hozzá, amely külön bérelhető.`,
    de:`Das VIP-Haus ist zweistöckig, klimatisiert und hochwertig eingerichtet. Die moderne Küche hat ein großes Ceranfeld, einen hochwertigeren Kühlschrank und bessere Küchengeräte, eine Mikrowelle sowie einen Geschirrspüler, und es gibt eine Waschmaschine. Unten können im Wohnzimmer zwei Personen schlafen, oben gibt es ein Schlafzimmer mit Doppelbett und ein Schlafzimmer mit drei Einzelbetten, insgesamt für ${mx('vip')} Personen. Es hat einen eigenen Steg und einen eigenen Badezuber, der separat gemietet werden kann.`,
    en:`The VIP cabin has two floors, air conditioning and a premium interior. Its modern kitchen has a large ceramic hob, a better fridge and kitchen appliances, a microwave and a dishwasher, and there is a washing machine. Downstairs the living room sleeps two, upstairs there is a bedroom with a double bed and a bedroom with three single beds, ${mx('vip')} guests in total. It has its own jetty and its own hot tub, which can be rented separately.`,
@@ -99,10 +107,10 @@ const T={
    de:`Das Deluxe-Haus ist ein neu gebautes, einstöckiges Haus im finnischen Stil mit Klimaanlage. Es hat eine gut ausgestattete Küche mit Kochfeld mit vier Platten, Mikrowelle und Backofen und ein geräumiges Bad. Im Wohnzimmer gibt es ein ausziehbares Schlafsofa für zwei, dazu zwei Schlafzimmer: eines mit Doppelbett, eines mit Einzelbetten. Es hat einen eigenen Steg und einen eigenen Badezuber, der separat gemietet werden kann.`,
    en:`The Deluxe cabin is a newly built, single-storey Finnish-style cabin with air conditioning. It has a well-equipped kitchen with a four-zone hob, a microwave and an oven, and a spacious bathroom. The living room has a pull-out sofa bed for two, and there are two bedrooms: one with a double bed, one with single beds. It has its own jetty and its own hot tub, which can be rented separately.`,
    si:`Hiška Deluxe je novogradnja v finskem slogu, pritlična in klimatizirana. Ima dobro opremljeno kuhinjo s kuhalno ploščo s štirimi polji, mikrovalovno pečico in pečico ter prostorno kopalnico. V dnevni sobi je raztegljiv kavč za dve osebi, spalnici sta dve: ena z zakonsko posteljo, druga z enoposteljnimi posteljami. Ima lasten pomol in lastno masažno kad, ki jo je mogoče najeti posebej.`}},
- name:{hu:{vip:'A VIP faházban',family:'A Családi faházban',deluxe:'A Deluxe faházban',split:'Az osztott faházban'},
-  de:{vip:'Im VIP-Haus',family:'Im Familienhaus',deluxe:'Im Deluxe-Haus',split:'Im geteilten Haus'},
-  en:{vip:'In the VIP cabin',family:'In the Family cabin',deluxe:'In the Deluxe cabin',split:'In the split house'},
-  si:{vip:'V hiški VIP',family:'V družinski hiški',deluxe:'V hiški Deluxe',split:'V deljeni hiški'}},
+ name:{hu:{vip:'A VIP faházban',family:'A Családi faházban',deluxe:'A Deluxe faházban',split:'Az osztott faházban',small:'A különálló két fős házban'},
+  de:{vip:'Im VIP-Haus',family:'Im Familienhaus',deluxe:'Im Deluxe-Haus',split:'Im geteilten Haus',small:'Im separaten Haus für 2'},
+  en:{vip:'In the VIP cabin',family:'In the Family cabin',deluxe:'In the Deluxe cabin',split:'In the split house',small:'In the separate cabin for 2'},
+  si:{vip:'V hiški VIP',family:'V družinski hiški',deluxe:'V hiški Deluxe',split:'V deljeni hiški',small:'V samostojni hiški za 2'}},
 };
 const LAUNDRY={hu:'egyedi kérésre a saját mosodánkban mosni tudunk.',de:'auf besonderen Wunsch können wir in unserer eigenen Wäscherei waschen.',en:'on special request we can do laundry in our own laundry room.',si:'na posebno željo lahko operemo v naši pralnici.'};
 const NO_INFO={hu:n=>`${n} erről nincs jóváhagyott adatunk; munkatársunk szívesen pontosítja.`,de:n=>`${n} haben wir dazu keine bestätigte Angabe; unser Team klärt das gern.`,
