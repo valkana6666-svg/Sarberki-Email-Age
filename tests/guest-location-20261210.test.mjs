@@ -15,7 +15,7 @@ test('layout: the whole row for a general question, the group for a type questio
 test('lake distance: right on the shore, a footpath between; the separate cabin is open',async()=>{
  for(const q of ['Milyen messze van a tópart?','Milyen messze vannak a házak a tótól?','Közel van a ház a vízhez?'])
   assert.equal(await say(q),'A faházak közvetlenül a tóparton vannak, csak egy sétálóút választja el őket a tóparttól.',q);
- assert.match(await say('Milyen messze van a különálló ház a tótól?'),/nincs jóváhagyott adatunk/);
+ assert.match(await say('Milyen messze van a különálló ház a tótól?'),/a tótól körülbelül ötven méterre/);
  assert.match(createChatInquirySession({language:'en'}).reply('How far are the cabins from the lake?').text,/right on the lakeshore/);
 });
 test('no layout line for a booking wish or a fishing ticket question',async()=>{

@@ -36,10 +36,11 @@ const Q={
  layout_vip:{hu:['Hol van a VIP faház?','Milyen a VIP faház elhelyezkedése?'],de:['Wo liegt das VIP-Haus?'],en:['Where is the VIP cabin located?'],si:['Kje stoji hiška VIP?']},
  smallLocation:{hu:['Hol van a különálló két fős ház?','Milyen a különálló ház elhelyezkedése?'],de:['Wo liegt das separate Haus?'],en:['Where is the separate cabin located?'],si:['Kje stoji samostojna hiška?']},
  smallLake:{hu:['Milyen messze van a különálló ház a tótól?'],de:['Wie weit ist das separate Haus vom See entfernt?'],en:['How far is the separate cabin from the lake?'],si:['Kako daleč je samostojna hiška od jezera?']},
+ camping:{hu:['Van kemping?','Lehet sátorozni?','Jöhetünk lakóautóval kempingezni?','Hozhatunk sátrat?','Jöhetünk lakóautóval?'],de:['Gibt es einen Campingplatz?'],en:['Is there a campsite?','Can we come with a tent?'],si:['Ali imate kamp?']},
  lakeDistance:{hu:['Milyen messze van a tópart?','Milyen messze vannak a házak a tótól?','Közel van a ház a vízhez?','Hány méterre van a tó?'],de:['Wie weit ist es bis zum See?','Liegen die Häuser am Seeufer?'],en:['How far are the cabins from the lake?','Is the cabin close to the water?'],si:['Kako daleč je jezero?','Ali so hiške blizu vode?']}
 };
-test('one versioned source: 25 approved facts, four languages, nothing invented',()=>{
- assert.equal(GUEST_FACTS_VERSION,'2026-12-10.1');assert.equal(GUEST_FACTS.length,25);
+test('one versioned source: 26 approved facts, four languages, nothing invented',()=>{
+ assert.equal(GUEST_FACTS_VERSION,'2026-12-10.1');assert.equal(GUEST_FACTS.length,26);
  for(const f of GUEST_FACTS){assert.ok(f.approved,f.id);for(const l of ['hu','de','en','si'])assert.ok(f.text[l],f.id+l);}
  assert.deepEqual(Object.keys(Q).sort(),GUEST_FACTS.map(f=>f.id).sort(),'every fact has questions');
  const hu=guestFactLines('hu').join(' ');

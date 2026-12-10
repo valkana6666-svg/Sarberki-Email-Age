@@ -624,7 +624,9 @@ export function pierPreferenceFromText(text=''){
 export function languageFromText(text='',{conservative=false}={}){
   // Hungarian also uses ö/ü. Clear Hungarian words must not lose to the
   // German diacritic bonus alone (e.g. "faház ... között").
-  const huScore=(text.match(/(?<!\p{L})(?:szia|üdv|hali|lehet|van(?:nak)?(?!\p{L})|hány|hany(?!\p{L})|mennyi|érkez|erkez|horgász|horgasz|kutyá|parkol|házak|hazak|mikor|inkább|inkabb|mégis|megis|bocsi|köszi|kosz(?:i|onom)|rendben|szuper|lenne|leszünk|vagyunk|napijegy|etetőanyag|grillez|szeretn|erdekl|érdekl|faház|fahaz|szállás|szallas|felnőtt|felnott|gyermek|gyerek|fő|fo(?!\p{L})|dézsa|dezsa|mennénk|mennenk|jönnénk|jonnenk|ár|ára|mennyibe|éjszaka|jó napot|jo napot|foglal|lemond|köszön|koszon|kérem|kerem|sajnos|üdvözlettel|udvozlettel)\w*/giu)||[]).length
+  const huScore=(text.match(/(?<!\p{L})(?:kemping|sátor|lakóaut|lakókocsi|jöhet|jövünk|mehet(?:ünk|nénk)|hozhat|vihet|szia|üdv|hali|lehet|van(?:nak)?(?!\p{L})|hány|hany(?!\p{L})|mennyi|érkez|erkez|horgász|horgasz|kutyá|parkol|házak|hazak|mikor|inkább|inkabb|mégis|megis|bocsi|köszi|kosz(?:i|onom)|rendben|szuper|lenne|leszünk|vagyunk|napijegy|etetőanyag|grillez|szeretn|erdekl|érdekl|faház|fahaz|szállás|szallas|felnőtt|felnott|gyermek|gyerek|fő|fo(?!\p{L})|dézsa|dezsa|mennénk|mennenk|jönnénk|jonnenk|ár|ára|mennyibe|éjszaka|jó napot|jo napot|foglal|lemond|köszön|koszon|kérem|kerem|sajnos|üdvözlettel|udvozlettel)\w*/giu)||[]).length
+    // Owner 2026-12-10 camping question („Jöhetünk lakóautóval?”) was taken as German (ö/ü only): Hungarian „-hetünk/-hatunk”.
+    + (/\p{L}(?:hetünk|hatunk|hetnénk|hatnánk|hetek|hatok)(?!\p{L})/iu.test(text)?1:0)
     // ő and ű exist only in Hungarian among the supported languages.
     + (/[őű]/iu.test(text)?2:0);
   const deDiacritics=/[äß]/iu.test(text)||huScore===0&&/[öü]/iu.test(text)?2:0;
