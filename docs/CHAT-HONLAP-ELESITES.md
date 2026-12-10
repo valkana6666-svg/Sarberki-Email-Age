@@ -60,3 +60,23 @@ A chat élesben válaszol, ajánlatot ad (szabad hely + ár), és a foglalási i
 - A napi kezelő éles bejelentkezéséhez és tagságaihoz a `docs/V1-LIVE-MAILBOX-PLAN.md` éles ügytár-lépései kellenek.
 - Telepítés csak tulajdonosi jóváhagyással történhet. Javaslat: a TEST-telepítő mintájára külön éles telepítő workflow, védett GitHub-környezettel és telefonos jóváhagyással.
 
+## Éles telepítő folyamat (tulajdonos 2026-12-10: „Igen, készítsd elő.”) – kész, még nem futott
+- **Mi ez:** `.github/workflows/sarberki-live-db-install.yml`. A fenti 7 lépést egy rögzített tervként futtatja (`scripts/live-db-install-plan.mjs`, terv: `chat-store`). A PGlite-teszt (`tests/live-db-install-plan-pglite.test.mjs`) pontosan ezt a tervet futtatja.
+- **Indítás:** a tesztág HEAD-commitjában `[live-db-install chat-store]` jelölés kell, és a tulajdonos telefonos jóváhagyása a `live-db-install` GitHub-környezetben.
+- **A kapu leáll, ha:**
+  - a környezetnek nincs kötelező jóváhagyója;
+  - a cím nem az éles projektre mutat, vagy a teszt projektre mutat;
+  - a kulcs hibás;
+  - a projekt nem üres.
+
+  Csak az első, üres projektre szóló telepítésre való.
+
+**Beállítás a futtatás előtt (a tulajdonos fiókjával, értékek soha nem chatbe vagy GitHub-kommentbe):**
+1. GitHub → Settings → Environments → új környezet: `live-db-install`, a „Required reviewers” mezőben a tulajdonos.
+2. A környezet titkai:
+   - `SARBERKI_LIVE_DB_INSTALL_URL`: az éles Supabase adatbázis-kapcsolati címe;
+   - `SARBERKI_LIVE_ATTESTATION_KEY`: 64 hexa karakter, újonnan generálva; ugyanez kerül az éles Netlify `ISOLATED_APPROVAL_ATTESTATION_KEY` változójába.
+3. A környezet változója (nem titok): `SARBERKI_LIVE_PROJECT_REF` = az éles Supabase-projekt 20 betűs azonosítója.
+4. Supabase Auth: új felhasználó, `intake-live@sarberki.invalid`, erős jelszóval. A jelszó az éles Netlify `INTAKE_ACCOUNT_PASSWORD` változójába kerül, az e-mail-cím az `INTAKE_ACCOUNT_EMAIL`-be. Tagságot nem kap.
+5. Utána Claude teszi fel a jelölő commitot, és a tulajdonos a telefonján jóváhagyja a futást.
+

@@ -1,0 +1,62 @@
+name: Sarberki LIVE database install (owner-approved)
+
+# Owner 2026-12-10 („Igen, készítsd elő.”): the live case store for the website chat is installed by this workflow,
+# not by hand. It runs ONLY when (1) the HEAD commit on the test branch carries [live-db-install chat-store],
+# (2) the owner approves the run in the protected GitHub environment "live-db-install" (required reviewer; the gate
+# refuses an unprotected environment), (3) the URL names the configured LIVE project and never the TEST project, and
+# (4) the project is empty (initial install only). The plan is fixed: scripts/live-db-install-plan.mjs.
+# Environment "live-db-install": secrets SARBERKI_LIVE_DB_INSTALL_URL, SARBERKI_LIVE_ATTESTATION_KEY (the same value as
+# the live Netlify ISOLATED_APPROVAL_ATTESTATION_KEY); variable SARBERKI_LIVE_PROJECT_REF. Nothing is printed.
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: sarberki-live-db-install
+  cancel-in-progress: false
+
+jobs:
+  install:
+    if: contains(github.event.head_commit.message, '[live-db-install ')
+    runs-on: ubuntu-24.04
+    container: postgres:17-bookworm
+    environment: live-db-install
+    timeout-minutes: 15
+    steps:
+      - name: Install tools
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates git nodejs
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Gate (marker, LIVE project only, owner approval required)
+        id: gate
+        env:
+          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          LIVE_REF: ${{ vars.SARBERKI_LIVE_PROJECT_REF }}
+          SARBERKI_LIVE_DB_INSTALL_URL: ${{ secrets.SARBERKI_LIVE_DB_INSTALL_URL }}
+          LIVE_ATTESTATION_KEY: ${{ secrets.SARBERKI_LIVE_ATTESTATION_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/live-db-install-gate.mjs
+      - name: Install the fixed plan in one session (fails on the first error)
+        env:
+          LIVE_REF: ${{ vars.SARBERKI_LIVE_PROJECT_REF }}
+          SARBERKI_LIVE_DB_INSTALL_URL: ${{ secrets.SARBERKI_LIVE_DB_INSTALL_URL }}
+          LIVE_ATTESTATION_KEY: ${{ secrets.SARBERKI_LIVE_ATTESTATION_KEY }}
+          EMPTY_PROOF: ${{ steps.gate.outputs.empty_proof }}
+          PLAN: ${{ steps.gate.outputs.plan }}
+        run: |
+          set -eu
+          umask 077
+          node scripts/live-db-install-plan.mjs "$PLAN" > /tmp/install.psql
+          psql "$SARBERKI_LIVE_DB_INSTALL_URL" -X -q -f /tmp/install.psql
+          rm -f /tmp/install.psql
+      - name: Summary
+        env:
+          PLAN: ${{ steps.gate.outputs.plan }}
+        run: |
+          echo "### LIVE DB install PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "- plan: \`$PLAN\` (initial install on an empty live project)" >> "$GITHUB_STEP_SUMMARY"
