@@ -1,0 +1,24 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {voiceTurn} from '../shared-core/voice-turn.mjs';
+import {createChatInquirySession} from '../sarberki-chatbot-project/chat-session.mjs';
+// Owner 2026-12-10: reception, cabin layout, lake distance (phone and chat, same facts).
+const say=async q=>(await voiceTurn({utterances:[q]})).reply;
+test('reception: 24 hours, recognised as porta / recepció',async()=>{
+ for(const q of ['Portaszolgálat van?','Van recepció?','Van portás éjszaka?'])assert.equal(await say(q),'Igen, huszonnégy órás recepció van.',q);
+});
+test('layout: the whole row for a general question, the group for a type question',async()=>{
+ assert.match(await say('Milyen a faházak elhelyezkedése?'),/^A legelső faház a VIP faház, utána öt családi faház, majd négy osztott faház, végül négy Deluxe faház.*tizennégy faház.*kétszáz méterre/);
+ assert.match(await say('Milyen a Deluxe faházak elhelyezkedése?'),/^A négy Deluxe faház egymás mellett helyezkedik el\. A családi faházak és az osztott faházak is egymás mellett vannak\.$/);
+ assert.match(await say('Egymás mellett vannak a családi faházak?'),/^Az öt családi faház egymás mellett/);
+ assert.match(await say('Hol van a különálló két fős ház?'),/^A különálló két fős ház a többi faháztól külön, körülbelül kétszáz méterre áll\.$/);
+});
+test('lake distance: right on the shore, a footpath between; the separate cabin is open',async()=>{
+ for(const q of ['Milyen messze van a tópart?','Milyen messze vannak a házak a tótól?','Közel van a ház a vízhez?'])
+  assert.equal(await say(q),'A faházak közvetlenül a tóparton vannak, csak egy sétálóút választja el őket a tóparttól.',q);
+ assert.match(await say('Milyen messze van a különálló ház a tótól?'),/nincs jóváhagyott adatunk/);
+ assert.match(createChatInquirySession({language:'en'}).reply('How far are the cabins from the lake?').text,/right on the lakeshore/);
+});
+test('no layout line for a booking wish or a fishing ticket question',async()=>{
+ assert.doesNotMatch(await say('Két Deluxe faházat szeretnénk egymás mellett.'),/egymás mellett helyezkedik/);
+ assert.doesNotMatch(await say('Mennyibe kerül a napi jegy a tóra?'),/tóparton/);
+});

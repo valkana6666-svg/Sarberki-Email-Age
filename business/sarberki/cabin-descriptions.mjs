@@ -81,7 +81,9 @@ export function allCabinsFollowUp(previous,last){
  if(!ALL.test(l)||Object.values(FEATURES).some(r=>r.test(l))||!Object.values(FEATURES).some(r=>r.test(p)))return null;
  return `${String(previous).trim()} ${String(last).trim()}`;
 }
-const NOT_GENERAL=/hany\s*(fo|fot|szemely|ember)|fer(nek)?\s*el|mennyibe|mennyi|(^|[^a-z])ar(a|at|ak)?([^a-z]|$)|alapar|price|cost|how much|how many|preis|kostet|wie viele|cena|koliko/;
+// Owner 2026-12-10: a location question („milyen a Deluxe faházak elhelyezkedése”, „milyen messze van a tó”) is answered
+// by the location facts in guest-facts.mjs, not by the cabin introduction.
+const NOT_GENERAL=/elhelyezked|fekves|sorrend|egymas\s+mellett|messze|tavol|topart|vizpart|location|located|layout|how\s+far|lakeside|lage(?![a-z])|liegt|liegen|nebeneinander|entfern|lezi|razporedit|dalec|hany\s*(fo|fot|szemely|ember)|fer(nek)?\s*el|mennyibe|mennyi|(^|[^a-z])ar(a|at|ak)?([^a-z]|$)|alapar|price|cost|how much|how many|preis|kostet|wie viele|cena|koliko/;
 
 const T={
  overview:{

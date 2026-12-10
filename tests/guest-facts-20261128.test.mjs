@@ -26,10 +26,20 @@ const Q={
  bikes:{hu:['Lehet biciklit bérelni?','Van kerékpárkölcsönzés?'],de:['Kann man Fahrräder leihen?'],en:['Can we rent bikes?'],si:['Ali lahko izposodimo kolesa?']},
  nightFishing:{hu:['Lehet éjszaka horgászni?','Éjjel is lehet pecázni?'],de:['Darf man nachts angeln?'],en:['Can we fish at night?'],si:['Ali se lahko ponoči lovi?']},
  arrivalDeparture:{hu:['Hány órától lehet érkezni?','Lehet korábban érkezni?','Meddig kell elhagyni a házat? Lehet később távozni?'],de:['Ab wann ist Check-in?','Können wir früher anreisen?'],en:['What time is check-in?','Can we leave later?'],si:['Ob kateri uri je prihod?','Lahko pridemo prej, zgodnejši prihod?']},
- pets:{hu:['Hozhatunk kutyát?','Macskát vihetünk?','Mennyi a kutya felára?'],de:['Dürfen wir einen Hund mitbringen?'],en:['Are pets allowed?','Can we bring our dog?'],si:['Ali lahko pripeljemo psa?']}
+ pets:{hu:['Hozhatunk kutyát?','Macskát vihetünk?','Mennyi a kutya felára?'],de:['Dürfen wir einen Hund mitbringen?'],en:['Are pets allowed?','Can we bring our dog?'],si:['Ali lahko pripeljemo psa?']},
+ // Owner 2026-12-10: reception, cabin layout, lake distance.
+ reception:{hu:['Portaszolgálat van?','Van recepció?','Éjszaka van portás?'],de:['Gibt es eine Rezeption?'],en:['Is there a reception?','Is the front desk open at night?'],si:['Ali imate recepcijo?']},
+ layout:{hu:['Milyen a faházak elhelyezkedése?','Milyen sorrendben vannak a házak?'],de:['Wie ist die Lage der Häuser?'],en:['Where are the cabins located?'],si:['Kakšna je razporeditev hišk?']},
+ layout_deluxe:{hu:['Milyen a Deluxe faházak elhelyezkedése?','Egymás mellett vannak a deluxe házak?'],de:['Stehen die Deluxe-Häuser nebeneinander?'],en:['Are the Deluxe cabins next to each other?'],si:['Ali hiške Deluxe stojijo druga ob drugi?']},
+ layout_family:{hu:['Egymás mellett vannak a családi faházak?'],de:['Stehen die Familienhäuser nebeneinander?'],en:['Where are the Family cabins located?'],si:['Ali družinske hiške stojijo druga ob drugi?']},
+ layout_split:{hu:['Milyen az osztott faházak elhelyezkedése?'],de:['Wo liegen die geteilten Häuser?'],en:['Where are the split houses located?'],si:['Kakšna je razporeditev deljenih hišk?']},
+ layout_vip:{hu:['Hol van a VIP faház?','Milyen a VIP faház elhelyezkedése?'],de:['Wo liegt das VIP-Haus?'],en:['Where is the VIP cabin located?'],si:['Kje stoji hiška VIP?']},
+ smallLocation:{hu:['Hol van a különálló két fős ház?','Milyen a különálló ház elhelyezkedése?'],de:['Wo liegt das separate Haus?'],en:['Where is the separate cabin located?'],si:['Kje stoji samostojna hiška?']},
+ smallLake:{hu:['Milyen messze van a különálló ház a tótól?'],de:['Wie weit ist das separate Haus vom See entfernt?'],en:['How far is the separate cabin from the lake?'],si:['Kako daleč je samostojna hiška od jezera?']},
+ lakeDistance:{hu:['Milyen messze van a tópart?','Milyen messze vannak a házak a tótól?','Közel van a ház a vízhez?','Hány méterre van a tó?'],de:['Wie weit ist es bis zum See?','Liegen die Häuser am Seeufer?'],en:['How far are the cabins from the lake?','Is the cabin close to the water?'],si:['Kako daleč je jezero?','Ali so hiške blizu vode?']}
 };
-test('one versioned source: 16 approved facts, four languages, nothing invented',()=>{
- assert.equal(GUEST_FACTS_VERSION,'2026-12-03.2');assert.equal(GUEST_FACTS.length,16);
+test('one versioned source: 25 approved facts, four languages, nothing invented',()=>{
+ assert.equal(GUEST_FACTS_VERSION,'2026-12-10.1');assert.equal(GUEST_FACTS.length,25);
  for(const f of GUEST_FACTS){assert.ok(f.approved,f.id);for(const l of ['hu','de','en','si'])assert.ok(f.text[l],f.id+l);}
  assert.deepEqual(Object.keys(Q).sort(),GUEST_FACTS.map(f=>f.id).sort(),'every fact has questions');
  const hu=guestFactLines('hu').join(' ');

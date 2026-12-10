@@ -11,7 +11,7 @@
 import {BUSINESS} from '../../business-config.mjs';
 import {cabinFactAnswers} from './cabin-descriptions.mjs';
 
-export const GUEST_FACTS_VERSION='2026-12-03.2';
+export const GUEST_FACTS_VERSION='2026-12-10.1';
 const O=BUSINESS.operationalRules;
 const n=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const fee26=O.petFeeHufPerPetPerDay,fee27=O.petFeeHufPerPetPerDay2027;
@@ -23,6 +23,22 @@ const WHEN=/korább|koráb|hamarabb|előbb|elobb|később|kesobb|késő(?!b)|ké
 const STAYTIME=/érkez|erkez|elfoglal|bejelentkez|beköltöz|check[\s-]*in|check[\s-]*out|kijelentkez|távoz|tavoz|elhagy|kiköltöz|arriv|leav|depart|anreis|abreis|einchecken|auschecken|ankunft|prihod|odhod|prijav|odjav|pridemo|odidemo/iu;
 
 const SHOP=/(?<!\p{L})bolt|üzlet|uzlet|szupermarket|(?<!\p{L})spar(?!\p{L})|penny|bevásárl|bevasarl|élelmiszer|elelmiszer|közért|kozert|supermarket|grocer|(?<!\p{L})shop(?:s|ping)?(?!\p{L})|store(?!\p{L})|einkauf|supermarkt|(?<!\p{L})laden(?!\p{L})|lebensmittel|trgovin|nakup|market(?!\p{L})/iu;
+const LOCATION=/elhelyezked|fekvés|fekves|sorrend|egymás\s+mellett|egymas\s+mellett|hol\s+(?:van|vannak|található|talalhato|helyezked)\p{L}*\s+(?:a|az)\s+(?:\S+\s+){0,3}?(?:fa)?ház|melyik\s+(?:\S+\s+)?(?:fa)?ház\s+(?:van\s+)?(?:mellett|után|elől|elol|első|elso)|location|located|layout|arranged|next\s+to\s+each\s+other|where\s+(?:is|are)\s+the\s+\S*\s*(?:cabin|house)|lage\s+der|anordnung|nebeneinander|wo\s+(?:liegt|liegen|steht|stehen)|razporedit|druga\s+ob\s+drugi|kje\s+(?:je|so|stoji|stojijo)\s+\S*\s*hišk/iu;
+const LAKE=/tópart|topart|vízpart|vizpart|lake\s*(?:side|shore)|lakeshore|seeufer|obal|(?:messze|távol|tavol|közel|kozel|hány\s+méter|hany\s+meter|far|close|near|distance|weit|entfern|nah(?:e)?(?!\p{L})|daleč|dalec|blizu|oddaljen)\p{L}*[^.?!]{0,40}(?:(?<!\p{L})t[oó](?:tól|tol|hoz|ra|n|t)?(?!\p{L})|víz|viz(?!\p{L})|lake|(?<!\p{L})see(?!\p{L})|wasser|jezer|vod)|(?:(?<!\p{L})t[oó](?:tól|tol|hoz)?(?!\p{L})|lake|(?<!\p{L})see(?!\p{L})|jezer)[^.?!]{0,40}(?:messze|távol|tavol|közel|kozel|far|close|near|weit|entfern|daleč|dalec|blizu)/iu;
+const LANGS0=['hu','de','en','si'];
+// A question about one type's place: that type first, then the other groups (owner 2026-12-10).
+const LAYOUT_TYPES=[
+ ['deluxe',/delux/iu,{hu:'A négy Deluxe faház egymás mellett helyezkedik el.',de:'Die vier Deluxe-Häuser stehen nebeneinander.',en:'The four Deluxe cabins stand next to each other.',si:'Štiri hiške Deluxe stojijo druga ob drugi.'}],
+ ['family',/családi|csaladi|family|familien|druž|druz/iu,{hu:'Az öt családi faház egymás mellett helyezkedik el.',de:'Die fünf Familienhäuser stehen nebeneinander.',en:'The five Family cabins stand next to each other.',si:'Pet družinskih hišk stoji druga ob drugi.'}],
+ ['split',/osztott|split|geteilt|deljen/iu,{hu:'A négy osztott faház egymás mellett helyezkedik el.',de:'Die vier geteilten Häuser stehen nebeneinander.',en:'The four split houses stand next to each other.',si:'Štiri deljene hiške stojijo druga ob drugi.'}],
+ ['vip',/(?<!\p{L})vip(?!\p{L})/iu,{hu:'A VIP faház a sor legelső faháza, mellette kezdődnek a családi faházak.',de:'Das VIP-Haus ist das erste Haus der Reihe, daneben beginnen die Familienhäuser.',en:'The VIP cabin is the first in the row; the Family cabins start next to it.',si:'Hiška VIP je prva v vrsti, ob njej se začnejo družinske hiške.'}]];
+const LAYOUT_REST={
+ deluxe:{hu:'A családi faházak és az osztott faházak is egymás mellett vannak.',de:'Auch die Familienhäuser und die geteilten Häuser stehen jeweils nebeneinander.',en:'The Family cabins and the split houses also stand side by side.',si:'Tudi družinske in deljene hiške stojijo druga ob drugi.'},
+ family:{hu:'A Deluxe faházak és az osztott faházak is egymás mellett vannak.',de:'Auch die Deluxe-Häuser und die geteilten Häuser stehen jeweils nebeneinander.',en:'The Deluxe cabins and the split houses also stand side by side.',si:'Tudi hiške Deluxe in deljene hiške stojijo druga ob drugi.'},
+ split:{hu:'A családi faházak és a Deluxe faházak is egymás mellett vannak.',de:'Auch die Familienhäuser und die Deluxe-Häuser stehen jeweils nebeneinander.',en:'The Family cabins and the Deluxe cabins also stand side by side.',si:'Tudi družinske hiške in hiške Deluxe stojijo druga ob drugi.'},
+ vip:{hu:'A családi, az osztott és a Deluxe faházak csoportonként egymás mellett vannak.',de:'Die Familien-, geteilten und Deluxe-Häuser stehen jeweils gruppenweise nebeneinander.',en:'The Family, split and Deluxe cabins stand side by side in their groups.',si:'Družinske, deljene in hiške Deluxe stojijo po skupinah druga ob drugi.'}};
+const SMALL=/különálló|kulonallo|két\s*fős\s*ház|ket\s*fos\s*haz|kétszemélyes\s*(?:fa)?ház|separate\s+(?:cabin|house)|separates?\s+haus|samostojn/iu;
+const BOOKING_WISH=/szeretn|foglal|kérn|kérünk|kerunk|book|buchen|reserv|rezerv/iu;
 export const GUEST_FACTS=Object.freeze([
  {id:'wifi',approved:'owner 2026-11-29 (#9 7253709816; 11-28, 11-18)',
   ask:/wi-?\s?fi|wlan|internet|(?<!\p{L})net(?:et|en)?(?!\p{L})|vájfáj|vajfaj|vifi|wireless|térerő\s+.*net/iu,
@@ -98,6 +114,38 @@ export const GUEST_FACTS=Object.freeze([
    de:`Anreise ab ${O.checkinFrom} Uhr, eine frühere Anreise ist auf besonderen Wunsch möglich; Abreise bis ${O.checkoutBy} Uhr, eine spätere Abreise nach individueller Absprache.`,
    en:`Arrival from ${O.checkinFrom}, earlier arrival is possible on special request; departure by ${O.checkoutBy}, later departure by individual arrangement.`,
    si:`Prihod od ${O.checkinFrom.replace(':','.')}, zgodnejši prihod je mogoč na posebno željo; odhod do ${O.checkoutBy.replace(':','.')}, kasnejši odhod po individualnem dogovoru.`}},
+ // Owner 2026-12-10 (Claude-munkamenet): „A portaszolgálatot, recepciót is ismerje föl … 24 órás recepció” (the phone
+ // answer to „Portaszolgálat van?” repeated the arrival times).
+ {id:'reception',approved:'owner 2026-12-10 (Claude session); reception24h from business-config',
+  ask:/recepci|(?<!\p{L})port[aá](?:s|szolg|n|t|hoz)?\p{L}*|ügyelet|ugyelet|reception|front\s*desk|rezeption|empfang|recepcij|portier/iu,
+  text:{hu:'Igen, 24 órás recepció van.',de:'Die Rezeption ist rund um die Uhr besetzt.',en:'The reception is open 24 hours a day.',si:'Recepcija je odprta 24 ur na dan.'}},
+ // Owner 2026-12-10: the order of the cabins (first the VIP, then 5 Family, 4 split houses, 4 Deluxe – 14 side by side;
+ // the 15th, the separate 2-person cabin, stands apart). A question about one type: that type's group (and the others'
+ // groups). No promise that two booked cabins will be next to each other (that needs the unit check, AGENTS.md).
+ ...LAYOUT_TYPES.map(([key,re,lead])=>({id:'layout_'+key,approved:'owner 2026-12-10 (Claude session)',
+  ask:t=>LOCATION.test(t)&&!BOOKING_WISH.test(t)&&!LAKE.test(t)&&!SMALL.test(t)&&re.test(t)&&LAYOUT_TYPES.find(([,r])=>r.test(t))[0]===key,
+  text:Object.fromEntries(LANGS0.map(l=>[l,lead[l]+' '+LAYOUT_REST[key][l]]))})),
+ {id:'layout',approved:'owner 2026-12-10 (Claude session)',
+  ask:t=>LOCATION.test(t)&&!BOOKING_WISH.test(t)&&!LAKE.test(t)&&!LAYOUT_TYPES.some(([,re])=>re.test(t))&&!SMALL.test(t),
+  text:{hu:'A legelső faház a VIP faház, utána öt családi faház, majd négy osztott faház, végül négy Deluxe faház következik, mind egymás mellett; ez tizennégy faház egy sorban. A tizenötödik, a különálló két fős ház a többi faháztól külön, körülbelül kétszáz méterre áll.',
+   de:'Das erste Haus ist das VIP-Haus, danach folgen fünf Familienhäuser, vier geteilte Häuser und zuletzt vier Deluxe-Häuser, alle nebeneinander – vierzehn Häuser in einer Reihe. Das fünfzehnte, das separate Haus für 2, steht etwa zweihundert Meter abseits.',
+   en:'The first cabin is the VIP cabin, then come five Family cabins, four split houses and finally four Deluxe cabins, all side by side – fourteen cabins in a row. The fifteenth, the separate cabin for 2, stands about two hundred metres away from the others.',
+   si:'Prva je hiška VIP, nato sledijo pet družinskih hišk, štiri deljene hiške in na koncu štiri hiške Deluxe, vse druga ob drugi – štirinajst hišk v vrsti. Petnajsta, samostojna hiška za 2, stoji približno dvesto metrov stran od drugih.'}},
+ {id:'smallLocation',approved:'owner 2026-12-10 (Claude session): about 200 m from the other cabins',
+  ask:t=>LOCATION.test(t)&&!LAKE.test(t)&&SMALL.test(t)&&!BOOKING_WISH.test(t),
+  text:{hu:'A különálló két fős ház a többi faháztól külön, körülbelül kétszáz méterre áll.',de:'Das separate Haus für 2 steht etwa zweihundert Meter abseits der anderen Häuser.',
+   en:'The separate cabin for 2 stands about two hundred metres away from the other cabins.',si:'Samostojna hiška za 2 stoji približno dvesto metrov stran od drugih hišk.'}},
+ {id:'smallLake',approved:'owner 2026-12-10 (Claude session): lake distance of the separate cabin OPEN',
+  ask:t=>LAKE.test(t)&&SMALL.test(t),
+  text:{hu:'A különálló két fős ház a többi faháztól külön, körülbelül kétszáz méterre áll; a tóparttól való távolságáról még nincs jóváhagyott adatunk, munkatársunk pontosítja.',
+   de:'Das separate Haus für 2 steht etwa zweihundert Meter abseits der anderen Häuser; zur Entfernung vom Seeufer haben wir noch keine bestätigte Angabe, unser Team klärt das.',
+   en:'The separate cabin for 2 stands about two hundred metres away from the other cabins; we have no confirmed information yet on its distance from the lakeshore, our team will check.',
+   si:'Samostojna hiška za 2 stoji približno dvesto metrov stran od drugih hišk; o oddaljenosti od obale še nimamo potrjenega podatka, naša ekipa bo preverila.'}},
+ // Owner 2026-12-10: „a ház közvetlenül a tóparton van, egy sétáló út választja el a tóparttól” – every distance question.
+ {id:'lakeDistance',approved:'owner 2026-12-10 (Claude session)',
+  ask:t=>LAKE.test(t)&&!SMALL.test(t),
+  text:{hu:'A faházak közvetlenül a tóparton vannak, csak egy sétálóút választja el őket a tóparttól.',de:'Die Häuser liegen direkt am Seeufer, nur ein Spazierweg trennt sie vom Ufer.',
+   en:'The cabins are right on the lakeshore; only a footpath separates them from the shore.',si:'Hiške stojijo neposredno ob obali jezera, od obale jih loči le sprehajalna pot.'}},
  {id:'pets',approved:'owner 2026-11-29 (#9 7253709816): fee 2026 / 2027 confirmed; fees from business-config',
   // Not when the guest says no pet comes („we will not bring a dog”, „ohne Hund”, „brez psa”, „kutya nélkül”).
   ask:t=>!/(?:(?:mégsem|megsem|nem|not|won'?t|will\s+not|without|no|ohne|kein\p{L}*|brez|ne\s+bomo)\s+(?:\p{L}+\s+){0,3}(?:kuty|háziállat|állat|dog|pet|hund|haustier|tier|ps[ao]?|pes|mačk|žival))|(?:kuty\p{L}*|állat\p{L}*|háziállat\p{L}*)\s+nélkül/iu.test(t)&&/kuty|kutyá|háziállat|haziallat|kisállat|kisallat|állat(?:ot|tal|unk)|allat(?:ot|tal|unk)|macsk|cic[aá]|négylábú|negylabu|ebet|(?<!\p{L})pets?(?!\p{L})|(?<!\p{L})dogs?(?!\p{L})|(?<!\p{L})cats?(?!\p{L})|hund|katze|haustier|(?<!\p{L})tier(?!\p{L})|(?<!\p{L})pes(?!\p{L})|(?<!\p{L})psa|psom|mačk|mack[aeo]|ljubljenč|ljubljenc|žival|zival/iu.test(t),
