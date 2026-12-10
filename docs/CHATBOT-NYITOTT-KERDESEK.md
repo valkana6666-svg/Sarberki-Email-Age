@@ -45,8 +45,8 @@ Forrás: kérdéssor 2026-11-15 (102 kérdés) és 2026-11-16 (+40 nehezebb kér
 26. ✅ **Főszezon vége:** a 2027-es árlista számít (07-01 – 08-22 utolsó feláras éjszakával); évenként 1–2 nap eltérés természetes, a 2026-os 08-20 nem módosítandó. A rendszer így számol. (tulajdonos 2026-12-10)
 27. ❓ **Kempingárak a vendégnek:** a 2027-es díjtábla megvan (sátor/lakókocsi/autó/motor 2 200, lakóautó 3 600, áram 2 600 Ft/nap, 1 850 Ft/fő/nap, villanyautó-töltés 26 000 Ft/24 óra, IFA nélkül). Mondja-e el a rendszer, ha rákérdeznek? Addig árat nem mond.
 28. ❓ **Kutyadíj a kempingben:** van-e, és mennyi (a tulajdonos szerint valószínűleg nincs, nem lényeges). Addig a kempingválasz csak annyit mond: kutyát lehet hozni.
-29. ❓ **Stég a különálló két fős háznál:** van-e. Addig: „nincs jóváhagyott adat”.
-30. ❓ **Különálló ház dézsája:** a „külön bérelhető” a többi házhoz igazítva került be; ha az árban benne van, javítandó.
+29. ✅ **Stég a különálló két fős háznál:** saját stégje van. (tulajdonos 2026-12-10)
+30. ✅ **Különálló ház dézsája:** saját, külön bérelhető dézsa. (tulajdonos 2026-12-10)
 
 ---
 Állapot: a válaszokat a tulajdonos napi összefoglalóban adja meg; minden válasz után a tényt beírjuk és a kérdéssor újrafut.
