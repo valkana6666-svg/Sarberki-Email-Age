@@ -37,6 +37,15 @@ test('gate: marker, live ref, URL, key and a protected environment – otherwise
  assert.equal(checkGate({...ok,ref:'mojnqizbcaczstguikpv'}).code,'LIVE_PROJECT_REF_REQUIRED');
  assert.equal(checkGate({...ok,url:url.replace(LREF,'mojnqizbcaczstguikpv')}).code,'LIVE_PROJECT_ONLY','never the TEST database');
  assert.equal(checkGate({...ok,url:'postgresql://postgres.otherxprojectxrefxa:pw@db.example/postgres'}).code,'LIVE_PROJECT_ONLY');
+ assert.deepEqual(checkGate({...ok,url:url.replace(':pw@',':aBcdefghijklmnopqrstuvwxyZ9@')}),{plan:'chat-store'},'a password with a long letter run is not a project ref');
+ assert.equal(checkGate({...ok,url:url.replace(':pw@',':[pw]@')}).detail,'BRACKETS_OR_SPACE');
+ assert.equal(checkGate({...ok,url:url+' '}).detail,'BRACKETS_OR_SPACE');
+ assert.equal(checkGate({...ok,url:''}).detail,'URL_EMPTY');
+ assert.equal(checkGate({...ok,url:'postgresql://postgres:pw@aws-0-eu-west-1.pooler.supabase.com:5432/postgres'}).detail,'REF_MISSING');
+ assert.equal(checkGate({...ok,url:'postgresql://postgres:'+LREF+'@aws-0-eu-west-1.pooler.supabase.com:5432/postgres'}).detail,'REF_MISSING','the ref in the password does not count');
+ assert.equal(checkGate({...ok,url:'https://'+LREF+'.supabase.co'}).detail,'URL_INVALID');
+ assert.equal(checkGate({...ok,url:'postgresql://postgres:pw@db.'+LREF+'.supabase.co:5432/postgres'}).plan,'chat-store','direct connection');
+ assert.equal(checkGate({...ok,url:url.replace(':pw@',':x'+'mojnqizbcaczstguikpv'+'@')}).detail,'TEST_PROJECT');
  assert.equal(checkGate({...ok,key:''}).code,'ATTESTATION_KEY_REQUIRED');
  assert.equal(checkGate({...ok,environment:null}).code,'OWNER_APPROVAL_REQUIRED','an unprotected or unknown environment');
  assert.equal(checkGate({...ok,environment:{protection_rules:[{type:'wait_timer'}]}}).code,'OWNER_APPROVAL_REQUIRED');
