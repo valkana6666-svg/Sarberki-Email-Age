@@ -43,7 +43,13 @@ test('gate: marker, live ref, URL, key and a protected environment – otherwise
  assert.equal(checkGate({...ok,url:''}).detail,'URL_EMPTY');
  assert.equal(checkGate({...ok,url:'postgresql://postgres:pw@aws-0-eu-west-1.pooler.supabase.com:5432/postgres'}).detail,'REF_MISSING');
  assert.equal(checkGate({...ok,url:'postgresql://postgres:'+LREF+'@aws-0-eu-west-1.pooler.supabase.com:5432/postgres'}).detail,'REF_MISSING','the ref in the password does not count');
- assert.equal(checkGate({...ok,url:'https://'+LREF+'.supabase.co'}).detail,'URL_INVALID');
+ assert.equal(checkGate({...ok,url:'https://'+LREF+'.supabase.co'}).detail,'NO_SCHEME');
+ assert.equal(checkGate({...ok,url:'"'+url+'"'}).detail,'QUOTES');
+ assert.equal(checkGate({...ok,url:url.replace(':pw@',':p/w@')}).detail,'PASSWORD_SPECIAL_CHAR');
+ assert.equal(checkGate({...ok,url:url.replace(':pw@',':p@w@')}).detail,'PASSWORD_SPECIAL_CHAR');
+ assert.equal(checkGate({...ok,url:url.replace(':pw@','@')}).detail,'NO_PASSWORD');
+ assert.equal(checkGate({...ok,url:url.replace(':pw@',':p%zw@')}).detail,'PASSWORD_PERCENT');
+ assert.equal(checkGate({...ok,url:'postgres://postgres.'+LREF+':Abc123@aws-1-eu-west-1.pooler.supabase.com:6543/postgres'}).plan,'chat-store');
  assert.equal(checkGate({...ok,url:'postgresql://postgres:pw@db.'+LREF+'.supabase.co:5432/postgres'}).plan,'chat-store','direct connection');
  assert.equal(checkGate({...ok,url:url.replace(':pw@',':x'+'mojnqizbcaczstguikpv'+'@')}).detail,'TEST_PROJECT');
  assert.equal(checkGate({...ok,key:''}).code,'ATTESTATION_KEY_REQUIRED');

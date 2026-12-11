@@ -16,8 +16,15 @@ export function urlCheck(url,ref){
  if(!raw)return 'URL_EMPTY';
  if(raw.includes(TEST_REF))return 'TEST_PROJECT';
  if(/[\[\]\s]/.test(raw))return 'BRACKETS_OR_SPACE';
+ if(/^["']|["']$/.test(raw))return 'QUOTES';
+ if(!/^postgres(?:ql)?:\/\//.test(raw))return 'NO_SCHEME';
+ const rest=raw.replace(/^postgres(?:ql)?:\/\//,'');const at=rest.lastIndexOf('@');
+ if(at<0)return 'NO_AT';
+ const info=rest.slice(0,at),colon=info.indexOf(':'),pass=colon<0?'':info.slice(colon+1);
+ if(colon<0||!pass)return 'NO_PASSWORD';
+ if(/[@/?#:]/.test(pass))return 'PASSWORD_SPECIAL_CHAR';
+ if(/%(?![0-9a-fA-F]{2})/.test(pass))return 'PASSWORD_PERCENT';
  let p;try{p=new URL(raw);}catch{return 'URL_INVALID';}
- if(!/^postgres(?:ql)?:$/.test(p.protocol))return 'URL_INVALID';
  const refs=new Set(`${p.username} ${p.hostname}`.match(/(?<![a-z])[a-z]{20}(?![a-z])/g)||[]);
  if(!refs.has(ref))return 'REF_MISSING';
  if(refs.size!==1)return 'OTHER_PROJECT';
