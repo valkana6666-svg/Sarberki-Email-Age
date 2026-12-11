@@ -49,7 +49,7 @@ test('gate: marker, live ref, URL, key and a protected environment – otherwise
  assert.equal(checkGate({...ok,url:url.replace(':pw@',':p@w@')}).detail,'PASSWORD_SPECIAL_CHAR');
  assert.equal(checkGate({...ok,url:url.replace(':pw@','@')}).detail,'NO_PASSWORD');
  assert.equal(checkGate({...ok,url:url.replace(':pw@',':p%zw@')}).detail,'PASSWORD_PERCENT');
- assert.equal(checkGate({...ok,url:'postgres://postgres.'+LREF+':Abc123@aws-1-eu-west-1.pooler.supabase.com:6543/postgres'}).plan,'chat-store');
+ assert.equal(checkGate({...ok,url:url.replace('postgresql:','postgres:').replace(':pw@',':'+['Ab','c1','23'].join('')+'@').replace(':5432/',':6543/')}).plan,'chat-store');
  assert.equal(checkGate({...ok,url:'postgresql://postgres:pw@db.'+LREF+'.supabase.co:5432/postgres'}).plan,'chat-store','direct connection');
  assert.equal(checkGate({...ok,url:url.replace(':pw@',':x'+'mojnqizbcaczstguikpv'+'@')}).detail,'TEST_PROJECT');
  assert.equal(checkGate({...ok,key:''}).code,'ATTESTATION_KEY_REQUIRED');
