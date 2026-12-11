@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {liveInstallPlan,renderPsql} from '../scripts/live-db-install-plan.mjs';
-import {checkGate} from '../scripts/live-db-install-gate.mjs';
+import {checkGate,normalizeDbUrl,normalizeKey} from '../scripts/live-db-install-gate.mjs';
 import {createIntakeRequest} from '../shared-core/server-intake.mjs';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
@@ -38,15 +38,20 @@ test('gate: marker, live ref, URL, key and a protected environment – otherwise
  assert.equal(checkGate({...ok,url:url.replace(LREF,'mojnqizbcaczstguikpv')}).code,'LIVE_PROJECT_ONLY','never the TEST database');
  assert.equal(checkGate({...ok,url:'postgresql://postgres.otherxprojectxrefxa:pw@db.example/postgres'}).code,'LIVE_PROJECT_ONLY');
  assert.deepEqual(checkGate({...ok,url:url.replace(':pw@',':aBcdefghijklmnopqrstuvwxyZ9@')}),{plan:'chat-store'},'a password with a long letter run is not a project ref');
- assert.equal(checkGate({...ok,url:url.replace(':pw@',':[pw]@')}).detail,'BRACKETS_OR_SPACE');
- assert.equal(checkGate({...ok,url:url+' '}).detail,'BRACKETS_OR_SPACE');
+ // forgiving formats (owner 2026-12-11)
+ assert.equal(checkGate({...ok,url:url.replace(':pw@',':[pw]@')}).plan,'chat-store','Supabase template brackets are removed');
+ assert.equal(normalizeDbUrl(url.replace(':pw@',':[pw]@'),LREF),url);
+ assert.equal(checkGate({...ok,url:url+' \n'}).plan,'chat-store','spaces and newline are trimmed');
+ assert.equal(checkGate({...ok,url:'DATABASE_URL="'+url+'"'}).plan,'chat-store','a NAME= prefix and quotes are removed');
+ const pw=['Xy','9#','@/'].join('');
+ assert.equal(normalizeDbUrl(pw,LREF),'postgresql://postgres.'+LREF+':'+encodeURIComponent(pw)+'@aws-0-eu-west-1.pooler.supabase.com:5432/postgres','the password alone is enough');
+ assert.equal(checkGate({...ok,url:pw}).plan,'chat-store');
+ assert.equal(normalizeKey(' C7C7-'+'c7'.repeat(30)+'\n'),'c7'.repeat(32));
+ assert.equal(checkGate({...ok,key:KEY.toUpperCase().replace(/(.{8})/g,'$1 ')}).plan,'chat-store','key with capitals and spaces');
  assert.equal(checkGate({...ok,url:''}).detail,'URL_EMPTY');
  assert.equal(checkGate({...ok,url:'postgresql://postgres:pw@aws-0-eu-west-1.pooler.supabase.com:5432/postgres'}).detail,'REF_MISSING');
  assert.equal(checkGate({...ok,url:'postgresql://postgres:'+LREF+'@aws-0-eu-west-1.pooler.supabase.com:5432/postgres'}).detail,'REF_MISSING','the ref in the password does not count');
- assert.equal(checkGate({...ok,url:'https://'+LREF+'.supabase.co'}).detail,'NO_SCHEME');
- assert.equal(checkGate({...ok,url:'"'+url+'"'}).detail,'QUOTES');
  assert.equal(checkGate({...ok,url:url.replace(':pw@',':p/w@')}).detail,'PASSWORD_SPECIAL_CHAR');
- assert.equal(checkGate({...ok,url:url.replace(':pw@',':p@w@')}).detail,'PASSWORD_SPECIAL_CHAR');
  assert.equal(checkGate({...ok,url:url.replace(':pw@','@')}).detail,'NO_PASSWORD');
  assert.equal(checkGate({...ok,url:url.replace(':pw@',':p%zw@')}).detail,'PASSWORD_PERCENT');
  assert.equal(checkGate({...ok,url:url.replace('postgresql:','postgres:').replace(':pw@',':'+['Ab','c1','23'].join('')+'@').replace(':5432/',':6543/')}).plan,'chat-store');

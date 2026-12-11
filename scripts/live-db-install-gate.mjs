@@ -9,6 +9,19 @@ import {appendFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {PLANS,TEST_REF} from './live-db-install-plan.mjs';
 
+// Owner 2026-12-11 („Csinálj meg lazábbra az egészet”): the two secrets are forgiving about format. The key may carry
+// spaces, hyphens or capitals; the database secret may be the full address or ONLY the sarberki-live database password
+// (the address is then built here). Kept: the owner's approval tap and "live project only, never the TEST project".
+export const LIVE_POOLER_HOST='aws-0-eu-west-1.pooler.supabase.com';
+export const normalizeKey=key=>String(key||'').replace(/[\s-]/g,'').toLowerCase();
+export function normalizeDbUrl(raw,ref){
+ let v=String(raw||'').trim().replace(/^[A-Z_]+=/,'').trim().replace(/^(["'])(.*)\1$/,'$2').trim();
+ if(!v)return '';
+ const m=v.match(/^(postgres(?:ql)?:\/\/[^:/@]+:)\[(.*)\](@.*)$/);if(m)v=m[1]+m[2]+m[3];
+ if(/^postgres(?:ql)?:\/\//.test(v))return v;
+ return `postgresql://postgres.${ref}:${encodeURIComponent(v)}@${LIVE_POOLER_HOST}:5432/postgres`;
+}
+
 // The project ref is checked in the user name and host only: a password may contain any letters (owner 2026-12-11).
 // The detail is a fixed word, never part of the URL.
 export function urlCheck(url,ref){
@@ -31,7 +44,8 @@ export function urlCheck(url,ref){
  return null;
 }
 
-export function checkGate({message,ref,url,key,environment}){
+export function checkGate({message,ref,url:rawUrl,key:rawKey,environment}){
+ const url=normalizeDbUrl(rawUrl,ref),key=normalizeKey(rawKey);
  const found=[...String(message||'').matchAll(/\[live-db-install ([a-z-]+)\]/g)].map(m=>m[1]);
  if(found.length!==1||!PLANS.includes(found[0]))return {code:'MARKER_REQUIRED'};
  if(!/^[a-z]{20}$/.test(String(ref||''))||ref===TEST_REF)return {code:'LIVE_PROJECT_REF_REQUIRED'};
@@ -42,7 +56,9 @@ export function checkGate({message,ref,url,key,environment}){
  return {plan:found[0]};
 }
 
-if(import.meta.url===`file://${process.argv[1]}`){
+if(import.meta.url===`file://${process.argv[1]}`&&process.argv[2]==='--print-url'){
+ process.stdout.write(normalizeDbUrl(process.env.SARBERKI_LIVE_DB_INSTALL_URL,process.env.LIVE_REF));
+}else if(import.meta.url===`file://${process.argv[1]}`){
  const fail=(code,detail)=>{console.log(`BLOCKED (stage=gate, code=${code}${detail?`, detail=${detail}`:''})`);process.exit(1);};
  let environment=null;
  try{

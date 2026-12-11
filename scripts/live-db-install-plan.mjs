@@ -42,6 +42,6 @@ export function renderPsql(steps){
 
 if(import.meta.url===`file://${process.argv[1]}`){
  // node scripts/live-db-install-plan.mjs <plan> > install.psql   (values from the environment; never printed)
- try{process.stdout.write(renderPsql(liveInstallPlan({plan:process.argv[2],projectRef:process.env.LIVE_REF,attestationKey:process.env.LIVE_ATTESTATION_KEY,emptyProof:process.env.EMPTY_PROOF})));}
+ try{process.stdout.write(renderPsql(liveInstallPlan({plan:process.argv[2],projectRef:process.env.LIVE_REF,attestationKey:String(process.env.LIVE_ATTESTATION_KEY||'').replace(/[\s-]/g,'').toLowerCase(),emptyProof:process.env.EMPTY_PROOF})));}
  catch(e){console.error('BLOCKED (stage=plan, code='+e.message+')');process.exit(1);}
 }

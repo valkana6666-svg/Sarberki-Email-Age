@@ -52,8 +52,9 @@ jobs:
           set -eu
           umask 077
           node scripts/live-db-install-plan.mjs "$PLAN" > /tmp/install.psql
-          psql "$SARBERKI_LIVE_DB_INSTALL_URL" -X -q -f /tmp/install.psql
-          rm -f /tmp/install.psql
+          node scripts/live-db-install-gate.mjs --print-url > /tmp/dburl
+          psql "$(cat /tmp/dburl)" -X -q -f /tmp/install.psql
+          rm -f /tmp/install.psql /tmp/dburl
       - name: Summary
         env:
           PLAN: ${{ steps.gate.outputs.plan }}
