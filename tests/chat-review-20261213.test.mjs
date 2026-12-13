@@ -29,3 +29,7 @@ test('owner facts 12-13: free entry to the lake grounds; a booking date change o
  assert.match(k,/nincs belépődíj[^\n]*ingyenesen bejöhet, akár csak sétálni/);
  assert.match(k,/foglalás dátumát csak munkatársainkon keresztül lehet módosítani/);
 });
+test('owner fact 12-13: arriving after 2 a.m. is possible when announced in advance',async()=>{
+ const {chatAssistKnowledge}=await import('../shared-core/chat-assist.mjs');
+ assert.match(chatAssistKnowledge(),/éjjel 2:00 után is lehet érkezni, ha a vendég ezt előre jelzi/);
+});
