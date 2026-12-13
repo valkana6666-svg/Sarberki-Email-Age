@@ -1,3 +1,4 @@
+import {vipApartmentAsCabin} from '../business/sarberki/cabin-aliases.mjs';
 import {normalizeInquiryInput} from '../intake-normalize.mjs';
 import {buildChatInquiryReply} from '../shared-core/inquiry-channel-adapters.mjs';
 import {chatbotReply,renderChatbotIntent} from '../chatbot-v1.mjs';
@@ -83,6 +84,7 @@ export function createChatInquirySession({language='auto',startLanguage='hu',clo
   reset(){facts={};early={};bookingContext=false;turns=0;lastDecision=null;lastTurn=null;pendingArrival=null;language=languageMode==='auto'?start:languageMode;},
   reply(message,{language:nextLanguage,question=false}={}){
    if(typeof message!=='string'||message.length>1000||++turns>100)throw Error('CHAT_INPUT_LIMIT');
+   message=vipApartmentAsCabin(message); // owner 2026-12-13: „VIP apartman” = the VIP cabin
    // Owner's calls 2026-11-27/28: „május 15-étől 20-áig”, „1-jétől”, „3-ától” = „15-től 20-ig” (chat and phone alike).
    message=message.replace(/(?<![\d.])(\d{1,2})\s*-\s*(?:j?[eé]|j?[aá])(t[óőo]l|ig)(?!\p{L})/giu,(m,d,suf)=>d+'-'+suf);
    // An explicit request for another language switches at once (auto mode only).

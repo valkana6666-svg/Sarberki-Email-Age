@@ -1,3 +1,4 @@
+import {vipApartmentAsCabin} from '../business/sarberki/cabin-aliases.mjs';
 // Owner 2026-11-25 („vágj bele”): speech-to-text writes numbers as people SAY them. Before the shared engine, the
 // voice channel rewrites spoken numbers into the written forms the engine already understands – Hungarian, German,
 // English, Slovene. Only date-like forms (with a date suffix / ordinal near a month or a range word), a count before
@@ -149,7 +150,7 @@ export function normalizeCabinNames(text){
 // Owner's call 2026-12-13: „mikrohullámú sütő” was heard as „mikor hullámos utca”.
 const MICROWAVE_HEARD=/\bmikor\s*hull[aá]m(?:os|ú|u)?(?:\s+(?:utca|sütő|suto|süto))?/giu;
 export function normalizeSpoken(text){
- text=normalizeCabinNames(String(text??'').replace(MICROWAVE_HEARD,'mikrohullámú sütő'));
+ text=vipApartmentAsCabin(normalizeCabinNames(String(text??'').replace(MICROWAVE_HEARD,'mikrohullámú sütő')));
  return normalizeSpokenSi(normalizeSpokenDe(normalizeSpokenEn(normalizeSpokenHu(text))));
 }
 

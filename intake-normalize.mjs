@@ -1,3 +1,4 @@
+import {vipApartmentAsCabin} from './business/sarberki/cabin-aliases.mjs';
 import {
   activeMessageText,
   requestFlagsFromText,
@@ -24,7 +25,7 @@ export function normalizeInquiryInput({
   now=new Date(),
   timeZone='Europe/Budapest'
 }={}){
-  const text=activeMessageText(rawText);
+  const text=vipApartmentAsCabin(activeMessageText(rawText));
 
   const dateRange=dateRangeFromText(text,now,timeZone);
   const guests=guestCountFromText(text);
