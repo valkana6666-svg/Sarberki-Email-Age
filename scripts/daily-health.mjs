@@ -18,19 +18,21 @@ await check('chat-intent (szándékfelismerő)',async()=>{
  const r=await post('chat-intent',{messages:['Mennyibe kerül a Deluxe faház?']});const b=await r.json().catch(()=>({}));
  if(r.status!==200||!b.labels)throw Error(`HTTP ${r.status}, labels=${JSON.stringify(b.labels??null)}`);return 'címkézett';});
 const key=process.env.XI_KEY;
-await check('ElevenLabs ügynök (modell + próbahívás)',async()=>{
+await check('ElevenLabs ügynök (modell)',async()=>{
  if(!key)throw Error('nincs ElevenLabs-kulcs');const XH={'xi-api-key':key,'content-type':'application/json',accept:'application/json'};
  const a=await fetch(XI+'/v1/convai/agents/'+AGENT,{headers:XH,signal:AbortSignal.timeout(20000)});if(!a.ok)throw Error('ügynök HTTP '+a.status);
  const llm=(await a.json())?.conversation_config?.agent?.prompt?.llm??'?';
- const s=await fetch(XI+'/v1/convai/agents/'+AGENT+'/simulate-conversation',{method:'POST',headers:XH,signal:AbortSignal.timeout(90000),
-  body:JSON.stringify({simulation_specification:{simulated_user_config:{first_message:'Mennyibe kerül a horgász napijegy?',language:'hu'}},new_turns_limit:2})});
- const b=await s.json().catch(()=>({}));
- if(!s.ok)throw Error(`modell ${llm}, próbahívás HTTP ${s.status} ${JSON.stringify(b?.detail??b??'').slice(0,400)}`);
- const turns=Array.isArray(b.simulated_conversation)?b.simulated_conversation:[];
- const used=turns.some(t=>(t.tool_calls||[]).some(c=>c.tool_name==='sarberki_reply'));
- const spoke=turns.some(t=>t.role==='agent'&&typeof t.message==='string'&&/forint|ft|jegy/i.test(t.message));
- if(!used||!spoke)throw Error(`modell ${llm}: a próbahívásban ${used?'':'nem hívta a rendszerünket, '}${spoke?'':'nem mondott jegyárat'}`.replace(/, $/,''));
- return 'modell '+llm+', próbahívás rendben';});
+ // The simulated-call endpoint was removed (ElevenLabs, 2026-10-31); the platform's model list tells whether our model
+ // is still offered (a retired model is what stopped a friend's assistant, owner 2026-12-13).
+ const l=await fetch(XI+'/v1/convai/llm/list',{headers:XH,signal:AbortSignal.timeout(20000)});const lb=await l.json().catch(()=>({}));
+ if(process.env.HEALTH_DEBUG)console.log('LLMLIST',l.status,JSON.stringify(lb).slice(0,1500));
+ if(!l.ok)throw Error(`modell ${llm}, modelllista HTTP ${l.status}`);
+ const list=Array.isArray(lb)?lb:Array.isArray(lb.llms)?lb.llms:[];
+ const mine=list.find(m=>(m.llm??m.id??m.name)===llm);
+ if(!mine)throw Error(`a beállított modell (${llm}) már nem szerepel az ElevenLabs modelllistáján`);
+ const dep=mine.is_deprecated??mine.deprecated??false,until=mine.deprecation_date??mine.sunset_date??mine.removal_date??null;
+ if(dep||until)throw Error(`a beállított modell (${llm}) kivezetés alatt${until?' – megszűnik: '+until:''}`);
+ return 'modell '+llm+', elérhető';});
 
 for(const r of results)console.log(`${r.ok?'OK  ':'HIBA'} ${r.name} – ${r.note} (${r.ms} ms)`);
 const bad=results.filter(r=>!r.ok);
