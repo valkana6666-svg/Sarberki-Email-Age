@@ -71,14 +71,18 @@ await check('telefonhívások átnézése (24 óra)',async()=>{
  const since=Date.now()/1000-86400,convs=(list?.conversations||[]).filter(c=>(c.start_time_unix_secs||0)>=since);
  if(!convs.length)return 'nem volt hívás';
  const P=x=>{try{return JSON.parse(x||'{}');}catch{return {};}};
- let errs=0,slow=0,empty=0,handover=0,short=0,turns=0,maxSec=0;
+ let errs=0,slow=0,empty=0,handover=0,short=0,turns=0,maxSec=0,stale=0;
  for(const c of convs){const d=await (await fetch(XI+'/v1/convai/conversations/'+c.conversation_id,{headers:XH})).json();
   const tr=d?.transcript||[];if((c.call_duration_secs||0)<20&&tr.filter(t=>t.role==='user').length>0)short++;
+  // The agent's own caller list behind the real conversation (the 12-13 fault; our server now reads the platform
+  // history, so this is a warning sign about the agent's model, not a wrong answer).
+  let users=0;for(const t of tr){if(t.role==='user'&&String(t.message||'').trim())users++;
+   for(const x of t.tool_calls||[])if(x.tool_name==='sarberki_reply'){const m=P(x.params_as_json).caller_messages;if(Array.isArray(m)&&m.length<users)stale++;}}
   for(const t of tr)for(const x of t.tool_results||[]){if(x.tool_name!=='sarberki_reply')continue;turns++;
    const sec=Number(x.tool_latency_secs)||0;maxSec=Math.max(maxSec,sec);if(sec>4)slow++;if(x.is_error===true)errs++;
    const rep=String(P(x.result_value).reply??'');if(!rep.trim())empty++;
    if(/kollég|munkatárs|Kolleg|colleague|team will|sodelav/i.test(rep))handover++;}}
- const note=`${convs.length} hívás, ${turns} válasz; hiba ${errs}, lassú (>4 mp) ${slow}, üres ${empty}, átadás a kollégáknak ${handover}, hamar véget ért ${short}; leglassabb ${maxSec.toFixed(1)} mp`;
+ const note=`${convs.length} hívás, ${turns} válasz; hiba ${errs}, lassú (>4 mp) ${slow}, üres ${empty}, átadás a kollégáknak ${handover}, hamar véget ért ${short}, hiányos mondatlista az ügynöktől ${stale}; leglassabb ${maxSec.toFixed(1)} mp`;
  if(errs||empty||slow>Math.max(1,turns*0.2))throw Error(note);return note;});
 
 for(const r of results)console.log(`${r.ok?'OK  ':'HIBA'} ${r.name} – ${r.note} (${r.ms} ms)`);
