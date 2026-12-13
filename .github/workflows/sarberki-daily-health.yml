@@ -1,0 +1,28 @@
+name: Sarberki daily AI health check (read-only)
+
+# Owner 2026-12-13: every morning (with the daily Drive backup request) – do the chat answer model, the intent model
+# and the ElevenLabs TEST agent still answer? Fictional questions only; nothing is written, booked, sent or stored.
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [docs/BACKUP-V2-RUN-REQUEST.md, docs/HEALTH-REQUEST.md, scripts/daily-health.mjs]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check
+        env:
+          XI_KEY: ${{ secrets.ELEVENLABS_CLAUDE_TEST_API_KEY }}
+        run: node scripts/daily-health.mjs
