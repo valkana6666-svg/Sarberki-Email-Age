@@ -25,5 +25,4 @@ jobs:
       - name: Check
         env:
           XI_KEY: ${{ secrets.ELEVENLABS_CLAUDE_TEST_API_KEY }}
-          HEALTH_DEBUG: '1'
         run: node scripts/daily-health.mjs

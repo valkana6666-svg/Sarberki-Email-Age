@@ -25,13 +25,13 @@ await check('ElevenLabs ügynök (modell)',async()=>{
  // The simulated-call endpoint was removed (ElevenLabs, 2026-10-31); the platform's model list tells whether our model
  // is still offered (a retired model is what stopped a friend's assistant, owner 2026-12-13).
  const l=await fetch(XI+'/v1/convai/llm/list',{headers:XH,signal:AbortSignal.timeout(20000)});const lb=await l.json().catch(()=>({}));
- if(process.env.HEALTH_DEBUG)console.log('LLMLIST',l.status,JSON.stringify(lb).slice(0,1500));
  if(!l.ok)throw Error(`modell ${llm}, modelllista HTTP ${l.status}`);
  const list=Array.isArray(lb)?lb:Array.isArray(lb.llms)?lb.llms:[];
  const mine=list.find(m=>(m.llm??m.id??m.name)===llm);
  if(!mine)throw Error(`a beállított modell (${llm}) már nem szerepel az ElevenLabs modelllistáján`);
- const dep=mine.is_deprecated??mine.deprecated??false,until=mine.deprecation_date??mine.sunset_date??mine.removal_date??null;
- if(dep||until)throw Error(`a beállított modell (${llm}) kivezetés alatt${until?' – megszűnik: '+until:''}`);
+ // {deprecation_info:{is_deprecated,is_in_fallback_period,provider_deprecation_date,replacement_model}} (seen 2026-12-13).
+ const d=mine.deprecation_info||{};
+ if(d.is_deprecated)throw Error(`a beállított modellt (${llm}) kivezetik${d.provider_deprecation_date?' – megszűnik: '+String(d.provider_deprecation_date).slice(0,10):''}${d.is_in_fallback_period?' (már részben a helyettesítő fut)':''}${d.replacement_model?'; javasolt utód: '+d.replacement_model:''}`);
  return 'modell '+llm+', elérhető';});
 
 for(const r of results)console.log(`${r.ok?'OK  ':'HIBA'} ${r.name} – ${r.note} (${r.ms} ms)`);
