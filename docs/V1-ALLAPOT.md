@@ -209,3 +209,4 @@ Frissítve: 2026-12-02. Teljes előzmény, minden engedély és eredmény szó s
 - 2026-12-11 Claude: éles DB-telepítés kapu – a projekt-ref csak a felhasználónévben/hostban számít (jelszó nem), hibánál biztonságos ok-szó (detail); 3/3 PASS. 4. próba LIVE_PROJECT_ONLY volt; új futás a tulajdonosi jóváhagyásra vár. 5. próba: URL_INVALID → a kapu most pontos formátumhibát nevez meg (QUOTES, NO_SCHEME, NO_PASSWORD, PASSWORD_SPECIAL_CHAR…).
 - 2026-12-11 Claude (tulajdonos: „Csinálj meg lazábbra”): az éles DB-telepítés titkai formátumtűrők – az URL-titokba elég a sarberki-live DB-jelszó, a kulcsban szóköz/kötőjel/nagybetű megengedett. Marad: tulajdonosi jóváhagyás, csak éles projekt, TEST soha.
 - 2026-12-11 Claude: a tulajdonos frissítette az URL-titkot (csak jelszó); éles DB-telepítés indul, jóváhagyásra vár.
+- 2026-12-13 Claude: a tulajdonos új sarberki-live DB-jelszót adott meg (Supabase + URL-titok); éles DB-telepítés indul, jóváhagyásra vár.
