@@ -1,4 +1,4 @@
-import {createChatInquirySession} from './chat-session.mjs';
+import {createChatInquirySession,assistWanted} from './chat-session.mjs';
 import {renderChatbotIntent} from '../chatbot-v1.mjs';
 import {guestFactAnswers} from '../business/sarberki/guest-facts.mjs';
 import {REQUEST_TEXT,requestFacts} from './chat-request-client.mjs';
@@ -270,7 +270,7 @@ export function mountChatView(root,{audience='guest',language='auto',startLangua
    // it replaces the "our team will help" line in place, only if nothing newer was said meanwhile.
    // Owner 2026-11-15 („tesztekkel bombázni”): every informational question (not only an unknown one) gets the
    // fact-bound model answer; the rule-based answer stays when the model has nothing approved to say.
-   if(assistProvider&&!result.decision&&!result.noAssist){
+   if(assistProvider&&assistWanted(question,result)){
     const turn=session.turn,entry=log.lastElementChild,lang=session.language;
     assistProvider({message:question,language:lang}).then(answer=>{
      if(!answer||session.turn!==turn||log.lastElementChild!==entry)return;
