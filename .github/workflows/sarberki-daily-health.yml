@@ -10,19 +10,22 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   health:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 300
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Check
         env:
           XI_KEY: ${{ secrets.ELEVENLABS_CLAUDE_TEST_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/daily-health.mjs
