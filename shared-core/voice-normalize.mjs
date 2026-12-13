@@ -146,8 +146,10 @@ export function soundAlikeCabins(text){
 export function normalizeCabinNames(text){
  return soundAlikeCabins(String(text||'')).replace(/(?<!\p{L})(?:de|di)[\s-]?lu(?:x|ks|kse|xe)(?!\p{L})/giu,'Deluxe').replace(/(?<!\p{L})(?:v[\s.]?i[\s.]?p|víp|vájp)(?!\p{L})/giu,'VIP');
 }
+// Owner's call 2026-12-13: „mikrohullámú sütő” was heard as „mikor hullámos utca”.
+const MICROWAVE_HEARD=/\bmikor\s*hull[aá]m(?:os|ú|u)?(?:\s+(?:utca|sütő|suto|süto))?/giu;
 export function normalizeSpoken(text){
- text=normalizeCabinNames(text);
+ text=normalizeCabinNames(String(text??'').replace(MICROWAVE_HEARD,'mikrohullámú sütő'));
  return normalizeSpokenSi(normalizeSpokenDe(normalizeSpokenEn(normalizeSpokenHu(text))));
 }
 

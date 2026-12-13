@@ -8,6 +8,7 @@ import {createChatInquirySession,shortTurnKind} from '../sarberki-chatbot-projec
 import {requestFacts} from '../sarberki-chatbot-project/chat-request-client.mjs';
 import {hotTubWished,withoutPhoneQuestion} from '../sarberki-chatbot-project/chat-view.mjs';
 import {normalizeSpoken,speakNumbersHu} from './voice-normalize.mjs';
+import {callTranscript} from './voice-transcript.mjs';
 import {PLACEHOLDER} from './inquiry-channel-adapters.mjs';
 import {depositPolicyForBooking} from '../sarberki-core.mjs';
 import {cabinPriceInfo} from '../business/sarberki/cabin-price-info.mjs';
@@ -37,7 +38,14 @@ export function callerUtterances(body){
  const b=body&&typeof body==='object'?body:{},args=b.args&&typeof b.args==='object'?b.args:b;
  const fromCall=Array.isArray(b.call?.transcript_object)?b.call.transcript_object.filter(x=>x?.role==='user'&&typeof x.content==='string').map(x=>x.content):null;
  const list=fromCall&&fromCall.length?fromCall:Array.isArray(args.caller_messages)?args.caller_messages:typeof args.message==='string'?[args.message]:[];
- return list.filter(x=>typeof x==='string').map(x=>x.trim().slice(0,MAX_LEN)).filter(Boolean).slice(-MAX_UTTERANCES);
+ const own=list.filter(x=>typeof x==='string').map(x=>x.trim().slice(0,MAX_LEN)).filter(Boolean);
+ // Owner's call 2026-12-13: the agent's model once sent a stale list (4 of 10 sentences), so the caller got the answer
+ // to an old question. The platform's own history (system__conversation_history) is the source when present; the
+ // model's last sentence is added only if the history does not have it yet.
+ const heard=fromCall&&fromCall.length?[]:callTranscript(args.conversation_history).filter(l=>l.role==='caller').map(l=>l.text.slice(0,MAX_LEN));
+ const key=x=>x.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+ const merged=heard.length?[...heard,...(own.length&&!heard.some(h=>key(h)===key(own.at(-1)))?[own.at(-1)]:[])]:own;
+ return merged.slice(-MAX_UTTERANCES);
 }
 
 // Spoken numbers → written forms the engine knows (HU/DE/EN/SI), voice channel only: shared-core/voice-normalize.mjs.

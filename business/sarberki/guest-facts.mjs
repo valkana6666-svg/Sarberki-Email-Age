@@ -24,7 +24,7 @@ const WHEN=/korább|koráb|hamarabb|előbb|elobb|később|kesobb|késő(?!b)|ké
 const STAYTIME=/érkez|erkez|elfoglal|bejelentkez|beköltöz|check[\s-]*in|check[\s-]*out|kijelentkez|távoz|tavoz|elhagy|kiköltöz|arriv|leav|depart|anreis|abreis|einchecken|auschecken|ankunft|prihod|odhod|prijav|odjav|pridemo|odidemo/iu;
 
 const SHOP=/(?<!\p{L})bolt|üzlet|uzlet|szupermarket|(?<!\p{L})spar(?!\p{L})|penny|bevásárl|bevasarl|élelmiszer|elelmiszer|közért|kozert|supermarket|grocer|(?<!\p{L})shop(?:s|ping)?(?!\p{L})|store(?!\p{L})|einkauf|supermarkt|(?<!\p{L})laden(?!\p{L})|lebensmittel|trgovin|nakup|market(?!\p{L})/iu;
-const LOCATION=/elhelyezked|fekvés|fekves|sorrend|egymás\s+mellett|egymas\s+mellett|hol\s+(?:van|vannak|található|talalhato|helyezked)\p{L}*\s+(?:a|az)\s+(?:\S+\s+){0,3}?(?:fa)?ház(?:ak)?\s*[?.!]?\s*$|melyik\s+(?:\S+\s+)?(?:fa)?ház\s+(?:van\s+)?(?:mellett|után|elől|elol|első|elso)|location|located|layout|arranged|next\s+to\s+each\s+other|where\s+(?:is|are)\s+the\s+\S*\s*(?:cabin|house)|lage\s+der|anordnung|nebeneinander|wo\s+(?:liegt|liegen|steht|stehen)|razporedit|druga\s+ob\s+drugi|kje\s+(?:je|so|stoji|stojijo)\s+\S*\s*hišk/iu;
+const LOCATION=/elhelyezked|helyezked\p{L}*\s+el(?!\p{L})|fekvés|fekves|sorrend|egymás\s+mellett|egymas\s+mellett|hol\s+(?:van|vannak|található|talalhato|helyezked)\p{L}*\s+(?:a|az)\s+(?:\S+\s+){0,3}?(?:fa)?ház(?:ak)?\s*[?.!]?\s*$|melyik\s+(?:\S+\s+)?(?:fa)?ház\s+(?:van\s+)?(?:mellett|után|elől|elol|első|elso)|location|located|layout|arranged|next\s+to\s+each\s+other|where\s+(?:is|are)\s+the\s+\S*\s*(?:cabin|house)|lage\s+der|anordnung|nebeneinander|wo\s+(?:liegt|liegen|steht|stehen)|razporedit|druga\s+ob\s+drugi|kje\s+(?:je|so|stoji|stojijo)\s+\S*\s*hišk/iu;
 const LAKE=/tópart|topart|vízpart|vizpart|lake\s*(?:side|shore)|lakeshore|seeufer|obal|(?:messze|távol|tavol|közel|kozel|hány\s+méter|hany\s+meter|far|close|near|distance|weit|entfern|nah(?:e)?(?!\p{L})|daleč|dalec|blizu|oddaljen)\p{L}*[^.?!]{0,40}(?:(?<!\p{L})t[oó](?:tól|tol|hoz|ra|n|t)?(?!\p{L})|víz|viz(?!\p{L})|lake|(?<!\p{L})see(?!\p{L})|wasser|jezer|vod)|(?:(?<!\p{L})t[oó](?:tól|tol|hoz)?(?!\p{L})|lake|(?<!\p{L})see(?!\p{L})|jezer)[^.?!]{0,40}(?:messze|távol|tavol|közel|kozel|far|close|near|weit|entfern|daleč|dalec|blizu)/iu;
 const LANGS0=['hu','de','en','si'];
 // A question about one type's place: that type first, then the other groups (owner 2026-12-10).
@@ -125,9 +125,9 @@ export const GUEST_FACTS=Object.freeze([
   text:{hu:'Igen, 24 órás recepció van.',de:'Die Rezeption ist rund um die Uhr besetzt.',en:'The reception is open 24 hours a day.',si:'Recepcija je odprta 24 ur na dan.'}},
  // Owner 2026-12-10: the order of the cabins (first the VIP, then 5 Family, 4 split houses, 4 Deluxe – 14 side by side;
  // the 15th, the separate 2-person cabin, stands apart). A question about one type: that type's group (and the others'
- // groups). No promise that two booked cabins will be next to each other (that needs the unit check, AGENTS.md).
+ // groups); with a lake word too (owner's call 12-13: „Hol helyezkednek el a tóparton a Deluxe faházak?”). No promise that two booked cabins will be next to each other (that needs the unit check, AGENTS.md).
  ...LAYOUT_TYPES.map(([key,re,lead])=>({id:'layout_'+key,approved:'owner 2026-12-10 (Claude session)',
-  ask:t=>LOCATION.test(t)&&!BOOKING_WISH.test(t)&&!LAKE.test(t)&&!SMALL.test(t)&&re.test(t)&&LAYOUT_TYPES.find(([,r])=>r.test(t))[0]===key,
+  ask:t=>LOCATION.test(t)&&!BOOKING_WISH.test(t)&&!SMALL.test(t)&&re.test(t)&&LAYOUT_TYPES.find(([,r])=>r.test(t))[0]===key,
   text:Object.fromEntries(LANGS0.map(l=>[l,lead[l]+' '+LAYOUT_REST[key][l]]))})),
  {id:'layout',approved:'owner 2026-12-10 (Claude session)',
   ask:t=>LOCATION.test(t)&&!BOOKING_WISH.test(t)&&!LAKE.test(t)&&!LAYOUT_TYPES.some(([,re])=>re.test(t))&&!SMALL.test(t),

@@ -43,3 +43,25 @@ test('the separate 2-person cabin is known; its equipment is not invented (owner
  assert.match(ask('Milyen faházak vannak?'),/különálló két fős ház/);
  assert.match(ask('Klímás a különálló ház?'),/klimatizált/);
 });
+// Owner's call 2026-12-13: the agent sent a stale caller list; the platform history is the source.
+import {callerUtterances} from '../shared-core/voice-turn.mjs';
+test('the platform history wins over a stale caller list; the newest sentence is never lost',async()=>{
+ const said=['Hol található a különálló faház?','Milyen felszerelés van a különálló faháznak?','A Deluxe faháznak milyen felszereltsége van?','Deluxe faházban van mikrohullámú sütő?'];
+ const hist=n=>JSON.stringify({'x-elevenlabs-history':true,entries:said.slice(0,n).flatMap(m=>[{role:'agent',message:'…'},{role:'user',message:m}])});
+ assert.deepEqual(callerUtterances({caller_messages:[said[0],said[1]+','],conversation_history:hist(4)}),said,'stale list');
+ assert.deepEqual(callerUtterances({caller_messages:said,conversation_history:hist(3)}),said,'history one behind: the newest from the list');
+ assert.deepEqual(callerUtterances({caller_messages:said}),said,'no history');
+ assert.deepEqual(callerUtterances({caller_messages:said,conversation_history:'nonsense'}),said);
+ const r=await voiceTurn({utterances:callerUtterances({caller_messages:[said[0],said[1]],conversation_history:hist(4)})});
+ assert.match(r.reply,/Deluxe faházban van mikrohullámú sütő/);
+});
+test('„mikor hullámos utca” is the microwave',()=>{
+ assert.equal(normalizeSpoken('Mikor hullámos utca van?'),'mikrohullámú sütő van?');
+ assert.equal(normalizeSpoken('Mikor érkezhetünk?'),'Mikor érkezhetünk?');
+});
+import {guestFactAnswers,guestFact} from '../business/sarberki/guest-facts.mjs';
+test('„Hol helyezkednek el a tóparton a Deluxe faházak?” gives the Deluxe place in the row and the lakeshore',()=>{
+ const a=guestFactAnswers('Hol helyezkednek el a tóparton a Deluxe faházak?','hu');
+ assert.ok(a.includes(guestFact('layout_deluxe','hu')));assert.ok(a.includes(guestFact('lakeDistance','hu')));
+ assert.deepEqual(guestFactAnswers('Milyen messze van a Deluxe faház a tótól?','hu'),[guestFact('lakeDistance','hu')]);
+});
