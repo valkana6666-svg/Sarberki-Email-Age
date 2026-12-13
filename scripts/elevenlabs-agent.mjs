@@ -57,7 +57,7 @@ function withStaff(b,number){
 }
 const body={name:NAME,tags:['sarberki-test'],conversation_config:{
  agent:{first_message:'Üdvözlöm! A Sárberki Horgásztó automatikus asszisztense vagyok. Miben segíthetek?',language:'hu',
-  prompt:{prompt,llm:'gemini-2.5-flash',temperature:0,
+  prompt:{prompt,llm:'gemini-3.5-flash',temperature:0,
    built_in_tools:{language_detection:{type:'system',name:'language_detection',description:'',params:{system_tool_type:'language_detection'}}},tools:[{type:'system',name:'language_detection',description:'',params:{system_tool_type:'language_detection'}},{type:'webhook',name:'sarberki_reply',
    description:'A Sárberki saját rendszerének válasza. Minden hívói megszólalás után kötelező meghívni; a válasz reply mezőjét szó szerint kell elmondani.',
    response_timeout_secs:8,disable_interruptions:true,
