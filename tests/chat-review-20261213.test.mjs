@@ -24,3 +24,8 @@ test('a stay message is never sent to the model',()=>{
  const s=createChatInquirySession();const r=s.reply('Deluxe faházat szeretnénk 2027.06.10.-től 2027.06.13.-ig, 2 felnőtt és mennyi lesz?');
  assert.ok(r.decision);assert.equal(assistWanted('x és mennyi',r),false);
 });
+test('owner facts 12-13: free entry to the lake grounds; a booking date change only through the staff',async()=>{
+ const {chatAssistKnowledge}=await import('../shared-core/chat-assist.mjs');const k=chatAssistKnowledge();
+ assert.match(k,/nincs belépődíj[^\n]*ingyenesen bejöhet, akár csak sétálni/);
+ assert.match(k,/foglalás dátumát csak munkatársainkon keresztül lehet módosítani/);
+});

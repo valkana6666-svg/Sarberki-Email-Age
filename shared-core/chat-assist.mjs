@@ -48,6 +48,9 @@ function extraFacts(){
  L.push('Cím: Sárberki Horgásztó és Üdülőfalu, 8960 Lenti, Sárberki tó utca 1. Telefon: +36 30 640 7621. E-mail: info@sarberkito.hu. Honlap: https://sarberkito.hu');
  if(o.reception24h)L.push('A recepció a nap 24 órájában elérhető.');
  L.push('Bejelentkezés 14:00 és éjjel 2:00 között (a Sárberki voucherén is így szerepel), kijelentkezés 10:00-ig.');
+ // Owner 2026-12-13: „nincs belépődíj … ingyenesen be lehet jönni, akár csak sétálni is”; „A dátum módosítást azt csak munkatársak keresztül lehet”.
+ L.push('A horgásztó területére nincs belépődíj: bárki, nem szállóvendég is, ingyenesen bejöhet, akár csak sétálni. (Horgászni csak horgászjeggyel lehet.)');
+ L.push('Egy meglévő foglalás dátumát csak munkatársainkon keresztül lehet módosítani (a chat, a telefonos asszisztens és az e-mail-válasz nem módosít foglalást); a vendég írjon vagy telefonáljon, és munkatársunk egyezteti.');
  if(o.pierPerHouse==='own')L.push('Minden faháznak saját stégje van; az osztott házaknál a felső (C) apartmannak saját stégje van, az A és B apartman egy stéget közösen használ.');
  L.push('Az osztott házakban az A és B apartman a földszinten van közös terasszal, a C apartman az emeleten, csigalépcsővel, saját terasszal.');
  const caps=[t.deluxe&&'Deluxe faház legfeljebb '+t.deluxe.maxGuests+' fő',t.family&&'Családi faház legfeljebb '+t.family.maxGuests+' fő',t.vip&&'VIP faház legfeljebb '+t.vip.maxGuests+' fő',
