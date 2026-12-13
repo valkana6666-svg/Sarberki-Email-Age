@@ -1,4 +1,4 @@
-# ElevenLabs TEST calls read (owner 2026-12-13: call went well, then got stuck)
+# ElevenLabs TEST calls read (owner 2026-12-13: stuck call – show the reply-tool arguments)
 DAY=2026-12-13
 
 ```
