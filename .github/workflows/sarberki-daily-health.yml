@@ -5,17 +5,18 @@ name: Sarberki daily AI health check (read-only)
 on:
   push:
     branches: [gmail-test-subject-allowlist]
-    paths: [docs/BACKUP-V2-RUN-REQUEST.md, docs/HEALTH-REQUEST.md, scripts/daily-health.mjs]
+    paths: [docs/BACKUP-V2-RUN-REQUEST.md, docs/HEALTH-REQUEST.md, scripts/daily-health.mjs, scripts/guest-data-scan.mjs]
   workflow_dispatch:
 
 permissions:
   contents: read
   actions: read
+  issues: read
 
 jobs:
   health:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,4 +29,7 @@ jobs:
         env:
           XI_KEY: ${{ secrets.ELEVENLABS_CLAUDE_TEST_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
+          PREVIO_KEY: ${{ secrets.PREVIO_TEST_API_KEY }}
+          SARBERKI_TEST_APPROVER_EMAIL: ${{ secrets.SARBERKI_TEST_APPROVER_EMAIL }}
+          SARBERKI_TEST_APPROVER_PASSWORD: ${{ secrets.SARBERKI_TEST_APPROVER_PASSWORD }}
         run: node scripts/daily-health.mjs
