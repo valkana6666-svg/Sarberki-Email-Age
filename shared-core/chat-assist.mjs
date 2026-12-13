@@ -50,12 +50,12 @@ function extraFacts(){
  L.push('Bejelentkezés 14:00 és éjjel 2:00 között (a Sárberki voucherén is így szerepel), kijelentkezés 10:00-ig.');
  if(o.pierPerHouse==='own')L.push('Minden faháznak saját stégje van; az osztott házaknál a felső (C) apartmannak saját stégje van, az A és B apartman egy stéget közösen használ.');
  L.push('Az osztott házakban az A és B apartman a földszinten van közös terasszal, a C apartman az emeleten, csigalépcsővel, saját terasszal.');
- const caps=[t.deluxe&&'Deluxe faház legfeljebb '+t.deluxe.maxGuests+' fő',t.family&&'Családi faház legfeljebb '+t.family.maxGuests+' fő',t.vip&&'VIP apartman legfeljebb '+t.vip.maxGuests+' fő',
+ const caps=[t.deluxe&&'Deluxe faház legfeljebb '+t.deluxe.maxGuests+' fő',t.family&&'Családi faház legfeljebb '+t.family.maxGuests+' fő',t.vip&&'VIP faház legfeljebb '+t.vip.maxGuests+' fő',
   t.small&&'Különálló 2 fős faház 2 fő (gyermeknek pótágy kérhető)','osztott 2 fős apartman (A/B) 2 fő','osztott 4 fős apartman (C) 4 fő, pótággyal legfeljebb 5'].filter(Boolean);
  L.push('Szállástípusok és férőhely: '+caps.join('; ')+'.');
  const cnt=k=>t[k]?.physicalHouseNumbers?.length||0;
- L.push('Összesen '+(cnt('vip')+cnt('family')+cnt('deluxe')+cnt('small')+BUSINESS.splitHouseLayout.order.length)+' ház: '+cnt('vip')+' VIP apartman, '+cnt('family')+' Családi faház, '+cnt('deluxe')+' Deluxe faház, '+cnt('small')+' Különálló 2 fős faház és '+BUSINESS.splitHouseLayout.order.length+' osztott ház ('+BUSINESS.splitPhysicalUnits.length+' apartman).');
- const tub=BUSINESS.hotTubRentalRules.houseNumbers,kinds=[['vip','VIP apartman'],['family','Családi faház'],['deluxe','Deluxe faház'],['small','Különálló 2 fős faház']].filter(([k])=>t[k]?.physicalHouseNumbers?.some(h=>tub.includes(h))).map(([,v])=>v);
+ L.push('Összesen '+(cnt('vip')+cnt('family')+cnt('deluxe')+cnt('small')+BUSINESS.splitHouseLayout.order.length)+' ház: '+cnt('vip')+' VIP faház, '+cnt('family')+' Családi faház, '+cnt('deluxe')+' Deluxe faház, '+cnt('small')+' Különálló 2 fős faház és '+BUSINESS.splitHouseLayout.order.length+' osztott ház ('+BUSINESS.splitPhysicalUnits.length+' apartman).');
+ const tub=BUSINESS.hotTubRentalRules.houseNumbers,kinds=[['vip','VIP faház'],['family','Családi faház'],['deluxe','Deluxe faház'],['small','Különálló 2 fős faház']].filter(([k])=>t[k]?.physicalHouseNumbers?.some(h=>tub.includes(h))).map(([,v])=>v);
  // Owner 2026-11-24: the list is where the tubs STAND; a guest of a house without one (e.g. the split apartments)
  // may still rent a free tub at another house.
  L.push('Dézsa a következő háztípusoknál van, a ház mellett: '+kinds.join(', ')+'. Aki olyan házban lakik, amely mellett nincs dézsa (például az osztott apartmanok), egy másik háznál lévő szabad dézsát bérelhet; a szabad dézsát és időpontot munkatársunk egyezteti.');
@@ -75,6 +75,8 @@ function extraFacts(){
  L.push('Horgászjegyek – '+lakeLine('normal','Normál tavon',DAY)+' '+lakeLine('record','Rekord tavon',DAY)+' A rekord tavi jegy a normál tóra is érvényes. Faházvendégek 12 órás jegyet nem válthatnak, nekik 24 órás jegy kell.');
  L.push('Horgászbérletek (csak ha a vendég más jegyet, éves vagy féléves bérletet kérdez) – '+lakeLine('normal','Normál tavon',PASS)+' '+lakeLine('record','Rekord tavon',PASS)+' Havi vagy kéthetes jegy nincs.');
  L.push('Horgászjegy-válasz formája: általános kérdésre a 12 órás, a 24 órás és a heti jegyet mondd; konkrét kérdésre csak a kérdezett jegyet. Tavanként külön mondatban (először Normál tavon, aztán Rekord tavon), jegytípusonként felnőtt és gyermek árral, pontosan a fenti formában; a jegytípusokat és a tavakat ne vond össze.');
+ // Live battery 2026-12-13: German answers said „Normaltavon”. The lake names in other languages, without Hungarian endings.
+ L.push('A tavak neve más nyelven, magyar rag nélkül: németül Normal-See és Rekord-See, angolul Normal lake és Record lake, szlovénül jezero Normál és jezero Rekord. A VIP ház neve minden nyelven VIP faház (németül VIP-Haus, angolul VIP cabin, szlovénül VIP hiška), nem apartman.');
  const m=f.minimumCm;L.push('Minimum méretek: süllő '+m.zander+' cm, csuka '+m.pike+' cm, ponty '+m.carp+' cm, amur '+m.grassCarp+' cm, harcsa '+m.catfish+' cm.');
  const k=f.fishPerKg;L.push('Elvihető hal ára kilogrammonként: süllő '+n(k.zander)+' Ft, csuka '+n(k.pike)+' Ft, harcsa '+n(k.catfish)+' Ft, 5 kg alatti ponty '+n(k.carpUnder5Kg)+' Ft, 5 kg alatti amur '+n(k.grassCarpUnder5Kg)+' Ft, keszeg '+n(k.bream)+' Ft, kárász '+n(k.crucian)+' Ft.');
  L.push('A teljes horgászati szabályzat: '+f.rulesSource);
