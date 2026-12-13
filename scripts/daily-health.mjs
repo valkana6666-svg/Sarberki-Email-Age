@@ -175,7 +175,10 @@ await check('kulcsok és keretek',async()=>{
  const note=parts.join(', ')+`; ElevenLabs-keret ${pct??'?'}% (${used}/${lim}), újraindul ${reset}`;
  return pct!==null&&pct>=80?{warn:note}:note;});
 await check('honlap chatablak (sarberkito.hu)',async()=>{
- const r=await fetch('https://sarberkito.hu/',{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('a honlap HTTP '+r.status);
+ const r=await fetch('https://sarberkito.hu/',{signal:AbortSignal.timeout(20000)});
+ // The host's firewall refuses some data-centre machines (GitHub, 403 on 12-13): not a fault of the website.
+ if(r.status===403||r.status===429)return {warn:`a honlap nem engedi be az ellenőrző gépet (HTTP ${r.status}), innen nem ellenőrizhető`};
+ if(!r.ok)throw Error('a honlap HTTP '+r.status);
  const src=(await r.text()).match(/<script[^>]+src="([^"]*chat-embed\.js)"/)?.[1];
  if(!src)return 'a chatablak még nincs beillesztve (élesítés előtt ez rendben van)';
  const e=await fetch(new URL(src,'https://sarberkito.hu/'),{signal:AbortSignal.timeout(15000)}).catch(()=>null);
