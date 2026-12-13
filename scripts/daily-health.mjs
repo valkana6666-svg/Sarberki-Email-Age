@@ -8,7 +8,7 @@ const SITE='https://leafy-chimera-2403e5.netlify.app',AGENT='agent_4101m8aea94kf
 const H={'content-type':'application/json',origin:SITE,'sec-fetch-site':'same-origin'};
 const results=[];
 const check=async(name,fn)=>{const t0=Date.now();try{const note=await fn();results.push({name,ok:true,ms:Date.now()-t0,note});}
- catch(e){results.push({name,ok:false,ms:Date.now()-t0,note:String(e?.message||e).slice(0,160)});}};
+ catch(e){results.push({name,ok:false,ms:Date.now()-t0,note:String(e?.message||e).slice(0,500)});}};
 const post=(path,body,ms=20000)=>fetch(SITE+'/.netlify/functions/'+path,{method:'POST',headers:H,body:JSON.stringify(body),signal:AbortSignal.timeout(ms)});
 
 await check('chat-assist (válaszmodell)',async()=>{
@@ -25,7 +25,7 @@ await check('ElevenLabs ügynök (modell + próbahívás)',async()=>{
  const s=await fetch(XI+'/v1/convai/agents/'+AGENT+'/simulate-conversation',{method:'POST',headers:XH,signal:AbortSignal.timeout(90000),
   body:JSON.stringify({simulation_specification:{simulated_user_config:{first_message:'Mennyibe kerül a horgász napijegy?',language:'hu'}},new_turns_limit:2})});
  const b=await s.json().catch(()=>({}));
- if(!s.ok)throw Error(`modell ${llm}, próbahívás HTTP ${s.status} ${JSON.stringify(b?.detail??'').slice(0,100)}`);
+ if(!s.ok)throw Error(`modell ${llm}, próbahívás HTTP ${s.status} ${JSON.stringify(b?.detail??b??'').slice(0,400)}`);
  const turns=Array.isArray(b.simulated_conversation)?b.simulated_conversation:[];
  const used=turns.some(t=>(t.tool_calls||[]).some(c=>c.tool_name==='sarberki_reply'));
  const spoke=turns.some(t=>t.role==='agent'&&typeof t.message==='string'&&/forint|ft|jegy/i.test(t.message));
