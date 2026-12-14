@@ -1,5 +1,5 @@
-# ElevenLabs TEST calls read (owner 2026-12-13: stuck call – show the reply-tool arguments)
-DAY=2026-12-13
+# ElevenLabs TEST calls read (owner 2026-12-14: test call after the model switch and fixes)
+DAY=2026-12-14
 
 ```
 -----BEGIN PUBLIC KEY-----
