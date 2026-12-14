@@ -1,0 +1,2072 @@
+{
+ "generated": "2026-12-14",
+ "clock": "2026-12-14T10:00:00.000Z",
+ "level": "local engine + in-memory Previo 73521 double (no network)",
+ "summary": {
+  "total": 200,
+  "PASS": 200,
+  "FAIL": 0,
+  "SKIP": 0,
+  "NOT_VERIFIED": 0,
+  "categories": {
+   "correct": 138,
+   "justified_stop": 57,
+   "wrong_stop": 0,
+   "detected_error": 5,
+   "undetected_wrong_success": 0,
+   "technical_failure": 0
+  },
+  "byChannel": {
+   "chat": {
+    "cases": 76,
+    "PASS": 76,
+    "FAIL": 0
+   },
+   "email": {
+    "cases": 76,
+    "PASS": 76,
+    "FAIL": 0
+   },
+   "phone": {
+    "cases": 48,
+    "PASS": 48,
+    "FAIL": 0
+   }
+  },
+  "byFamily": {
+   "A": {
+    "cases": 60,
+    "PASS": 60,
+    "FAIL": 0
+   },
+   "B": {
+    "cases": 40,
+    "PASS": 40,
+    "FAIL": 0
+   },
+   "C": {
+    "cases": 40,
+    "PASS": 40,
+    "FAIL": 0
+   },
+   "D": {
+    "cases": 30,
+    "PASS": 30,
+    "FAIL": 0
+   },
+   "E": {
+    "cases": 30,
+    "PASS": 30,
+    "FAIL": 0
+   }
+  },
+  "byLanguage": {
+   "hu": 113,
+   "de": 35,
+   "en": 29,
+   "si": 23
+  }
+ },
+ "results": [
+  {
+   "id": "B200-001",
+   "family": "A-datum",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-002",
+   "family": "A-datum",
+   "channel": "chat",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 184950"
+  },
+  {
+   "id": "B200-003",
+   "family": "A-datum",
+   "channel": "chat",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 195600"
+  },
+  {
+   "id": "B200-004",
+   "family": "A-datum",
+   "channel": "chat",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 15 total 65200"
+  },
+  {
+   "id": "B200-005",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 229900"
+  },
+  {
+   "id": "B200-006",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-007",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 7/A total 50200"
+  },
+  {
+   "id": "B200-008",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 129300"
+  },
+  {
+   "id": "B200-009",
+   "family": "A-datum",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-010",
+   "family": "A-datum",
+   "channel": "phone",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 184950"
+  },
+  {
+   "id": "B200-011",
+   "family": "A-datum",
+   "channel": "phone",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 195600"
+  },
+  {
+   "id": "B200-012",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 15 total 65200"
+  },
+  {
+   "id": "B200-013",
+   "family": "A-datum",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 229900"
+  },
+  {
+   "id": "B200-014",
+   "family": "A-datum",
+   "channel": "chat",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-015",
+   "family": "A-datum",
+   "channel": "chat",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 7/A total 50200"
+  },
+  {
+   "id": "B200-016",
+   "family": "A-datum",
+   "channel": "chat",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 129300"
+  },
+  {
+   "id": "B200-017",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-018",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 184950"
+  },
+  {
+   "id": "B200-019",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 195600"
+  },
+  {
+   "id": "B200-020",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 15 total 65200"
+  },
+  {
+   "id": "B200-021",
+   "family": "A-datum",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 229900"
+  },
+  {
+   "id": "B200-022",
+   "family": "A-datum",
+   "channel": "phone",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-023",
+   "family": "A-datum",
+   "channel": "phone",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 7/A total 50200"
+  },
+  {
+   "id": "B200-024",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 129300"
+  },
+  {
+   "id": "B200-025",
+   "family": "A-datum",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-026",
+   "family": "A-datum",
+   "channel": "chat",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 184950"
+  },
+  {
+   "id": "B200-027",
+   "family": "A-datum",
+   "channel": "chat",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 195600"
+  },
+  {
+   "id": "B200-028",
+   "family": "A-datum",
+   "channel": "chat",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 15 total 65200"
+  },
+  {
+   "id": "B200-029",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 229900"
+  },
+  {
+   "id": "B200-030",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-031",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 7/A total 50200"
+  },
+  {
+   "id": "B200-032",
+   "family": "A-datum",
+   "channel": "email",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 129300"
+  },
+  {
+   "id": "B200-033",
+   "family": "A-datum",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-034",
+   "family": "A-evvaltas",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 186300"
+  },
+  {
+   "id": "B200-035",
+   "family": "A-evvaltas",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 162300"
+  },
+  {
+   "id": "B200-036",
+   "family": "A-evvaltas",
+   "channel": "phone",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 186300"
+  },
+  {
+   "id": "B200-037",
+   "family": "A-evvaltas",
+   "channel": "chat",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 7/A total 73300"
+  },
+  {
+   "id": "B200-038",
+   "family": "A-ejszaka",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-039",
+   "family": "A-ejszaka",
+   "channel": "email",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-040",
+   "family": "A-ejszaka",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 168300"
+  },
+  {
+   "id": "B200-041",
+   "family": "A-ev-nelkul",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 184800"
+  },
+  {
+   "id": "B200-042",
+   "family": "A-ketten",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:ADULTS",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "ADULTS"
+  },
+  {
+   "id": "B200-043",
+   "family": "A-ev-nelkul",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 184800"
+  },
+  {
+   "id": "B200-044",
+   "family": "A-hiany",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:DATES",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DATES"
+  },
+  {
+   "id": "B200-045",
+   "family": "A-hiany",
+   "channel": "email",
+   "lang": "en",
+   "want": "STOP:DATES",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DATES"
+  },
+  {
+   "id": "B200-046",
+   "family": "A-hiany",
+   "channel": "phone",
+   "lang": "de",
+   "want": "STOP:ADULTS",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "ADULTS"
+  },
+  {
+   "id": "B200-047",
+   "family": "A-hiany",
+   "channel": "email",
+   "lang": "hu",
+   "want": "STOP:CHILD_AGES",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "CHILD_AGES"
+  },
+  {
+   "id": "B200-048",
+   "family": "A-hiany",
+   "channel": "chat",
+   "lang": "si",
+   "want": "STOP:CABIN",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "CABIN"
+  },
+  {
+   "id": "B200-049",
+   "family": "A-hiany",
+   "channel": "email",
+   "lang": "de",
+   "want": "STOP:DATES",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DATES"
+  },
+  {
+   "id": "B200-050",
+   "family": "A-ellentmond",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:DATES",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DATES"
+  },
+  {
+   "id": "B200-051",
+   "family": "A-ellentmond",
+   "channel": "email",
+   "lang": "en",
+   "want": "STOP:DATES",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DATES"
+  },
+  {
+   "id": "B200-052",
+   "family": "A-javitas",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-053",
+   "family": "A-javitas",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-054",
+   "family": "A-javitas",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 222750"
+  },
+  {
+   "id": "B200-055",
+   "family": "A-javitas",
+   "channel": "chat",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 193950"
+  },
+  {
+   "id": "B200-056",
+   "family": "A-javitas",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-057",
+   "family": "A-tobblepes",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 195600"
+  },
+  {
+   "id": "B200-058",
+   "family": "A-tobblepes",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 192300"
+  },
+  {
+   "id": "B200-059",
+   "family": "A-tobblepes",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-060",
+   "family": "A-relativ",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:DATES",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DATES"
+  },
+  {
+   "id": "B200-061",
+   "family": "B-tul-sok",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:TOO_MANY",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "TOO_MANY"
+  },
+  {
+   "id": "B200-062",
+   "family": "B-tul-sok",
+   "channel": "email",
+   "lang": "de",
+   "want": "STOP:TOO_MANY",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "TOO_MANY"
+  },
+  {
+   "id": "B200-063",
+   "family": "B-tul-sok",
+   "channel": "phone",
+   "lang": "en",
+   "want": "STOP:TOO_MANY",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "TOO_MANY"
+  },
+  {
+   "id": "B200-064",
+   "family": "B-tul-sok",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:TOO_MANY",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "TOO_MANY"
+  },
+  {
+   "id": "B200-065",
+   "family": "B-tobb-haz",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:MULTI_UNIT",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "MULTI_UNIT"
+  },
+  {
+   "id": "B200-066",
+   "family": "B-tobb-haz",
+   "channel": "email",
+   "lang": "hu",
+   "want": "STOP:MULTI_UNIT",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "MULTI_UNIT"
+  },
+  {
+   "id": "B200-067",
+   "family": "B-telt",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:UNAVAILABLE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNAVAILABLE"
+  },
+  {
+   "id": "B200-068",
+   "family": "B-telt",
+   "channel": "email",
+   "lang": "de",
+   "want": "STOP:UNAVAILABLE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNAVAILABLE"
+  },
+  {
+   "id": "B200-069",
+   "family": "B-telt",
+   "channel": "phone",
+   "lang": "en",
+   "want": "STOP:UNAVAILABLE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNAVAILABLE"
+  },
+  {
+   "id": "B200-070",
+   "family": "B-telt",
+   "channel": "chat",
+   "lang": "si",
+   "want": "STOP:UNAVAILABLE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNAVAILABLE"
+  },
+  {
+   "id": "B200-071",
+   "family": "B-telt",
+   "channel": "email",
+   "lang": "hu",
+   "want": "STOP:UNAVAILABLE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNAVAILABLE"
+  },
+  {
+   "id": "B200-072",
+   "family": "B-telt",
+   "channel": "email",
+   "lang": "en",
+   "want": "STOP:UNAVAILABLE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNAVAILABLE"
+  },
+  {
+   "id": "B200-073",
+   "family": "B-telt",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "STOP:UNAVAILABLE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNAVAILABLE"
+  },
+  {
+   "id": "B200-074",
+   "family": "B-telt",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:UNAVAILABLE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNAVAILABLE"
+  },
+  {
+   "id": "B200-075",
+   "family": "B-minden-telt",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:UNAVAILABLE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNAVAILABLE"
+  },
+  {
+   "id": "B200-076",
+   "family": "B-reszben",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 12 total 192300"
+  },
+  {
+   "id": "B200-077",
+   "family": "B-reszben",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 3 total 168300"
+  },
+  {
+   "id": "B200-078",
+   "family": "B-reszben",
+   "channel": "phone",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 8/C total 142950"
+  },
+  {
+   "id": "B200-079",
+   "family": "B-reszben",
+   "channel": "chat",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 12 total 192300"
+  },
+  {
+   "id": "B200-080",
+   "family": "B-reszben",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 3 total 168300"
+  },
+  {
+   "id": "B200-081",
+   "family": "B-reszben",
+   "channel": "phone",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 8/C total 142950"
+  },
+  {
+   "id": "B200-082",
+   "family": "B-hatar",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 192300"
+  },
+  {
+   "id": "B200-083",
+   "family": "B-hatar",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 15 total 97800"
+  },
+  {
+   "id": "B200-084",
+   "family": "B-hatar",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-085",
+   "family": "B-storno",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 192300"
+  },
+  {
+   "id": "B200-086",
+   "family": "B-ismeretlen",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:UNKNOWN",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNKNOWN"
+  },
+  {
+   "id": "B200-087",
+   "family": "B-ismeretlen",
+   "channel": "email",
+   "lang": "de",
+   "want": "STOP:UNKNOWN",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNKNOWN"
+  },
+  {
+   "id": "B200-088",
+   "family": "B-ismeretlen",
+   "channel": "phone",
+   "lang": "en",
+   "want": "STOP:UNKNOWN",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNKNOWN"
+  },
+  {
+   "id": "B200-089",
+   "family": "B-ismeretlen",
+   "channel": "chat",
+   "lang": "si",
+   "want": "STOP:UNKNOWN",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNKNOWN"
+  },
+  {
+   "id": "B200-090",
+   "family": "B-osztott",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 7/A total 55000"
+  },
+  {
+   "id": "B200-091",
+   "family": "B-osztott",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 7/C total 105600"
+  },
+  {
+   "id": "B200-092",
+   "family": "B-osztott",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 7/C total 128700"
+  },
+  {
+   "id": "B200-093",
+   "family": "B-osztott",
+   "channel": "email",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 7/A total 49100"
+  },
+  {
+   "id": "B200-094",
+   "family": "B-max",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 258900"
+  },
+  {
+   "id": "B200-095",
+   "family": "B-max",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 290550"
+  },
+  {
+   "id": "B200-096",
+   "family": "B-max",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 298200"
+  },
+  {
+   "id": "B200-097",
+   "family": "B-max",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 15 total 112800"
+  },
+  {
+   "id": "B200-098",
+   "family": "B-kis-felnott",
+   "channel": "email",
+   "lang": "hu",
+   "want": "STOP:UNKNOWN",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNKNOWN"
+  },
+  {
+   "id": "B200-099",
+   "family": "B-reszben",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 171600"
+  },
+  {
+   "id": "B200-100",
+   "family": "B-reszben",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 171600"
+  },
+  {
+   "id": "B200-101",
+   "family": "C-ar",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-102",
+   "family": "C-ar",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 204900"
+  },
+  {
+   "id": "B200-103",
+   "family": "C-ar",
+   "channel": "phone",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 134500"
+  },
+  {
+   "id": "B200-104",
+   "family": "C-ar",
+   "channel": "chat",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 227250"
+  },
+  {
+   "id": "B200-105",
+   "family": "C-ar",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 195600"
+  },
+  {
+   "id": "B200-106",
+   "family": "C-ar",
+   "channel": "phone",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 171600"
+  },
+  {
+   "id": "B200-107",
+   "family": "C-ar",
+   "channel": "chat",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 186600"
+  },
+  {
+   "id": "B200-108",
+   "family": "C-ar",
+   "channel": "email",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 201600"
+  },
+  {
+   "id": "B200-109",
+   "family": "C-ar",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 184950"
+  },
+  {
+   "id": "B200-110",
+   "family": "C-ar",
+   "channel": "chat",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 204600"
+  },
+  {
+   "id": "B200-111",
+   "family": "C-ar",
+   "channel": "email",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 385700"
+  },
+  {
+   "id": "B200-112",
+   "family": "C-ar",
+   "channel": "email",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 675400"
+  },
+  {
+   "id": "B200-113",
+   "family": "C-ar",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 401900"
+  },
+  {
+   "id": "B200-114",
+   "family": "C-ar",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 449800"
+  },
+  {
+   "id": "B200-115",
+   "family": "C-ar",
+   "channel": "phone",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 7/C total 96400"
+  },
+  {
+   "id": "B200-116",
+   "family": "C-ar",
+   "channel": "chat",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 7/C total 106400"
+  },
+  {
+   "id": "B200-117",
+   "family": "C-ar",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 15 total 64100"
+  },
+  {
+   "id": "B200-118",
+   "family": "C-ar",
+   "channel": "phone",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 7/A total 49100"
+  },
+  {
+   "id": "B200-119",
+   "family": "C-ar",
+   "channel": "chat",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 603900"
+  },
+  {
+   "id": "B200-120",
+   "family": "C-ar",
+   "channel": "email",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 128200"
+  },
+  {
+   "id": "B200-121",
+   "family": "C-ar-hu",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-122",
+   "family": "C-ar-hu",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 204900"
+  },
+  {
+   "id": "B200-123",
+   "family": "C-ar-hu",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 134500"
+  },
+  {
+   "id": "B200-124",
+   "family": "C-ar-hu",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 227250"
+  },
+  {
+   "id": "B200-125",
+   "family": "C-ar-hu",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 195600"
+  },
+  {
+   "id": "B200-126",
+   "family": "C-ar-hu",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 171600"
+  },
+  {
+   "id": "B200-127",
+   "family": "C-ar-hu",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 186600"
+  },
+  {
+   "id": "B200-128",
+   "family": "C-ar-hu",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 201600"
+  },
+  {
+   "id": "B200-129",
+   "family": "C-ar-hu",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 184950"
+  },
+  {
+   "id": "B200-130",
+   "family": "C-ar-hu",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 204600"
+  },
+  {
+   "id": "B200-131",
+   "family": "C-torzs",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 148950"
+  },
+  {
+   "id": "B200-132",
+   "family": "C-torzs",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 310100"
+  },
+  {
+   "id": "B200-133",
+   "family": "C-torzs",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 1 total 157800"
+  },
+  {
+   "id": "B200-134",
+   "family": "C-torzs",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 164580"
+  },
+  {
+   "id": "B200-135",
+   "family": "C-torzs-bizonytalan",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 184950"
+  },
+  {
+   "id": "B200-136",
+   "family": "C-torzs-bizonytalan",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 385700"
+  },
+  {
+   "id": "B200-137",
+   "family": "C-nincs-ar",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:UNKNOWN",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNKNOWN"
+  },
+  {
+   "id": "B200-138",
+   "family": "C-nincs-ar",
+   "channel": "email",
+   "lang": "hu",
+   "want": "STOP:UNKNOWN",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNKNOWN"
+  },
+  {
+   "id": "B200-139",
+   "family": "C-nincs-ar",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:UNKNOWN",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNKNOWN"
+  },
+  {
+   "id": "B200-140",
+   "family": "C-nincs-ar",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "STOP:UNKNOWN",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "UNKNOWN"
+  },
+  {
+   "id": "B200-141",
+   "family": "D-elutasit",
+   "channel": "email",
+   "lang": "hu",
+   "want": "STOP:DECLINE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DECLINE"
+  },
+  {
+   "id": "B200-142",
+   "family": "D-elutasit",
+   "channel": "email",
+   "lang": "de",
+   "want": "STOP:DECLINE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DECLINE"
+  },
+  {
+   "id": "B200-143",
+   "family": "D-elutasit",
+   "channel": "email",
+   "lang": "en",
+   "want": "STOP:DECLINE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DECLINE"
+  },
+  {
+   "id": "B200-144",
+   "family": "D-elutasit",
+   "channel": "email",
+   "lang": "si",
+   "want": "STOP:DECLINE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DECLINE"
+  },
+  {
+   "id": "B200-145",
+   "family": "D-elutasit",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "STOP:DECLINE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DECLINE"
+  },
+  {
+   "id": "B200-146",
+   "family": "D-elutasit",
+   "channel": "phone",
+   "lang": "de",
+   "want": "STOP:DECLINE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DECLINE"
+  },
+  {
+   "id": "B200-147",
+   "family": "D-elutasit",
+   "channel": "phone",
+   "lang": "en",
+   "want": "STOP:DECLINE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DECLINE"
+  },
+  {
+   "id": "B200-148",
+   "family": "D-elutasit",
+   "channel": "email",
+   "lang": "si",
+   "want": "STOP:DECLINE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DECLINE"
+  },
+  {
+   "id": "B200-149",
+   "family": "D-chat-nincs-gomb",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:NO_ACCEPT",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "NO_ACCEPT"
+  },
+  {
+   "id": "B200-150",
+   "family": "D-chat-nincs-gomb",
+   "channel": "chat",
+   "lang": "de",
+   "want": "STOP:NO_ACCEPT",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "NO_ACCEPT"
+  },
+  {
+   "id": "B200-151",
+   "family": "D-chat-nincs-gomb",
+   "channel": "chat",
+   "lang": "en",
+   "want": "STOP:NO_ACCEPT",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "NO_ACCEPT"
+  },
+  {
+   "id": "B200-152",
+   "family": "D-chat-nincs-gomb",
+   "channel": "chat",
+   "lang": "si",
+   "want": "STOP:NO_ACCEPT",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "NO_ACCEPT"
+  },
+  {
+   "id": "B200-153",
+   "family": "D-elfogad-ajanlat-elott",
+   "channel": "email",
+   "lang": "hu",
+   "want": "STOP:NO_ACCEPT",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "ADULTS"
+  },
+  {
+   "id": "B200-154",
+   "family": "D-verseny",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "STOP:RACE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "fresh unit check at acceptance: NO_FREE_UNIT"
+  },
+  {
+   "id": "B200-155",
+   "family": "D-verseny",
+   "channel": "email",
+   "lang": "de",
+   "want": "STOP:RACE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "RACE"
+  },
+  {
+   "id": "B200-156",
+   "family": "D-verseny",
+   "channel": "phone",
+   "lang": "en",
+   "want": "STOP:RACE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "fresh unit check at acceptance: NO_FREE_UNIT"
+  },
+  {
+   "id": "B200-157",
+   "family": "D-verseny",
+   "channel": "chat",
+   "lang": "si",
+   "want": "STOP:RACE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "fresh unit check at acceptance: NO_FREE_UNIT"
+  },
+  {
+   "id": "B200-158",
+   "family": "D-verseny",
+   "channel": "email",
+   "lang": "hu",
+   "want": "STOP:RACE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "RACE"
+  },
+  {
+   "id": "B200-159",
+   "family": "D-verseny",
+   "channel": "phone",
+   "lang": "de",
+   "want": "STOP:RACE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "fresh unit check at acceptance: NO_FREE_UNIT"
+  },
+  {
+   "id": "B200-160",
+   "family": "D-datum-csere",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-161",
+   "family": "D-datum-csere",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-162",
+   "family": "D-datum-csere",
+   "channel": "email",
+   "lang": "en",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-163",
+   "family": "D-datum-csere",
+   "channel": "email",
+   "lang": "si",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-164",
+   "family": "D-datum-csere",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 168300"
+  },
+  {
+   "id": "B200-165",
+   "family": "D-datum-csere",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 168300"
+  },
+  {
+   "id": "B200-166",
+   "family": "D-datum-csere",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 2 total 168300"
+  },
+  {
+   "id": "B200-167",
+   "family": "D-elutasit",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "STOP:DECLINE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DECLINE"
+  },
+  {
+   "id": "B200-168",
+   "family": "D-elutasit",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "STOP:DECLINE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DECLINE"
+  },
+  {
+   "id": "B200-169",
+   "family": "D-elutasit",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "STOP:DECLINE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DECLINE"
+  },
+  {
+   "id": "B200-170",
+   "family": "D-elutasit",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "STOP:DECLINE",
+   "category": "justified_stop",
+   "result": "PASS",
+   "detail": "DECLINE"
+  },
+  {
+   "id": "B200-171",
+   "family": "E-ismetles",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-172",
+   "family": "E-ismetles",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-173",
+   "family": "E-ismetles",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-174",
+   "family": "E-parhuzamos",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "PARALLEL",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "1/2 created, losers UNIT_TAKEN"
+  },
+  {
+   "id": "B200-175",
+   "family": "E-parhuzamos",
+   "channel": "email",
+   "lang": "hu",
+   "want": "PARALLEL",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "1/2 created, losers UNIT_TAKEN"
+  },
+  {
+   "id": "B200-176",
+   "family": "E-parhuzamos",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "PARALLEL",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "1/2 created, losers UNIT_TAKEN"
+  },
+  {
+   "id": "B200-177",
+   "family": "E-parhuzamos",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "PARALLEL",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "2/2 created, losers "
+  },
+  {
+   "id": "B200-178",
+   "family": "E-parhuzamos",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "PARALLEL",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "4/5 created, losers UNIT_TAKEN"
+  },
+  {
+   "id": "B200-179",
+   "family": "E-timeout",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-180",
+   "family": "E-timeout",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-181",
+   "family": "E-timeout",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-182",
+   "family": "E-elveszett",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "FAILED",
+   "category": "detected_error",
+   "result": "PASS",
+   "detail": "PREVIO_WRITE_UNCERTAIN"
+  },
+  {
+   "id": "B200-183",
+   "family": "E-elveszett",
+   "channel": "email",
+   "lang": "hu",
+   "want": "FAILED",
+   "category": "detected_error",
+   "result": "PASS",
+   "detail": "PREVIO_WRITE_UNCERTAIN"
+  },
+  {
+   "id": "B200-184",
+   "family": "E-elveszett",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "FAILED",
+   "category": "detected_error",
+   "result": "PASS",
+   "detail": "PREVIO_WRITE_UNCERTAIN"
+  },
+  {
+   "id": "B200-185",
+   "family": "E-keresohiba",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "FAILED",
+   "category": "detected_error",
+   "result": "PASS",
+   "detail": "PREVIO_SEARCH_FAILED"
+  },
+  {
+   "id": "B200-186",
+   "family": "E-keresohiba",
+   "channel": "email",
+   "lang": "hu",
+   "want": "FAILED",
+   "category": "detected_error",
+   "result": "PASS",
+   "detail": "PREVIO_SEARCH_FAILED"
+  },
+  {
+   "id": "B200-187",
+   "family": "E-1001",
+   "channel": "email",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 12 total 192300"
+  },
+  {
+   "id": "B200-188",
+   "family": "E-1001",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 12 total 192300"
+  },
+  {
+   "id": "B200-189",
+   "family": "E-lejarat",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "EXPIRY",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "+14 min → kept"
+  },
+  {
+   "id": "B200-190",
+   "family": "E-lejarat",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "EXPIRY",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "+16 min → cancelled, read back 7"
+  },
+  {
+   "id": "B200-191",
+   "family": "E-lejarat",
+   "channel": "email",
+   "lang": "hu",
+   "want": "EXPIRY",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "+14 min → kept"
+  },
+  {
+   "id": "B200-192",
+   "family": "E-lejarat",
+   "channel": "email",
+   "lang": "hu",
+   "want": "EXPIRY",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "+16 min → cancelled, read back 7"
+  },
+  {
+   "id": "B200-193",
+   "family": "E-lejarat",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "EXPIRY",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "+14 min → kept"
+  },
+  {
+   "id": "B200-194",
+   "family": "E-lejarat",
+   "channel": "phone",
+   "lang": "hu",
+   "want": "EXPIRY",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "+16 min → cancelled, read back 7"
+  },
+  {
+   "id": "B200-195",
+   "family": "E-lejarat-vedett",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "EXPIRY",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "+120 min → kept"
+  },
+  {
+   "id": "B200-196",
+   "family": "E-lejarat-vedett",
+   "channel": "chat",
+   "lang": "hu",
+   "want": "EXPIRY",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "+120 min → kept"
+  },
+  {
+   "id": "B200-197",
+   "family": "E-ismetles",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-198",
+   "family": "E-ismetles",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-199",
+   "family": "E-ismetles",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  },
+  {
+   "id": "B200-200",
+   "family": "E-ismetles",
+   "channel": "email",
+   "lang": "de",
+   "want": "BOOKED",
+   "category": "correct",
+   "result": "PASS",
+   "detail": "unit 11 total 192300"
+  }
+ ]
+}

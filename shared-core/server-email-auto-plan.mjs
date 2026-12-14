@@ -80,7 +80,9 @@ const T={
  si:{hi:'Spoštovani gost,',accept:'Če vam ponudba ustreza, odgovorite na to sporočilo z besedo »Sprejmem«. Za vas bomo ustvarili 48-urno rezervacijsko opcijo, naš sodelavec pa vas bo osebno kontaktiral.',
   changed:'Cena ali razpoložljivost se je od ponudbe spremenila. Aktualna ponudba:',held:t=>`Hvala za sprejem ponudbe! Za vas smo ustvarili 48-urno rezervacijsko opcijo (${t} HUF). Naš sodelavec vas bo osebno kontaktiral glede dokončanja rezervacije.`,
   failed:'Hvala, vaš sprejem smo prejeli. Naš sodelavec vas bo glede rezervacije osebno kontaktiral.',bye:'Lep pozdrav,\nRibnik Sárberki'}};
-const SPRACHE_ACCEPT=/^\s*(?:elfogadom|annehmen|accept|sprejmem)\b/iu;
+// #9 7703009151 (200-case run): the natural sentences „I accept the offer.”, „Ich nehme das Angebot an.”, „Sprejemam ponudbo.”
+// were re-offered instead of accepted. A negation still wins (DECLINE below).
+const SPRACHE_ACCEPT=/^\s*(?:elfogadom|annehmen|accept|sprejmem)\b|(?<!\p{L})(?:(?:i|we)\s+(?:hereby\s+)?accept|(?:ich|wir)\s+nehmen?\s+(?:das|ihr|dieses|Ihr)\s+angebot\s+an|sprejema(?:m|mo)|sprejmemo)(?!\p{L})/iu;
 // „nem felel meg”, „nem megfelelő”, „doch nicht”, „not accept”, „ne sprejmem” – never an acceptance.
 const DECLINE=/(?<!\p{L})(?:nem|ne|nicht|kein\p{L}*|not|don'?t|no)(?!\p{L})/iu;
 const huf=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');

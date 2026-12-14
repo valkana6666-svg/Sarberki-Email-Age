@@ -12,6 +12,9 @@ export const EXPIRY_SWITCH='test-only';
 export const EXPIRY_GRACE_MINUTES=15; // a guest paying right at the deadline still has a few minutes
 export const EXPIRY_MAX_PER_RUN=5;
 const OWN_VOUCHER=/^SC-[0-9A-F]{16}$/;
+// The system's own options by their staff note. #9 7703009151: the automatic e-mail TEST chain's too („E-mailből érkezett”,
+// PERM-20261207-EMAIL-AUTO: closed by the existing expiry cancel; owner 12-02: every system option lives at most 48 hours).
+const OWN_NOTE=/Chatből|Telefonról érkezett|A napi kezelőből érkezett|E-mailből érkezett/;
 const ORIGIN='https://api.previo.app';
 
 // Previo writes optionExpiration in hotel-local time ("YYYY-MM-DD HH:MM:SS", sometimes with a "T").
@@ -34,7 +37,7 @@ export function expiredOwnOptions(text,nowMs,graceMinutes=EXPIRY_GRACE_MINUTES){
   statusId:Number(b.match(/<statusId>(\d+)<\/statusId>/)?.[1]),expires:norm(b.match(/<optionExpiration>([^<]*)<\/optionExpiration>/)?.[1]),
   // Owner 2026-12-02 (PERM-20261202-PHONE-EXPIRY-CANCEL): the phone assistant's options too (note „Telefonról érkezett”).
   // Owner 2026-12-02 („Az e-maileknél is 48 óra”, PERM-20261202-EMAIL-EXPIRY-CANCEL): the e-mail path's options too.
-  chat:/Chatből|Telefonról érkezett|A napi kezelőből érkezett/.test(b.match(/<gNote>([^<]*)<\/gNote>/)?.[1]||'')
+  chat:OWN_NOTE.test(b.match(/<gNote>([^<]*)<\/gNote>/)?.[1]||'')
  })).filter(r=>Number.isSafeInteger(r.resId)&&r.resId>0&&OWN_VOUCHER.test(r.voucher)&&r.statusId===1&&r.chat&&validLocal(r.expires)&&r.expires<cutoff);
 }
 
@@ -56,7 +59,7 @@ export function expiringOwnOptions(text,nowMs,{hours=REMINDER_HOURS,windowMinute
   statusId:Number(b.match(/<statusId>(\d+)<\/statusId>/)?.[1]),expires:norm(b.match(/<optionExpiration>([^<]*)<\/optionExpiration>/)?.[1]),
   unit:UNIT_BY_OBJ.get(Number(b.match(/<object>\s*<objId>(\d+)/)?.[1]))??null,
   from:b.match(/<term>\s*<from>(\d{4}-\d{2}-\d{2})/)?.[1]??null,to:b.match(/<term>[\s\S]*?<to>(\d{4}-\d{2}-\d{2})/)?.[1]??null,
-  chat:/Chatből|Telefonról érkezett|A napi kezelőből érkezett/.test(b.match(/<gNote>([^<]*)<\/gNote>/)?.[1]||'')
+  chat:OWN_NOTE.test(b.match(/<gNote>([^<]*)<\/gNote>/)?.[1]||'')
  })).filter(r=>Number.isSafeInteger(r.resId)&&r.resId>0&&OWN_VOUCHER.test(r.voucher)&&r.statusId===1&&r.chat&&validLocal(r.expires)&&r.expires>lower&&r.expires<=upper);
 }
 const dotted=d=>String(d||'').slice(0,10).replace(/-/g,'.')+'.';

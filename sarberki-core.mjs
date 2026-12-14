@@ -123,9 +123,9 @@ export function cabinFromText(text=''){
       || /(?<!\p{L})(?:družinsk|druzinsk)\p{L}*\s+(?:hišk|hisk|koč|koc|nastanitev)\p{L}*/iu.test(text)) found.push('Családi');
   // Owner iPhone test 2026-11-14: "Delux faházat" (no final e) and other everyday spellings are Deluxe too.
   if (/(?<!\p{L})del[uü](?:xe?|ksz)(?!\p{L})|(?<!\p{L})del[uü](?:xe?|ksz)(?:-?(?:ot|et|be|ba|ben|ban|re|ra|hez|hoz|ről|ról|t))(?!\p{L})/iu.test(text)) found.push('Deluxe');
-  if (/\b(?:osztott|split|geteilte[rs]?|deljen[ai]?)\b/iu.test(text)) found.push('Osztott');
+  if (/\b(?:osztott|split|geteilte[rs]?|deljen[aoie]?)\b/iu.test(text)) found.push('Osztott'); // #9 7703009151: „deljeno hiško”
   if (/(?<!\p{L})(?:különálló|kulonallo|külön\s+álló)(?!\p{L})/iu.test(text)
-      || /\b(?:standalone|detached)\s+(?:cabin|house|accommodation|unit)\b/iu.test(text)
+      || /\b(?:standalone|detached)\s+(?:(?:2|two)[- ](?:person|people|bed)s?\s+)?(?:cabin|house|accommodation|unit)\b/iu.test(text)
       || /\bfreistehend\w*\s+(?:hütte|haus|unterkunft)\b/iu.test(text)
       || /\bsamostojn\w*\s+(?:hišk\w*|koč\w*|nastanitev)\b/iu.test(text)) found.push('Különálló 2 fős');
   return found.length===1 ? found[0] : '? – emberi döntésre vár';
@@ -435,7 +435,7 @@ function parseDateRange(text='', now=new Date(), timeZone='Europe/Budapest'){
     if(inferred&&(month<local[1]||(month===local[1]&&Number(deRange[1])<local[2]))) year++;
     return {arrival:`${year}-${String(month).padStart(2,'0')}-${String(deRange[1]).padStart(2,'0')}`,departure:`${year}-${String(month).padStart(2,'0')}-${String(deRange[2]).padStart(2,'0')}`,inferredYear:inferred};
   }
-  const names='január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december|jan\\.?|febr\\.?|márc\\.?|marc\\.?|ápr\\.?|apr\\.?|máj\\.?|maj\\.?|jún\\.?|jun\\.?|júl\\.?|jul\\.?|aug\\.?|szept\\.?|okt\\.?|nov\\.?|dec\\.?|january|february|march|april|may|june|july|august|september|october|november|december|märz|maerz|mai|juni|juli|dezember|marec|marca|april_si|aprila|maj|maja|junij|junija|julij|julija|avgust|avgusta|septembra|oktobra|novembra|decembra';
+  const names='január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december|jan\\.?|febr\\.?|márc\\.?|marc\\.?|ápr\\.?|apr\\.?|máj\\.?|maj\\.?|jún\\.?|jun\\.?|júl\\.?|jul\\.?|aug\\.?|szept\\.?|okt\\.?|nov\\.?|dec\\.?|january|february|march|april|may|june|july|august|september|october|november|december|märz|maerz|mai|juni|juli|dezember|januarja|februarja|marec|marca|april_si|aprila|maj|maja|junij|junija|julij|julija|avgust|avgusta|septembra|oktobra|novembra|decembra';
   const monthFirstCross=text.match(new RegExp(`(?<![\\p{L}\\d])(${names})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(20\\d{2}))?\\s*(?:[-–]|to|until|through)\\s*(${names})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(20\\d{2}))?\\b`,'iu'));
   const dayFirstCross=text.match(new RegExp(`\\b(?:from\\s+|vom\\s+|od\\s+)?(\\d{1,2})\\.?\\s+(${names})(?:\\s+(20\\d{2}))?\\s*(?:[-–]|to|bis|do)\\s*(\\d{1,2})\\.?\\s+(${names})(?:\\s+(20\\d{2}))?\\b`,'iu'));
   if(monthFirstCross||dayFirstCross){
