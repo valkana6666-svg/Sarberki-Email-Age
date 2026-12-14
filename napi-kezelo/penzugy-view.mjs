@@ -1,13 +1,14 @@
 // Owner 2026-11-25 (#9 7159099524): separate finance view over the SAME case store – deposits of recorded bookings.
 // Pure helpers (no DOM, no network): grouping, search, totals, row text. A probable Previo payment is shown only as a
 // suggestion; nothing here marks a deposit as received (that stays the human "Foglaló beérkezett" step).
+import {depositPolicyForBooking} from '../sarberki-core.mjs';
 const HOUR=3600000;
 export const GROUPS=Object.freeze({
  overdue:{label:'Lejárt',info:'A határidő lejárt, a foglaló nincs megjelölve.'},
  soon:{label:'Hamarosan esedékes',info:'48 órán belül lejár a határidő.'},
  waiting:{label:'Várakozó',info:'Foglaló még nem érkezett, a határidő később jár le.'},
  received:{label:'Beérkezett / lezárt',info:'A foglaló beérkezett (ember jelölte meg).'},
- nopay:{label:'Csak Previóban',info:'Csak a Previóban szereplő foglalás (honlap, telefon, partner): befizetés a Previo számláiból, nincs foglaló-határidő.'},
+ nopay:{label:'Csak Previóban',info:'Csak a Previóban szereplő foglalás (honlap, telefon, partner): befizetés a Previo számláiból; kézzel bevitt foglalásnál számított foglaló-határidő.'},
  cancelled:{label:'Lemondva',info:'Lemondott foglalás – nincs foglaló-teendő.'}
 });
 export const GROUP_ORDER=Object.freeze(['overdue','soon','waiting','received','nopay','cancelled']);
@@ -34,16 +35,45 @@ export function mergeFinance(rows,previoItems){
   const own=/^SC-[0-9A-F]{16}$/.test(it.voucher||'');
   out.push({caseId:it.key,kind:'previo',source:own?'own':it.source.group==='external'?'external':'unknown',channel:own?'saját foglalás, a napi kezelőben még nincs véglegesítve':it.source.channel,previo:it,
    summary:{name:null,unit:it.unit||it.house,arrival:it.from,departure:it.to,booking:it.state==='cancelled'?'cancelled':'previo',
-    finance:{amount:null,deadlineUtc:null,receivedOn:null,reference:it.voucher,reminders:{}}}});
+    finance:{amount:null,deadlineUtc:null,receivedOn:null,reference:it.voucher,reminders:{}}},
+   ...(!own&&it.source.group!=='external'?{previoDeposit:previoDepositDeadline(it)}:{})});
  }
  return out;
+}
+
+// Owner 2026-12-14 („Igen”): a booking entered by hand in Previo (no sales partner, not ours) gets a COMPUTED deposit
+// deadline with the same rule as ours – an option: its option expiry; otherwise from the day it was entered in Previo
+// (Previo gives no confirmation time): more than 14 days before arrival 7 days, fewer 24 hours (end of that day), exactly
+// 14 days → staff decide. Portal bookings (Booking.com, Szallas…) pay their own way: no deadline. Display only.
+const hotelToUtc=local=>{const ms=Date.parse(local.replace(' ','T')+'Z');if(!Number.isFinite(ms))return null;
+ const off=Date.parse(hotelStamp(ms).replace(' ','T')+'Z')-ms;return ms-off;};
+export function previoDepositDeadline(it){
+ if(!it||!['option','confirmed','waiting'].includes(it.state))return null;
+ const exp=String(it.optionExpiration||'').replace('T',' ').slice(0,19);
+ if(it.state==='option'&&/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(exp)){const t=hotelToUtc(exp.length===16?exp+':00':exp);return t===null?null:{basis:'option',deadlineUtc:new Date(t).toISOString()};}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(it.created||'')||!/^\d{4}-\d{2}-\d{2}$/.test(it.from||''))return null;
+ const policy=depositPolicyForBooking({guestCount:1,bookingAt:it.created+'T12:00:00',arrivalDate:it.from});
+ if(policy.status==='manual_review')return {basis:'review'};
+ if(policy.status!=='calculated')return null;
+ const t=hotelToUtc(it.created+' 23:59:59');return t===null?null:{basis:'created',hours:policy.paymentWindowHours,deadlineUtc:new Date(t+policy.paymentWindowHours*HOUR).toISOString()};
+}
+const PAID=['paid_in_full','deposit_paid'];
+// Pure: received on time / late / still time / overdue – only when the Previo payment link was actually read.
+export function previoDepositStatus(row,now=Date.now()){
+ const d=row?.previoDeposit;if(!d?.deadlineUtc)return d?{state:'review'}:null;
+ const pay=row.previo?.payment,t=Date.parse(d.deadlineUtc);
+ if(row.summary?.arrival&&row.summary.arrival<hotelStamp(now).slice(0,10))return {state:'arrived'};
+ if(!pay)return {state:'unchecked'};
+ if(PAID.includes(pay.state)){const lastDay=pay.lastPaymentOn||null;return {state:!lastDay||lastDay<=hotelStamp(t).slice(0,10)?'ontime':'late',on:lastDay};}
+ if(!['none_recorded','partial'].includes(pay.state))return {state:'doubt'};
+ return {state:t<now?'overdue':t-now<=48*HOUR?'soon':'pending',partial:pay.state==='partial'};
 }
 
 export function financeGroup(row,now=Date.now()){
  const s=row?.summary,f=s?.finance;if(!f)return null;
  if(s.booking==='deposit_received')return 'received';
  if(s.booking==='cancelled')return 'cancelled';
- if(s.booking==='previo')return 'nopay';
+ if(s.booking==='previo'){const st=previoDepositStatus(row,now)?.state;return st==='overdue'?'overdue':st==='soon'?'soon':'nopay';}
  if(s.booking!=='finalized')return null;
  // Owner 2026-11-26: a booking the staff cancelled in Previo is not an overdue deposit – it shows under „Lemondva”
  // with its „close the case” warning, and does not swell the overdue total.
@@ -64,7 +94,7 @@ export function matchesQuery(row,query){
 // Rows of the finance view: grouped, filtered, ordered (deadline first; received newest first).
 export function financeRows(rows,{now=Date.now(),group='all',query='',source='all'}={}){
  const list=(Array.isArray(rows)?rows:[]).map(row=>({row,group:financeGroup(row,now)})).filter(x=>x.group&&(group==='all'||x.group===group)&&(source==='all'||(x.row.source||'own')===source)&&matchesQuery(x.row,query));
- const key=x=>x.group==='received'?String(x.row.summary.finance.receivedOn||''):String(x.row.summary.finance.deadlineUtc||x.row.summary.arrival||'9');
+ const key=x=>x.group==='received'?String(x.row.summary.finance.receivedOn||''):String(x.row.summary.finance.deadlineUtc||x.row.previoDeposit?.deadlineUtc||x.row.summary.arrival||'9');
  return list.sort((a,b)=>GROUP_ORDER.indexOf(a.group)-GROUP_ORDER.indexOf(b.group)||(a.group==='received'?key(b).localeCompare(key(a)):key(a).localeCompare(key(b))));
 }
 
@@ -105,6 +135,18 @@ export function financeRowText(row,now=Date.now()){
    'Foglalás összege (Previo): '+(Number.isSafeInteger(p.price)?huf(p.price):'ismeretlen')+(p.currency&&p.currency!=='HUF'?' '+p.currency:'')];
   if(previoOptionExpired(row,now))lines.push('⚠️ Opció lejárt ('+p.optionExpiration.slice(0,16)+') – a Previóban még opció: ellenőrizd, és erősítsd meg vagy mondd le');
   if(g!=='cancelled')lines.push(paymentText(p.payment));
+  const d=row.previoDeposit,ds=previoDepositStatus(row,now);
+  if(d&&g!=='cancelled'){
+   if(d.basis==='review')lines.push('Foglaló-határidő: egyedi (pontosan 14 nappal az érkezés előtt vitték be) – a munkatárs dönt');
+   else{
+    lines.push('Foglaló-határidő (számított'+(d.basis==='option'?', az opció lejárata':`, a Previóba vitel napjától ${d.hours>=48?Math.round(d.hours/24)+' nap':d.hours+' óra'}`)+'): '+when(d.deadlineUtc));
+    const h=Math.round(Math.abs(Date.parse(d.deadlineUtc)-now)/HOUR),ago=h>=48?Math.round(h/24)+' napja':h+' órája';
+    const T={ontime:'✅ Határidőn belül megérkezett'+(ds?.on?' ('+day(ds.on)+')':''),late:'⚠️ Megérkezett, de a határidő után'+(ds?.on?' ('+day(ds.on)+')':''),
+     overdue:`⚠️ Határidő lejárt (${ago}), a befizetés nem érkezett meg`+(ds?.partial?' teljesen':''),soon:`⏳ Még ${h} óra van hátra`+(ds?.partial?' (részben fizetve)':''),
+     pending:'Még van idő'+(ds?.partial?' (részben fizetve)':''),unchecked:'A befizetés nincs ellenőrizve (csak a közelgő foglalásokat nézzük)',doubt:'A befizetés nem egyértelmű – ellenőrizd a Previóban',arrived:'Az érkezés napja már elmúlt'};
+    if(ds&&T[ds.state])lines.push(T[ds.state]);
+   }
+  }
   return {title,lines,group:g};
  }
  const title=[s.name||'Név nélkül',s.unit,s.arrival&&s.departure?day(s.arrival)+' – '+day(s.departure):null].filter(Boolean).join(' · ');

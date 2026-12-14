@@ -221,3 +221,4 @@ Frissítve: 2026-12-02. Teljes előzmény, minden engedély és eredmény szó s
 - 2026-12-13 Claude: chat 140 kérdés az oldal útján élőben átnézve; javítva: ö/ü-s magyar kérdés németnek látszott („között”), halméret-kérdésre férőhely-lista, dupla kérdés és késői érkezés most a tényhez kötött modellhez is megy. Rekord gyerekár (24 500) = árlista + honlap, nincs változás. npm test 3286/3286.
 - 2026-12-13 Claude: tulajdonosi tény a modell tudásába (chat, telefon, e-mail): a tó területére nincs belépődíj, bárki bejöhet sétálni; foglalás dátumát csak munkatárs módosítja.
 - 2026-12-13 Claude: tulajdonosi tény: éjjel 2 után is lehet érkezni előzetes jelzéssel (chat, telefon, e-mail tudása).
+- 2026-12-14 Claude: pénzügykezelő – Previóba kézzel vitt (nem saját, nem portálos) foglalás számított foglaló-határideje (opció: lejárat; különben a bevitel napjától >14 nap → 7 nap, ≤14 → 24 óra) és állapota (időben / késve / van idő / lejárt); csak megjelenítés. npm test 3293/3293.
