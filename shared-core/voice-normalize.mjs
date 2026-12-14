@@ -148,9 +148,11 @@ export function normalizeCabinNames(text){
  return soundAlikeCabins(String(text||'')).replace(/(?<!\p{L})(?:de|di)[\s-]?lu(?:x|ks|kse|xe)(?!\p{L})/giu,'Deluxe').replace(/(?<!\p{L})(?:v[\s.]?i[\s.]?p|víp|vájp)(?!\p{L})/giu,'VIP');
 }
 // Owner's call 2026-12-13: „mikrohullámú sütő” was heard as „mikor hullámos utca”.
+// Owner's call 2026-12-14: „hajnali háromkor” was heard as „harmincháromkor” (33 o'clock does not exist).
+const THREE_AM_HEARD=/(?<!\p{L})harminch[aá]rom\s*kor(?!\p{L})/giu;
 const MICROWAVE_HEARD=/\bmikor\s*hull[aá]m(?:os|ú|u)?(?:\s+(?:utca|sütő|suto|süto))?/giu;
 export function normalizeSpoken(text){
- text=vipApartmentAsCabin(normalizeCabinNames(String(text??'').replace(MICROWAVE_HEARD,'mikrohullámú sütő')));
+ text=vipApartmentAsCabin(normalizeCabinNames(String(text??'').replace(MICROWAVE_HEARD,'mikrohullámú sütő').replace(THREE_AM_HEARD,'hajnali háromkor')));
  return normalizeSpokenSi(normalizeSpokenDe(normalizeSpokenEn(normalizeSpokenHu(text))));
 }
 

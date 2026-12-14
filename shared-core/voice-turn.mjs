@@ -4,7 +4,7 @@
 // assist as the chatbot – no second decision engine. Stateless: each call replays the caller's utterances of the call
 // (from the provider's transcript or the tool arguments), so nothing is stored. No write, request, e-mail or booking.
 import {createHmac,timingSafeEqual} from 'node:crypto';
-import {createChatInquirySession,shortTurnKind} from '../sarberki-chatbot-project/chat-session.mjs';
+import {createChatInquirySession,shortTurnKind,assistWanted} from '../sarberki-chatbot-project/chat-session.mjs';
 import {requestFacts} from '../sarberki-chatbot-project/chat-request-client.mjs';
 import {hotTubWished,withoutPhoneQuestion} from '../sarberki-chatbot-project/chat-view.mjs';
 import {normalizeSpoken,speakNumbersHu} from './voice-normalize.mjs';
@@ -144,6 +144,13 @@ function stayQuestion(utterances,last){
 const STAY_ASK=/mennyi|mennyibe|(?<![\p{L}\d-])(?<!\d-)ár(?:a|at)?(?!\p{L})|összesen|osszesen|kerül|kerul|szabad|kiadó|kiado|kost|preis|insgesamt|frei|how\s+much|price|cost|total|available|koliko|cena|stane|skupaj|prost/iu;
 // Owner's call 2026-12-06: „Rendben, akkor szeretnék foglalni.” was not a booking wish → the whole stay was asked again.
 const ACCEPT=/lefoglal|foglaln[áa]|foglalom|szeretn[ée]\p{L}*\s+(?:most\s+)?(?:le)?foglalni|(?:akar\p{L}*|kívánunk|kívánok)\s+(?:le)?foglalni|foglalni\s+(?:szeretn|akar)|(?:like|want)\s+to\s+(?:book|reserve)|reservieren|elfogad|megfelel|ezt\s+kér|azt\s+kér|book\s+it|we'?ll\s+take|i'?ll\s+take|let'?s\s+book|buchen|nehmen\s+(?:wir|es)|rezerviral|rezervirati|vzamemo/iu;
+// Owner's call 2026-12-14: „Köszönöm szépen! Csak információ érdekelt. … Igen, igen! Ööö, nem, nem, nem szeretnék
+// foglalni mégsem.” was taken as a booking („örülünk, hogy megfelel”). A spoken no / „just information” is never a yes.
+const DECLINE=/(?<!\p{L})(?:nem|ne)\s+(?:\p{L}+\s+){0,2}(?:le)?foglal|mégse\p{L}*\s+(?:\p{L}+\s+){0,2}(?:le)?foglal|csak\s+(?:egy\s+)?(?:információ|infó|érdeklőd|kérdez)|(?:don'?t|do\s+not|won'?t)\s+(?:want\s+to\s+)?(?:book|reserve)|just\s+(?:asking|information|info)|no\s+thanks|doch\s+nicht|nicht\s+(?:buchen|reservieren)|nur\s+(?:eine\s+)?(?:info|information|frage)|ne\s+(?:bom|bomo|želim|zelim)|samo\s+(?:informacij|sprašuj)/iu;
+const DECLINE_REPLY={hu:'Rendben, köszönjük az érdeklődést! Ha később foglalna, keressen minket bátran. Viszonthallásra!',
+ de:'Alles klar, vielen Dank für Ihr Interesse! Wenn Sie später buchen möchten, melden Sie sich gerne. Auf Wiederhören!',
+ en:'All right, thank you for your interest! If you would like to book later, just get in touch. Goodbye!',
+ si:'V redu, hvala za zanimanje! Če boste želeli rezervirati kasneje, nas kar pokličite. Nasvidenje!'};
 const ACCEPT_REPLY={hu:'Köszönjük, örülünk, hogy megfelel! Ezen a vonalon most nem tudjuk véglegesíteni a foglalást. Kérjük, küldje el az igényét a honlapunk chatjében vagy e-mailben, és munkatársunk visszaigazolja.',
  de:'Vielen Dank, schön, dass es passt! Über diese Leitung können wir die Buchung derzeit nicht abschließen. Bitte senden Sie Ihre Anfrage über den Chat auf unserer Website oder per E-Mail – unser Team bestätigt sie.',
  en:"Thank you, glad it suits you! We can't complete the booking on this line yet. Please send your request through the chat on our website or by e-mail, and our team will confirm it.",
@@ -341,6 +348,7 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  if(nameOnly)return {reply:speakable(ASK_EMAIL_ONLY[s.language]||ASK_EMAIL_ONLY.hu,450,s.language),language:s.language,source:'ask_email',facts:{arrival:snap.dates?.arrival??null,departure:snap.dates?.departure??null,adults:Number.isInteger(snap.adults)?snap.adults:null,children:Number.isInteger(snap.children)?snap.children:null,cabin:snap.cabin||null},offer:null};
  // A booking wish the shared engine read as „booking” while the stay is complete: never ask the whole stay again.
  const bookWish=facts&&!changed&&!stayAsk&&r.response?.intent==='booking'&&!/\?|hogyan|hogy\s+lehet|how|wie|kako/iu.test(last);
+ if(!booked&&DECLINE.test(normalizeSpoken(last))&&!stayAsk&&!changed)return {reply:speakable(DECLINE_REPLY[lang]||DECLINE_REPLY.hu,450,lang),language:lang,source:'decline',facts,offer:null};
  if(facts&&!changed&&(ACCEPT.test(last)||bookWish||!booked&&YES_ONLY.test(last))&&!stayAsk){
   // Wants to book: now the deposit and the deadline (owner 2026-11-25), then the honest „this line cannot book yet”.
   let terms='';
@@ -402,14 +410,16 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  // Owner's call 2026-12-10: „Köszönöm.” at the end was joined with the earlier question and got the VIP cabin text again.
  // A plain thank-you outside a stay is a short, polite close on the phone – no model call, nothing repeated.
  if(source==='engine'&&!r.decision&&!r.noAssist&&shortTurnKind(last)==='thanks'){text=PHONE_THANKS[lang]||PHONE_THANKS.hu;source='thanks';}
- if((sideQuestion||!r.decision&&!r.noAssist)&&source==='engine'&&assistFn){
+ // Owner's call 2026-12-14: a late-arrival question („hajnali háromkor érkeznénk”) and two questions in one sentence get
+ // the fact-bound model too (same rule as the chat page), not only the plain check-in hours.
+ if((sideQuestion||assistWanted(last,r))&&source==='engine'&&assistFn){
   // The caller's last words (speech is split into fragments), so „… a normál tóra. Minden négy napra.” is one question.
   // Only a short fragment („Minden négy napra.”) is joined with the caller's previous words; a full question stands alone
   // (owner's ElevenLabs call: the hot tub question got the fishing ticket answer from the previous sentence).
   const lastWords=String(utterances.at(-1)).trim().split(/\s+/).length;
   // Owner's call 2026-11-26: „És a horgász napi jegy?” (5 words) was joined with the check-in question and got both
   // answers – only a real fragment (≤3 words: „Minden négy napra.”, „Mennyibe kerül?”) takes the previous words.
-  const context=lastWords<=3?utterances.slice(-3).join(' ').slice(-600):String(utterances.at(-1));
+  const context=lastWords<=3?utterances.slice(-3).map(u=>normalizeSpoken(u)).join(' ').slice(-600):normalizeSpoken(String(utterances.at(-1)));
   try{const a=await assistFn({message:context,language:lang});if(typeof a==='string'&&a.trim()){text=a;source='assist';}}catch{}
  }
  // Owner 2026-11-27: on the phone the price answer is the cabin line(s) + the question for the dates; the season,

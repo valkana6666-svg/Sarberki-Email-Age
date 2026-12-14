@@ -11,7 +11,7 @@ export const FIXED_FACT_INTENTS=new Set(['price','capacity','deposit','cancel','
 // questions in one message („Hozhatunk kutyát, és mennyibe kerül a dézsa?”) and a late-arrival question („Késő este is
 // érkezhetünk?” – check-in runs until 2 a.m.) go to the fact-bound model as well; the rule answer stays if it has none.
 const TWO_QUESTIONS=/(?:,|\s)\s*(?:és|meg|valamint|illetve|and|und|sowie|in)\s+(?:(?:a|az|the|die|der|das)\s+)?(?:mennyi\p{L}*|mikor|hol|van|vannak|lehet|mekkora|hány\p{L}*|milyen|kell|how|what|when|where|is|are|can|do|does|wie|was|wann|wo|gibt|darf|kann|ist|koliko|kdaj|kje|ali|ima\p{L}*)(?!\p{L})/iu;
-const LATE_ARRIVAL=/(?:késő|késő|később|késve|este|éjjel|éjszaka|\blate\b|later|spät|abends|nachts|pozno|pozneje|ponoči|zvečer)/iu;
+const LATE_ARRIVAL=/(?:késő|később|késve|este|éjjel|éjszaka|hajnal|\blate\b|later|spät|abends|nachts|pozno|pozneje|ponoči|zvečer)/iu;
 export function assistWanted(message,result){
  if(!result||result.decision)return false;if(!result.noAssist)return true;
  const m=String(message||'');return TWO_QUESTIONS.test(m)||result.response?.intent==='checkin'&&LATE_ARRIVAL.test(m);

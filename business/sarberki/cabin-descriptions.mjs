@@ -79,6 +79,9 @@ const ONE_MICRO={hu:n=>'Igen, '+n.charAt(0).toLowerCase()+n.slice(1)+' van mikro
 export function allCabinsFollowUp(previous,last){
  const p=fold(previous),l=fold(last);
  if(!ALL.test(l)||Object.values(FEATURES).some(r=>r.test(l))||!Object.values(FEATURES).some(r=>r.test(p)))return null;
+ // Owner's call 2026-12-14: „Hogy helyezkednek el a házak? Milyen messze vannak a tótól?” right after the microwave
+ // question is a NEW question (location), not „every cabin?” – it was joined and the microwave was said again.
+ if(/elhelyezked|helyezked|messze|tavol|topart|vizpart|location|located|layout|how\s+far|liegt|liegen|entfern|lezi|dalec|razporedit/.test(l))return null;
  return `${String(previous).trim()} ${String(last).trim()}`;
 }
 // Owner 2026-12-10: a location question („milyen a Deluxe faházak elhelyezkedése”, „milyen messze van a tó”) is answered

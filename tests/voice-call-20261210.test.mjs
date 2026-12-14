@@ -65,3 +65,28 @@ test('„Hol helyezkednek el a tóparton a Deluxe faházak?” gives the Deluxe 
  assert.ok(a.includes(guestFact('layout_deluxe','hu')));assert.ok(a.includes(guestFact('lakeDistance','hu')));
  assert.deepEqual(guestFactAnswers('Milyen messze van a Deluxe faház a tótól?','hu'),[guestFact('lakeDistance','hu')]);
 });
+
+// Owner's test call 2026-12-14.
+test('call 12-14: a location question after the microwave question is answered alone',async()=>{
+ const {voiceTurn}=await import('../shared-core/voice-turn.mjs');
+ const r=await voiceTurn({utterances:['Hány fős a VIP faház?','Van benne mikrohullámú sütő?','Hogy helyezkednek el a házak? Milyen messze vannak a tótól?']});
+ assert.doesNotMatch(r.reply,/mikrohullám/);assert.match(r.reply,/tóparton/);
+});
+test('call 12-14: „nem szeretnék foglalni mégsem” is a polite goodbye, never a booking',async()=>{
+ const {voiceTurn}=await import('../shared-core/voice-turn.mjs');
+ const stay='Szeretnék egy Deluxe faházat bérelni 2027. június 10-től 13-ig, két felnőtt részére.';
+ const offerFn=async()=>({status:'AVAILABLE',total:192300,deposit:94500,text:'x'});
+ const no=await voiceTurn({utterances:[stay,'Köszönöm szépen! Csak információ érdekelt. Igen, igen! Ööö, nem, nem, nem szeretnék foglalni mégsem.'],offerFn});
+ assert.equal(no.source,'decline');assert.match(no.reply,/köszönjük az érdeklődést/);
+ assert.equal((await voiceTurn({utterances:[stay,'Igen, szeretném lefoglalni.'],offerFn})).source,'accept');
+ assert.equal((await voiceTurn({utterances:[stay,'Nem kérünk dézsát, csak a házat foglalnánk le.'],offerFn})).source,'accept');
+});
+test('call 12-14: „harmincháromkor” = hajnali háromkor, and a late arrival goes to the model',async()=>{
+ const {normalizeSpoken}=await import('../shared-core/voice-normalize.mjs');
+ const {voiceTurn}=await import('../shared-core/voice-turn.mjs');
+ assert.match(normalizeSpoken('Harmincháromkor érkeznénk, az gond?'),/hajnali háromkor érkeznénk/);
+ let asked=null;const assistFn=async({message})=>{asked=message;return 'Igen, előzetes jelzéssel.';};
+ const r=await voiceTurn({utterances:['Harmincháromkor érkeznénk, az gond?'],assistFn});
+ assert.equal(r.source,'assist');assert.match(asked,/hajnali háromkor/);
+ asked=null;assert.equal((await voiceTurn({utterances:['Mikor lehet érkezni?'],assistFn})).source,'engine');assert.equal(asked,null);
+});
