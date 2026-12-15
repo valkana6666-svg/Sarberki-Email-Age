@@ -93,6 +93,11 @@ const REPLY={
   de:(m)=>`Vielen Dank, Ihre Buchungsanfrage ist erfasst und das Haus ist für 48 Stunden vorläufig für Sie reserviert. Unser Team sendet die Bestätigung und die Details zur Anzahlung an ${m}.`,
   en:(m)=>`Thank you, your booking request is saved and the cabin is provisionally held for you for 48 hours. Our team will send the confirmation and the deposit details to ${m}.`,
   si:(m)=>`Hvala, vaše povpraševanje je zabeleženo in hiška je za vas začasno rezervirana za 48 ur. Naša ekipa bo potrditev in podrobnosti predplačila poslala na ${m}.`},
+ // Owner 2026-12-15 (PERM-20261215-VOICE-CHECK-MAIL): said only after the option is in Previo AND the check letter went out.
+ optionMail:{hu:(m)=>`Létrehoztuk Önnek a negyvennyolc órás előzetes foglalást. Most küldtünk egy visszaigazoló e-mailt a ${m} címre: kérem, nézze át benne a dátumot és a létszámot. Ha minden rendben van, nem kell válaszolnia; ha valami eltér, kérjük, jelezze munkatársunknak.`,
+  de:(m)=>`Wir haben für Sie eine vorläufige Buchung für 48 Stunden angelegt. Soeben haben wir eine Bestätigung an ${m} gesendet: Bitte prüfen Sie darin das Datum und die Personenzahl. Wenn alles stimmt, müssen Sie nicht antworten; wenn etwas nicht stimmt, melden Sie sich bitte bei unserem Team.`,
+  en:(m)=>`We have created a 48-hour provisional booking for you. We have just sent a confirmation e-mail to ${m}: please check the dates and the number of guests in it. If everything is correct, there is no need to reply; if anything is different, please let our team know.`,
+  si:(m)=>`Za vas smo ustvarili 48-urno začasno rezervacijo. Pravkar smo vam poslali potrditveno sporočilo na ${m}: prosimo, preverite v njem datum in število oseb. Če je vse v redu, vam ni treba odgovoriti; če kaj ni v redu, nam to sporočite.`},
  saved:{hu:(m)=>`Köszönöm, a foglalási igényét rögzítettük. Munkatársunk a ${m} címre küldi a visszaigazolást és a foglaló befizetésének részleteit.`,
   de:(m)=>`Vielen Dank, Ihre Buchungsanfrage ist erfasst. Unser Team sendet die Bestätigung und die Details zur Anzahlung an ${m}.`,
   en:(m)=>`Thank you, your booking request is saved. Our team will send the confirmation and the deposit details to ${m}.`,
@@ -253,7 +258,7 @@ function voicePriceConfirmation(confirmation,offer,language){
 }
 
 export async function voiceRequest({utterances,questions=null,email,name=null,phone:spokenNumber=null,consent,conversationId,callerId=null,language='auto',clock=()=>new Date(),
- offerFn,createFn,prefillFn=null,notifyFn=null,acceptedTotal}){
+ offerFn,createFn,prefillFn=null,notifyFn=null,checkMailFn=null,acceptedTotal}){
  const stay=stayUtterances(utterances.filter((u,i)=>!isTubTurn(utterances,i)));
  const {facts,language:lang}=stayFacts(utterances,stay,{language,clock,questions});
  const address=normalizeSpokenEmail(email);
@@ -289,7 +294,10 @@ export async function voiceRequest({utterances,questions=null,email,name=null,ph
  let option={status:'off'};
  if(prefillFn){try{option=await prefillFn({caseId:created.caseId,facts,email:address,phone:phone||'',name:guest,pricing:offer.pricing,...(tubLines.length?{mainNote:tubLines.join(' | ')}:{})});}catch{option={status:'failed'};}}
  const opt=option?.status==='created';
+ // Owner 2026-12-15: the check letter only for a NEW case whose option is written (and read back with the accepted dates).
+ let mail='off';
+ if(opt&&!created.repeated&&checkMailFn){try{mail=await checkMailFn({to:address,caseId:created.caseId,language:lang,name:guest,facts,total:offer.total});}catch{mail='failed';}}
  if(notifyFn&&!created.repeated){try{await notifyFn(option?.reason==='PREVIO_DATES_MISMATCH'?DATES_MISMATCH_TEXT:opt?'Csak e-mail-cím; a Previo-tesztben 48 órás opcióként előre kitöltve ('+option.unit+'. egység) – ellenőrizd, a többi adatot kérd el e-mailben.':'Csak e-mail-cím – a Previo-opció nem jött létre, kezeld a napi kezelőben.',created.caseId);}catch{}}
  return {ok:true,status:opt?'OPTION_CREATED':'REQUEST_SAVED',caseId:created.caseId,option:opt?{unit:option.unit}:null,callerNumber:!!c.line,phoneSource:c.source,
-  reply:say(opt?'option':'saved',lang,speakEmail(address,lang))};
+  checkMail:mail,reply:say(opt?(mail==='sent'?'optionMail':'option'):'saved',lang,speakEmail(address,lang))};
 }

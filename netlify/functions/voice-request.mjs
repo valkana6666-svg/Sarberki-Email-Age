@@ -3,6 +3,7 @@
 // provider key as voice-turn. The request is saved by the dedicated intake account exactly as the chat request
 // (shared-core/server-intake.mjs, channel „phone”, one case per call); the 48-hour Previo TEST option uses the chat's
 // pre-fill writer and locks (shared-core/server-chat-prefill.mjs, channel „phone”). Nothing is sent to the caller.
+import {sendVoiceCheckMail} from '../../shared-core/server-voice-check-mail.mjs';
 import {voiceAuthorized,callerUtterances,callerQuestions} from '../../shared-core/voice-turn.mjs';
 import {classifyIntents,intentConfigured} from '../../shared-core/intent-classify.mjs';
 import {voiceRequest,voiceAddTub,voiceBookingPreview,VOICE_INTAKE_SWITCH,PHONE_CONTACT_NAME,callerAllowed,TEST_LINE,callerFingerprint,limitedExternalId,contactPhone} from '../../shared-core/voice-request.mjs';
@@ -115,8 +116,10 @@ export function createVoiceRequestHandler({env=process.env,fetchImpl=fetch,now=(
   };
   const prefillFn=({caseId,facts,email,phone,name,mainNote,pricing})=>prefillChatBooking({env,fetchImpl,tenantId:TENANT,caseId,facts,name:name||PHONE_CONTACT_NAME,email,phone,channel:'phone',mainNote,pricing});
   const notifyFn=(extra,caseId)=>notifyOperator(env,fetchImpl,'phone',extra,caseId);
+  // PERM-20261215-VOICE-CHECK-MAIL: the caller's check letter (own switch VOICE_CHECK_MAIL=test-only; log: case + result only).
+  const checkMailFn=async a=>{const r=await sendVoiceCheckMail({env,fetchImpl,...a});console.log(`voice-check-mail case=${a.caseId} result=${r}`);return r;};
   try{
-   const r=await voiceRequest({utterances,questions,email:args.email,name:args.name,phone:args.phone,consent:args.consent===true,conversationId:args.conversation_id,callerId:args.caller_id,language:lang,acceptedTotal:args.accepted_total,offerFn,createFn,prefillFn,notifyFn});
+   const r=await voiceRequest({utterances,questions,email:args.email,name:args.name,phone:args.phone,consent:args.consent===true,conversationId:args.conversation_id,callerId:args.caller_id,language:lang,acceptedTotal:args.accepted_total,offerFn,createFn,checkMailFn,prefillFn,notifyFn});
    return json(200,r);
   }catch{return json(200,{ok:false,status:'FAILED',reply:'Elnézést, a foglalási igényt most nem sikerült rögzítenem. Kérem, írja meg az igényét e-mailben, vagy hívjon minket később.'});}
  };
