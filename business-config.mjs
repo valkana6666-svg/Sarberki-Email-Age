@@ -214,6 +214,11 @@ export const BUSINESS = Object.freeze({
       extraAdultPricing:'standard'
     })
   }),
+  // Owner 2026-12-15: per-business switches for automatic guest letters. Changed only on the owner's word.
+  // checkMail: after OUR AI wrote a 48-hour option to Previo, a short check letter (date, party, cabin, price).
+  automation: Object.freeze({
+    checkMail: Object.freeze({ phone: true, chat: true })
+  }),
   bookingProvider: Object.freeze({
     kind: 'previo-public-booking',
     root: 'https://booking.previo.cz',

@@ -10,6 +10,7 @@ import {createSupabaseTransport} from '../../shared-core/supabase-case-repositor
 import {notifyOperator} from '../../shared-core/server-intake-notify.mjs';
 import {offerInput} from '../../shared-core/server-chat-offer.mjs';
 import {prefillChatBooking,DATES_MISMATCH_TEXT} from '../../shared-core/server-chat-prefill.mjs';
+import {sendVoiceCheckMail} from '../../shared-core/server-voice-check-mail.mjs';
 import {completeReturningContact,returningOfferPricing} from '../../shared-core/server-returning-offer.mjs';
 import {isTestGuestSender} from '../../gmail-policy.mjs';
 import {chatSite,chatRequestAllowed} from '../../shared-core/server-chat-site.mjs';
@@ -124,8 +125,17 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
    if((!live||env.LIVE_CHAT_TEST_OPTION==='73521')&&input.acceptedTotal!==undefined&&created?.caseId){
     try{prefill=await prefillChatBooking({env,fetchImpl,tenantId:site.tenantId,mirrorContact:live,caseId:created.caseId,facts:input.facts,name:input.facts?.name,email,phone:phoneOk?input.phone.trim():'',pricing});}catch{prefill={status:'failed'};}
    }
+   // Owner 2026-12-15: when OUR AI wrote the 48-hour option (dates read back), the guest gets the check letter at once
+   // (TEST site only, the given e-mail, one recipient, once per case: a repeated press never reaches this line).
+   let checkMail='off';
+   if(!live&&prefill.status==='created'&&email){
+    try{const o=offerInput(input.facts),q=o?.arrival?o:null;
+     checkMail=q?await sendVoiceCheckMail({env,fetchImpl,channel:'chat',to:email,caseId:created.caseId,language:input.language,name:input.facts?.name,
+      facts:{arrival:q.arrival,departure:q.departure,cabin:q.cabin,adults:q.adults,childAges:q.children},total:input.acceptedTotal}):'refused';}catch{checkMail='failed';}
+    console.log(`chat-check-mail case=${created.caseId} result=${checkMail}`);
+   }
    await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.reason==='PREVIO_DATES_MISMATCH'?DATES_MISMATCH_TEXT:prefill.status==='created'?(live?'A vendég véglegesítette; 48 órás opció a TEST Previóban – másold át kézzel az éles Previóba.':'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.'):'A vendég véglegesítette – jóváhagyás a napi kezelőben.',created?.caseId,site);
-   return json(200,{status:'sent'});
+   return json(200,{status:'sent',...(checkMail==='sent'?{checkMail:'sent'}:{})});
   }catch(error){
    // Owner 2026-12-02: a repeated press of the button (same requestId) – the request is already in; say so, nothing new.
    if(error?.code==='ALREADY_RECORDED')return json(200,{status:'sent',duplicate:true});

@@ -36,8 +36,8 @@ const base={utterances:CALL,email:'kitalalt pont anna kukac example pont test',c
 test('voice: option written + letter sent → the new sentence; the letter gets the accepted stay and total',async()=>{
  const calls=[];
  const r=await voiceRequest({...base,prefillFn:async()=>({status:'created',unit:'4'}),checkMailFn:async a=>{calls.push(a);return 'sent';}});
- assert.equal(r.checkMail,'sent');assert.match(r.reply,/Létrehoztuk Önnek a negyvennyolc órás előzetes foglalást\. Most küldtünk egy visszaigazoló e-mailt/);
- assert.match(r.reply,/nem kell válaszolnia; ha valami eltér, kérjük, jelezze munkatársunknak/);
+ assert.equal(r.checkMail,'sent');assert.match(r.reply,/Létrehoztuk Önnek a negyvennyolc órás előzetes foglalást, és most küldtünk egy visszaigazoló e-mailt/);assert.match(r.reply,/ezt Önnek kell ellenőriznie/);assert.doesNotMatch(r.reply,/megerősít/);
+ assert.match(r.reply,/nem kell válaszolnia\. Ha valami nem egyezik, például a dátum, kérjük, keresse meg munkatársunkat/);
  assert.equal(calls.length,1);assert.equal(calls[0].to,'kitalalt.anna@example.test');assert.equal(calls[0].total,169950);
  assert.deepEqual([calls[0].facts.arrival,calls[0].facts.departure,calls[0].facts.adults],['2027-10-20','2027-10-23',3]);
 });
@@ -47,7 +47,7 @@ test('voice: no letter (and the old sentence) when the option failed, dates diff
   assert.equal(n,0);assert.doesNotMatch(r.reply,/visszaigazoló e-mailt/);
  }
  const off=await voiceRequest({...base,prefillFn:async()=>({status:'created',unit:'4'}),checkMailFn:async()=>'off'});
- assert.match(off.reply,/negyvennyolc órára előzetesen lefoglaltuk/);assert.doesNotMatch(off.reply,/Most küldtünk/);
+ assert.match(off.reply,/negyvennyolc órára előzetesen lefoglaltuk/);assert.doesNotMatch(off.reply,/most küldtünk/);
  let n=0;const rep=await voiceRequest({...base,createFn:async()=>{const e=Error('dup');e.code='ALREADY_RECORDED';throw e;},prefillFn:async()=>({status:'created',created:false,unit:'4'}),checkMailFn:async()=>{n++;return 'sent';}});
  assert.equal(n,0,'a repeated request never sends a second letter');assert.equal(rep.ok,true);
 });

@@ -155,14 +155,14 @@ export function mountChatView(root,{audience='guest',language='auto',startLangua
        return;
       }
      }
-     if(ok===true){box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:doneText}));append('Sárberki',doneText,lang);}
+     if(ok===true||ok==='MAILED'){const text=ok==='MAILED'?t.confirmedMail:doneText;box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:text}));append('Sárberki',text,lang);}
      else{res.textContent=t.fail;go.disabled=false;delete go.dataset.busy;}});
     return [go,res];
    };
    const known=autoOffer&&autoOffer.key===factsKey(base.facts)?autoOffer.offer:null;
    if(known?.status==='AVAILABLE'&&!(contact&&offerProvider)){ // complete contact details need a personalized quote first
     const ok=await requestSender({...base,conversation:conversationLog(),acceptedTotal:known.total,requestId});
-    if(ok===true){box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:t.confirmed}));append('Sárberki',t.confirmed,lang);}
+    if(ok===true||ok==='MAILED'){const text=ok==='MAILED'?t.confirmedMail:t.confirmed;box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:text}));append('Sárberki',text,lang);}
     else{result.textContent=t.fail;send.disabled=false;delete send.dataset.busy;}
     return;
    }
