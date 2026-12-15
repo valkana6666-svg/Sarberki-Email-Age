@@ -1,0 +1,16 @@
+{
+  "id": "/sarberki-chatbot-project/widget.html",
+  "name": "Sárberki Vendég chat",
+  "short_name": "Vendég chat",
+  "description": "Sárberki Horgásztó – a vendégeknek szóló chat (TEST)",
+  "lang": "hu",
+  "start_url": "/sarberki-chatbot-project/widget.html",
+  "scope": "/sarberki-chatbot-project/widget.html",
+  "display": "standalone",
+  "background_color": "#ff7a00",
+  "theme_color": "#ff7a00",
+  "icons": [
+    {"src": "./icons/guest-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./icons/guest-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
