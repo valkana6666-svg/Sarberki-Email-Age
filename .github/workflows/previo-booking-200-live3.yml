@@ -1,0 +1,25 @@
+name: Previo TEST – three live options, one per channel (Claude, PERM-20261215-BOOKING-200-LIVE3)
+on:
+  push:
+    branches: [gmail-test-subject-allowlist]
+    paths: [docs/PREVIO-BOOKING-200-LIVE3-REQUEST.md]
+permissions:
+  contents: read
+jobs:
+  write:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Create via each channel's pre-fill path and read back (or read back only)
+        env:
+          PREVIO_API_KEY: ${{ secrets.PREVIO_TEST_API_KEY }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/gmail-test-subject-allowlist"
+          MODE=$(sed -n 's/^MODE=//p' docs/PREVIO-BOOKING-200-LIVE3-REQUEST.md | head -1)
+          node scripts/previo-booking-200-live3.mjs "$MODE"
