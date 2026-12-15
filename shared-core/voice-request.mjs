@@ -49,11 +49,24 @@ const LETTER_NAMES=new Map(Object.entries({a:'a',á:'a',b:'b',bé:'b',be:'b',c:'
  h:'h',há:'h',ha:'h',i:'i',í:'i',j:'j',jé:'j',je:'j',k:'k',ká:'k',ka:'k',l:'l',el:'l',m:'m',em:'m',n:'n',en:'n',o:'o',ó:'o',ö:'o',ő:'o',p:'p',pé:'p',pe:'p',
  q:'q',kú:'q',ku:'q',r:'r',er:'r',s:'s',es:'s',t:'t',té:'t',te:'t',u:'u',ú:'u',ü:'u',ű:'u',v:'v',vé:'v',ve:'v',w:'w',duplavé:'w',duplave:'w',x:'x',iksz:'x',
  y:'y',ipszilon:'y',ypszilon:'y',z:'z',zé:'z',ze:'z'}));
+const REPEAT_WORDS=new Map([['kétszer',2],['háromszor',3],['négyszer',4],['ötször',5],['hatszor',6]]);
 const SYMBOL_WORDS=new Map([['pont','.'],['dot','.'],['punkt','.'],['pika','.'],['kötőjel','-'],['kotojel','-'],['dash','-'],['alulvonás','_'],['alulvonas','_'],['underscore','_']]);
 const AT_SPLIT=/@|(?<![\p{L}\p{N}])(?:kukac|kukacjel|at|ät|afna)(?![\p{L}\p{N}])/iu;
 function spelledLocal(local){
- const tokens=local.split(/[\s,;-]+/).filter(Boolean);
- if(tokens.length<3)return null;
+ const raw=local.split(/[\s,;-]+/).filter(Boolean),tokens=[];
+ // Spoken helpers (owner 2026-12-15: the system must put a spelled address together): „kis/nagy a” = a, „dupla vé”
+ // = w, „dupla el” = l l, „négyszer hat” / „négy hatos” = 6 6 6 6, „hatos” = 6.
+ for(let i=0;i<raw.length;i++){
+  const w=raw[i],nx=raw[i+1];
+  if(/^(kis|nagy|kisbetűs|nagybetűs|betű|szám|számjegy|és)$/.test(w))continue;
+  if((w==='dupla'||w==='kettős')&&nx){if(/^v[ée]$/.test(nx)){tokens.push('w');i++;}else{tokens.push(nx,nx);i++;}continue;}
+  const times=REPEAT_WORDS.get(w)??(DIGIT_WORDS.has(w)&&nx&&/(os|es|ös|as)$/.test(nx)&&DIGIT_WORDS.has(nx.replace(/(os|es|ös|as)$/,''))?DIGIT_WORDS.get(w):null);
+  if(times&&nx){const v=nx.replace(/(os|es|ös|as)$/,'');const t=DIGIT_WORDS.has(nx)||LETTER_NAMES.has(nx)?nx:DIGIT_WORDS.has(v)?v:null;
+   if(t){for(let k=0;k<times;k++)tokens.push(t);i++;continue;}}
+  const v=w.replace(/(os|es|ös|as)$/,'');if(!DIGIT_WORDS.has(w)&&!LETTER_NAMES.has(w)&&w!==v&&DIGIT_WORDS.has(v)){tokens.push(v);continue;}
+  tokens.push(w);
+ }
+ if(raw.length<3)return null;
  let letters=0;const out=[];
  for(const w of tokens){
   if(LETTER_NAMES.has(w)){out.push(LETTER_NAMES.get(w));letters++;continue;}

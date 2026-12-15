@@ -82,3 +82,13 @@ test('owner call 2026-11-27: an accented spoken address („sárberkitó kukac g
   createFn:async()=>({caseId:'tm-e'}),prefillFn:async a=>{prefills.push(a);return {status:'created',unit:'11'};}});
  assert.equal(prefills[0].email,'sarberkito@gmail.com');assert.equal(prefills[0].phone,LINE);
 });
+
+test('owner 2026-12-15: a spelled address is put together (letter names, dupla vé, négyszer hatos, kis/nagy)',async()=>{
+ const {normalizeSpokenEmail:n}=await import('../shared-core/voice-request.mjs');
+ assert.equal(n('vé, a, el, ká, a, en, a, hat, hat, hat, hat, kukac gmail pont com'),'valkana6666@gmail.com');
+ assert.equal(n('vé a el ká a en a négyszer hatos kukac gmail pont com'),'valkana6666@gmail.com');
+ assert.equal(n('vé a el ká a en a négy hatos kukac gmail pont com'),'valkana6666@gmail.com');
+ assert.equal(n('dupla vé a el kukac example pont test'),'wal@example.test');
+ assert.equal(n('nagy vé kis a el kukac example pont test'),'val@example.test');
+ assert.equal(n('ká o dupla es pont a en en a kukac example pont test'),'koss.anna@example.test');
+});

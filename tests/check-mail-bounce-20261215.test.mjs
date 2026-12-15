@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {runCheckMailBounce,bouncedCheckMail,bounceText,BOUNCE_WINDOW_MS} from '../shared-core/server-check-mail-bounce.mjs';
 
 const NOW=Date.parse('2026-12-15T19:25:00Z'),END=Math.floor(NOW/BOUNCE_WINDOW_MS)*BOUNCE_WINDOW_MS;
-const dsn=(marker)=>Buffer.from('From: Mail Delivery Subsystem <mailer-daemon@googlemail.com>\r\nSubject: Delivery Status Notification (Failure)\r\n\r\nAddress not found\r\n\r\n----- Original message -----\r\nTo: kitalalt.cim@example.test\r\n'+marker+'\r\n\r\nKedves Teszt!','utf8').toString('base64url');
+const dsn=(marker)=>Buffer.from('From: Mail Delivery Subsystem <mailer-daemon@example.test>\r\nSubject: Delivery Status Notification (Failure)\r\n\r\nAddress not found\r\n\r\n----- Original message -----\r\nTo: kitalalt.cim@example.test\r\n'+marker+'\r\n\r\nKedves Teszt!','utf8').toString('base64url');
 const mailbox=msgs=>{const calls=[];return {calls,fetchImpl:async url=>{const u=String(url);calls.push(u);
  if(u.includes('/messages?'))return new Response(JSON.stringify({messages:msgs.map(m=>({id:m.id}))}));
  if(u.includes('/threads/'))return new Response(JSON.stringify({messages:[{payload:{headers:[{name:'X-Sarberki-Reply',value:'chat-check:tm-0123456789abcdef0123456a'}]}}]}));
