@@ -134,9 +134,16 @@ export function buildVoucherSearchXml({hotelId,voucher,arrival,departure}){
 }
 // Every reservation block with exactly our voucher (fulltext may also match names etc.).
 export function reservationsWithVoucher(text,voucher){
- return [...String(text||'').matchAll(/<reservation>([\s\S]*?)<\/reservation>/g)].map(m=>parseReservationResponse(m[1]))
+ return [...String(text||'').matchAll(/<reservation>([\s\S]*?)<\/reservation>/g)].map(m=>({...parseReservationResponse(m[1]),...termOf(m[1])}))
   .filter(r=>r.ok&&r.voucher===voucher);
 }
+// The stay dates of one reservation block (null when Previo did not send them).
+function termOf(block){
+ return {from:block.match(/<term>\s*<from>(\d{4}-\d{2}-\d{2})/)?.[1]??null,to:block.match(/<term>[\s\S]*?<to>(\d{4}-\d{2}-\d{2})/)?.[1]??null};
+}
+// Owner 2026-12-15 („Igen, csináld meg”): a new option counts as written only when the read-back shows exactly the
+// accepted stay dates. A missing or different date is never reported as success (PREVIO_DATES_MISMATCH: staff check).
+export const sameStayDates=(row,request)=>row?.from===request?.arrival&&row?.to===request?.departure;
 
 // Minimal response reading: an <error> or the first reservation's ids and status.
 export function parseReservationResponse(text){
@@ -181,8 +188,10 @@ export async function writePrevioReservation({env={},permissionId,request,fetchI
   let text;try{text=await call('/x1/hotel/searchReservations',buildVoucherSearchXml(request));}catch{continue;}
   if(/<error>/.test(text))continue;
   const mine=reservationsWithVoucher(text,request.voucher);
-  if(mine.length===1&&mine[0].resId===result.resId&&[1,2].includes(mine[0].statusId??result.statusId))
+  if(mine.length===1&&mine[0].resId===result.resId&&[1,2].includes(mine[0].statusId??result.statusId)){
+   if(!sameStayDates(mine[0],request))fail('PREVIO_DATES_MISMATCH');
    return Object.freeze({...result,created:true,readBack:true,permissionId});
+  }
   if(mine.length>1)break; // two records with one voucher: never claim success
  }
  fail('PREVIO_WRITE_UNCERTAIN');

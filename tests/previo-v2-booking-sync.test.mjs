@@ -12,7 +12,9 @@ const ok=(resId,voucher,status=1)=>`<reservations><reservation><comId>9${resId}<
 function previo({create='ok',search}={}){
  const calls=[];let created=null;
  const fetchImpl=async(url,o)=>{const path=new URL(url).pathname,body=String(o.body);calls.push({path,body});
-  if(path.endsWith('/searchReservations'))return new Response(typeof search==='function'?search(calls):search??(created?ok(5001,created):'<reservations/>'));
+  // Like Previo, a search answer carries each reservation's term (here: the searched one, unless the test gives its own).
+  if(path.endsWith('/searchReservations')){const t=body.match(/<term><from>([^<]+)<\/from><to>([^<]+)<\/to>/),text=String(typeof search==='function'?search(calls):search??(created?ok(5001,created):'<reservations/>'));
+   return new Response(t&&!text.includes('<term>')?text.replaceAll('<reservation>',`<reservation><term><from>${t[1]} 14:00:00</from><to>${t[2]} 10:00:00</to></term>`):text);}
   if(path.endsWith('/reservation')){
    if(body.includes('<gCosId>'))return new Response(ok(5001,'X',Number(body.match(/<gCosId>(\d+)/)[1])));
    if(create==='timeout')throw Object.assign(Error('t'),{name:'TimeoutError'});

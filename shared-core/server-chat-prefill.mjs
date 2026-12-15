@@ -100,6 +100,8 @@ export async function settleCollision({w,collide,check,tenantId,caseId,values,ca
 }
 
 // Phone note: no comma/colon/dash (Previo drops them). „Telefonról érkezett” also marks it for the 48-hour expiry cancel (owner 2026-12-02).
+// Owner 2026-12-15: the option exists but Previo shows other stay dates than the accepted ones – the staff must fix it.
+export const DATES_MISMATCH_TEXT='FIGYELEM: a Previo-opció létrejött, de a visszaolvasott dátuma eltér az elfogadottól – ellenőrizd és javítsd kézzel a Previóban.';
 export const EMAIL_NOTE='E-mailből érkezett. Automatikus TEST lánc. A vendég a levélben elfogadta az ajánlatot. Ellenőrizd és ha rendben van állítsd megerősítettre.';
 export const PHONE_NOTE='Telefonról érkezett. A hívó elfogadta az ajánlatot. Nevet és email címet adott. A többi adatot kérd el emailben és töltsd ki. Ellenőrizd és ha rendben van állítsd megerősítettre.';
 // Staff note in Previo (no guest contact data): where the booking came from and what was checked.

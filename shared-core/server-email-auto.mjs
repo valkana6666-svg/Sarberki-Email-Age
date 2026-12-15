@@ -11,7 +11,7 @@ import {createHash} from 'node:crypto';
 import {threadMessages,guardThread,planReply,missingLetter,ownWords,heldText,AUTO_GUEST,AUTO_HEADER,OFFER_HEADER,STAGE_HEADER,EMAIL_AUTO_SWITCH} from './server-email-auto-plan.mjs';
 import {buildChatOffer} from './server-chat-offer.mjs';
 import {createIntakeRequest,intakeCaseId} from './server-intake.mjs';
-import {prefillChatBooking} from './server-chat-prefill.mjs';
+import {prefillChatBooking,DATES_MISMATCH_TEXT} from './server-chat-prefill.mjs';
 import {tubNoteLines} from './voice-tub.mjs';
 import {createSupabaseTransport} from './supabase-case-repository.mjs';
 import {mailBody} from './server-test-mailbox-send.mjs';
@@ -135,7 +135,7 @@ async function acceptRequest({env,fetchImpl,threadId,msgs,account,plan,intakeTok
   phone:plan.facts?.phone||'',channel:'email',now:()=>clock().getTime(),...(quoteFn?{quoteFn}:{}),
   ...(plan.tub?{mainNote:tubNoteLines(plan.tub,'e-mailes igény').join(' | ')}:{})});}catch{option={status:'failed'};}
  if(typeof notify==='function'){
-  try{await notify(env,fetchImpl,'email',option.status==='created'?'A vendég elfogadta; a Previo-tesztben 48 órás opcióként rögzítve ('+option.unit+'. egység) – ellenőrizd és erősítsd meg.':'A vendég elfogadta – a Previo-opció nem jött létre, ellenőrizd a napi kezelőben.',caseId);}catch{}
+  try{await notify(env,fetchImpl,'email',option.reason==='PREVIO_DATES_MISMATCH'?DATES_MISMATCH_TEXT:option.status==='created'?'A vendég elfogadta; a Previo-tesztben 48 órás opcióként rögzítve ('+option.unit+'. egység) – ellenőrizd és erősítsd meg.':'A vendég elfogadta – a Previo-opció nem jött létre, ellenőrizd a napi kezelőben.',caseId);}catch{}
  }
  return {caseId,intake:'created',option:option.status};
 }

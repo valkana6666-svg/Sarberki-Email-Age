@@ -8,7 +8,8 @@ const base={tenantId:'t-synthetic',caseId:'tm-synthetic-1',values:{arrival:'2027
  cabin:'deluxe',unit:'12',contactName:'Teszt Vendég <A&B>',totalHuf:128200,optionExpiresUtc:'2026-11-16T10:00:00.000Z'};
 const ENV={PREVIO_WRITE_ENABLED:WRITE_SWITCH_VALUE,PREVIO_API_KEY:'synthetic-previo-key-0123456789'};
 const PERM='PERM-20261109-T9';
-const ok=(resId=900,voucher)=>`<?xml version="1.0"?><reservations><reservation><comId>800</comId><resId>${resId}</resId><voucher>${voucher}</voucher><status><statusId>1</statusId></status></reservation></reservations>`;
+// Previo's search answer carries the stay term (owner 2026-12-15: the read-back checks the dates too).
+const ok=(resId=900,voucher)=>`<?xml version="1.0"?><reservations><reservation><comId>800</comId><resId>${resId}</resId><voucher>${voucher}</voucher><term><from>2027-06-15 14:00:00</from><to>2027-06-17 10:00:00</to></term><status><statusId>1</statusId></status></reservation></reservations>`;
 
 test('XML: 73521, room kind + chosen unit, option status, e-mail source, rate plan, categories only, escaped name, HUF',()=>{
  const r=buildReservationXml(base);

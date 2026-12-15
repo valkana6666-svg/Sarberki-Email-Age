@@ -9,7 +9,7 @@ import {createIntakeRequest} from '../../shared-core/server-intake.mjs';
 import {createSupabaseTransport} from '../../shared-core/supabase-case-repository.mjs';
 import {notifyOperator} from '../../shared-core/server-intake-notify.mjs';
 import {offerInput} from '../../shared-core/server-chat-offer.mjs';
-import {prefillChatBooking} from '../../shared-core/server-chat-prefill.mjs';
+import {prefillChatBooking,DATES_MISMATCH_TEXT} from '../../shared-core/server-chat-prefill.mjs';
 import {completeReturningContact,returningOfferPricing} from '../../shared-core/server-returning-offer.mjs';
 import {isTestGuestSender} from '../../gmail-policy.mjs';
 import {chatSite,chatRequestAllowed} from '../../shared-core/server-chat-site.mjs';
@@ -124,7 +124,7 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
    if((!live||env.LIVE_CHAT_TEST_OPTION==='73521')&&input.acceptedTotal!==undefined&&created?.caseId){
     try{prefill=await prefillChatBooking({env,fetchImpl,tenantId:site.tenantId,mirrorContact:live,caseId:created.caseId,facts:input.facts,name:input.facts?.name,email,phone:phoneOk?input.phone.trim():'',pricing});}catch{prefill={status:'failed'};}
    }
-   await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.status==='created'?(live?'A vendég véglegesítette; 48 órás opció a TEST Previóban – másold át kézzel az éles Previóba.':'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.'):'A vendég véglegesítette – jóváhagyás a napi kezelőben.',created?.caseId,site);
+   await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.reason==='PREVIO_DATES_MISMATCH'?DATES_MISMATCH_TEXT:prefill.status==='created'?(live?'A vendég véglegesítette; 48 órás opció a TEST Previóban – másold át kézzel az éles Previóba.':'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.'):'A vendég véglegesítette – jóváhagyás a napi kezelőben.',created?.caseId,site);
    return json(200,{status:'sent'});
   }catch(error){
    // Owner 2026-12-02: a repeated press of the button (same requestId) – the request is already in; say so, nothing new.

@@ -3,7 +3,7 @@
 // proven pieces (server-previo-reservation-write.mjs: create/confirm/cancel PASS on 73521, 2026-11-10/11).
 // Locks: API TEST 73521 only; switch PREVIO_WRITE_ENABLED=sandbox-73521-only (default off); a recorded owner
 // permission id in PREVIO_WRITE_PERMISSION_ID; idempotent voucher per case. No guest e-mail/phone is sent.
-import {buildNoteXml,buildReservationXml,buildStatusXml,buildModifyXml,buildVoucherSearchXml,reservationsWithVoucher,parseReservationResponse,voucherFor,hotelLocal,
+import {buildNoteXml,buildReservationXml,buildStatusXml,buildModifyXml,buildVoucherSearchXml,reservationsWithVoucher,sameStayDates,parseReservationResponse,voucherFor,hotelLocal,
  writePrevioReservation,WRITE_SWITCH_VALUE,PREVIO_XML_ORIGIN} from './server-previo-reservation-write.mjs';
 
 const fail=code=>{const e=Error(code);e.code=code;throw e;};
@@ -55,7 +55,7 @@ export function previoBookingWriter(env,fetchImpl=globalThis.fetch,{pauseMs=5000
     if(!['PREVIO_TIMEOUT','PREVIO_UNAVAILABLE','PREVIO_RESPONSE_UNREADABLE'].includes(error?.code))throw error;
     await sleep(pauseMs);
     let found=[];try{found=await findOwn(request);}catch{fail('PREVIO_WRITE_UNCERTAIN');}
-    if(found.length===1&&found[0].ok)return {resId:found[0].resId,voucher:request.voucher,created:true};
+    if(found.length===1&&found[0].ok){if(!sameStayDates(found[0],request))fail('PREVIO_DATES_MISMATCH');return {resId:found[0].resId,voucher:request.voucher,created:true};}
     fail('PREVIO_WRITE_UNCERTAIN');
    }
   },

@@ -11,6 +11,7 @@ import {isTubTurn,tubTexts,parseTubRequest,tubNoteLines,tubReply,tubPricePer24h,
 import {hotTubWished} from '../sarberki-chatbot-project/chat-view.mjs';
 import {completeReturningContact,discountOfferText} from './server-returning-offer.mjs';
 import {normalizeSpoken,huNumberWords} from './voice-normalize.mjs';
+import {DATES_MISMATCH_TEXT} from './server-chat-prefill.mjs';
 
 export const VOICE_INTAKE_SWITCH='test-only';
 export const EMAIL_RE=/^[^\s@<>"(),;:]{1,64}@[^\s@<>"(),;:]{1,190}\.[A-Za-z]{2,}$/;
@@ -288,7 +289,7 @@ export async function voiceRequest({utterances,questions=null,email,name=null,ph
  let option={status:'off'};
  if(prefillFn){try{option=await prefillFn({caseId:created.caseId,facts,email:address,phone:phone||'',name:guest,pricing:offer.pricing,...(tubLines.length?{mainNote:tubLines.join(' | ')}:{})});}catch{option={status:'failed'};}}
  const opt=option?.status==='created';
- if(notifyFn&&!created.repeated){try{await notifyFn(opt?'Csak e-mail-cím; a Previo-tesztben 48 órás opcióként előre kitöltve ('+option.unit+'. egység) – ellenőrizd, a többi adatot kérd el e-mailben.':'Csak e-mail-cím – a Previo-opció nem jött létre, kezeld a napi kezelőben.',created.caseId);}catch{}}
+ if(notifyFn&&!created.repeated){try{await notifyFn(option?.reason==='PREVIO_DATES_MISMATCH'?DATES_MISMATCH_TEXT:opt?'Csak e-mail-cím; a Previo-tesztben 48 órás opcióként előre kitöltve ('+option.unit+'. egység) – ellenőrizd, a többi adatot kérd el e-mailben.':'Csak e-mail-cím – a Previo-opció nem jött létre, kezeld a napi kezelőben.',created.caseId);}catch{}}
  return {ok:true,status:opt?'OPTION_CREATED':'REQUEST_SAVED',caseId:created.caseId,option:opt?{unit:option.unit}:null,callerNumber:!!c.line,phoneSource:c.source,
   reply:say(opt?'option':'saved',lang,speakEmail(address,lang))};
 }

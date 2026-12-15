@@ -96,7 +96,9 @@ export function mockPrevio({faults={}}={}){
    if(st.faults.unitTaken>0){st.faults.unitTaken--;return res('<error><code>1001</code><message>Room is occupied</message></error>');}
    if(st.faults.createLost>0){st.faults.createLost--;throw new TypeError('fetch failed');}
    const tm=body.match(/<term><from>(\d{4}-\d{2}-\d{2})[^<]*<\/from><to>(\d{4}-\d{2}-\d{2})/);
-   const row=st.add({voucher:tag(body,'voucher'),statusId:Number(tag(body,'cosId')),from:tm[1],to:tm[2],objId:Number(tag(body,'objId')),obkId:Number(tag(body,'obkId')),
+   // Fault: Previo stores other stay dates than sent (the read-back must catch it).
+   const shift=d=>st.faults.shiftDates?new Date(Date.parse(d+'T00:00:00Z')+86400000).toISOString().slice(0,10):d;
+   const row=st.add({voucher:tag(body,'voucher'),statusId:Number(tag(body,'cosId')),from:shift(tm[1]),to:shift(tm[2]),objId:Number(tag(body,'objId')),obkId:Number(tag(body,'obkId')),
     cmsId:Number(tag(body,'cmsId')),optionExpiration:tag(body,'optionExpiration'),gNote:tag(body,'gNote')||'',total:Number(tag(body,'total')),
     numGuest:Number(tag(body,'numGuest')),guests:[...body.matchAll(/<guaId>(\d+)<\/guaId>/g)].map(m=>Number(m[1]))});
    if(st.faults.createTimeout>0){st.faults.createTimeout--;throw new TypeError('fetch failed');} // stored, answer lost
