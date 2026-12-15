@@ -43,9 +43,38 @@ function spokenToken(chunk){
  // „teszt-hat-hat” (tricky test 2026-11-27): letters and digit words in one chunk – each digit word becomes its digit.
  return parts.map(p=>DIGIT_WORDS.has(p)?String(DIGIT_WORDS.get(p)):p).join('');
 }
+// Owner's call 2026-12-15: „valkana hat hat hat hat” was heard as „valkanál6666” and read back as a word – it sounded
+// right. Letter names (HU) and single letters let the caller SPELL the part before the @ („vé, a, el, ká, a…”).
+const LETTER_NAMES=new Map(Object.entries({a:'a',á:'a',b:'b',bé:'b',be:'b',c:'c',cé:'c',ce:'c',d:'d',dé:'d',de:'d',e:'e',é:'e',f:'f',ef:'f',g:'g',gé:'g',ge:'g',
+ h:'h',há:'h',ha:'h',i:'i',í:'i',j:'j',jé:'j',je:'j',k:'k',ká:'k',ka:'k',l:'l',el:'l',m:'m',em:'m',n:'n',en:'n',o:'o',ó:'o',ö:'o',ő:'o',p:'p',pé:'p',pe:'p',
+ q:'q',kú:'q',ku:'q',r:'r',er:'r',s:'s',es:'s',t:'t',té:'t',te:'t',u:'u',ú:'u',ü:'u',ű:'u',v:'v',vé:'v',ve:'v',w:'w',duplavé:'w',duplave:'w',x:'x',iksz:'x',
+ y:'y',ipszilon:'y',ypszilon:'y',z:'z',zé:'z',ze:'z'}));
+const SYMBOL_WORDS=new Map([['pont','.'],['dot','.'],['punkt','.'],['pika','.'],['kötőjel','-'],['kotojel','-'],['dash','-'],['alulvonás','_'],['alulvonas','_'],['underscore','_']]);
+const AT_SPLIT=/@|(?<![\p{L}\p{N}])(?:kukac|kukacjel|at|ät|afna)(?![\p{L}\p{N}])/iu;
+function spelledLocal(local){
+ const tokens=local.split(/[\s,;-]+/).filter(Boolean);
+ if(tokens.length<3)return null;
+ let letters=0;const out=[];
+ for(const w of tokens){
+  if(LETTER_NAMES.has(w)){out.push(LETTER_NAMES.get(w));letters++;continue;}
+  if(DIGIT_WORDS.has(w)){out.push(String(DIGIT_WORDS.get(w)));continue;}
+  if(/^\d+$/.test(w)){out.push(w);continue;}
+  if(SYMBOL_WORDS.has(w)){out.push(SYMBOL_WORDS.get(w));continue;}
+  return null;
+ }
+ return letters>=2?out.join(''):null;
+}
+// True when the part before the @ was NOT spelled and carries accented letters: an address has none, so the speech
+// recogniser misheard it (owner 2026-12-15: then the caller is asked to spell it).
+export function spokenEmailNeedsSpelling(text){
+ const t=String(text??'').normalize('NFC').trim().toLowerCase(),m=AT_SPLIT.exec(t);if(!m)return false;
+ const local=t.slice(0,m.index);
+ return !spelledLocal(local)&&/[áéíóöőúüű]/u.test(local);
+}
 export function normalizeSpokenEmail(text){
  let t=String(text??'').normalize('NFC').trim().toLowerCase();
  if(t.length>200)return null;
+ {const m=AT_SPLIT.exec(t),sp=m?spelledLocal(t.slice(0,m.index)):null;if(sp)t=sp+' '+t.slice(m.index);}
  if(!t.includes('@'))t=t.replace(/[,;!?]/g,' ').split(/\s+/).filter(Boolean).map(c=>/[.]$/.test(c)?spokenToken(c.slice(0,-1)):spokenToken(c)).join(' ');
  for(const [re,to] of SPOKEN)t=t.replace(re,' '+to+' ');
  t=t.replace(/\s+/g,'').replace(/^[.,;:]+|[.,;:!?]+$/gu,'');
@@ -60,6 +89,15 @@ const SAY_CHARS={hu:{'@':'kukac','.':'pont','-':'kötőjel','_':'alulvonás'},de
 // Digits one by one (owner's call 2026-11-26: „66666” read as „hatvanhatezer-hatszázhatvanhat” could not be checked).
 const DIGITS={hu:['nulla','egy','kettő','három','négy','öt','hat','hét','nyolc','kilenc'],de:['null','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun'],
  en:['zero','one','two','three','four','five','six','seven','eight','nine'],si:['nič','ena','dva','tri','štiri','pet','šest','sedem','osem','devet']};
+// Read-back of the saved address (owner 2026-12-15): the part before the @ letter by letter (HU letter names, „vé, a,
+// el, ká…”), digits one by one; the domain as words („gmail pont com”), so a wrong letter is heard.
+const HU_LETTERS={a:'a',b:'bé',c:'cé',d:'dé',e:'e',f:'ef',g:'gé',h:'há',i:'i',j:'jé',k:'ká',l:'el',m:'em',n:'en',o:'o',p:'pé',q:'kú',r:'er',s:'es',t:'té',u:'u',v:'vé',w:'duplavé',x:'iksz',y:'ipszilon',z:'zé'};
+export function spellEmail(email,lang='hu'){
+ const at=String(email).lastIndexOf('@');if(at<1)return speakEmail(email,lang);
+ const m=SAY_CHARS[lang]||SAY_CHARS.hu,d=DIGITS[lang]||DIGITS.hu;
+ const local=[...String(email).slice(0,at)].map(c=>/\d/.test(c)?d[c]:m[c]||(lang==='hu'?HU_LETTERS[c]||c:c.toUpperCase())).join(', ');
+ return local+', '+speakEmail(String(email).slice(at),lang);
+}
 export function speakEmail(email,lang='hu'){
  const m=SAY_CHARS[lang]||SAY_CHARS.hu,d=DIGITS[lang]||DIGITS.hu;
  return String(email).replace(/[@._-]/g,c=>' '+m[c]+' ').replace(/\d/g,c=>' '+d[c]+' ').replace(/\s+/g,' ').trim();
@@ -191,6 +229,11 @@ export const TEST_LINE={hu:'Ez a Sárberki Horgásztó tesztvonala, itt most nem
 // digits one by one – and asks once. Nothing is saved.
 // Owner 2026-11-28 (calls of 11-27): „Tóth Péter, az e-mail-cím: …” sounded as if the NAME were the e-mail address (the
 // comma and colon are not heard). Two separate sentences: „A név: …. Az e-mail-cím: ….”
+// Owner 2026-12-15: an accented address was misheard – the caller spells the part before the @.
+const SPELL_ASK={hu:'Elnézést, az e-mail-címet nem hallottam biztosan. Kérem, betűzze el a kukac előtti részt, például így: vé, a, el, ká, a; utána mondja: kukac gmail pont com.',
+ de:'Entschuldigung, die E-Mail-Adresse habe ich nicht sicher verstanden. Bitte buchstabieren Sie den Teil vor dem At-Zeichen, danach zum Beispiel: at gmail Punkt com.',
+ en:"Sorry, I didn't catch the e-mail address for sure. Please spell the part before the at sign, then say for example: at gmail dot com.",
+ si:'Oprostite, e-poštnega naslova nisem zanesljivo razumel. Prosim, črkujte del pred afno, nato povejte na primer: afna gmail pika com.'};
 const CONFIRM={hu:(n,m)=>`${n?'A név: '+n+'. ':''}Az e-mail-cím: ${m}. Jól értettem, és rögzíthetem a foglalási igényt ezekkel az adatokkal?`,
  de:(n,m)=>`${n?'Der Name: '+n+'. ':''}Die E-Mail-Adresse: ${m}. Habe ich das richtig verstanden, und darf ich die Buchungsanfrage so erfassen?`,
  en:(n,m)=>`${n?'The name: '+n+'. ':''}The e-mail address: ${m}. Did I get that right, and may I save the booking request with these details?`,
@@ -229,6 +272,7 @@ export function contactPhone({phone,callerId}){
 export function voiceConfirm({email,name,language='hu',callerId=null,phone=null}){
  const lang=CONFIRM[language]?language:'hu',address=normalizeSpokenEmail(email);
  if(!address)return {ok:false,status:'EMAIL_INVALID',reply:say('email',lang)};
+ if(spokenEmailNeedsSpelling(email))return {ok:false,status:'EMAIL_SPELL',reply:SPELL_ASK[lang]};
  const said=String(phone??'').trim(),c=contactPhone({phone,callerId});
  // A number was said but is not a number: ask again (never save a garbled one).
  if(said&&!PHONE_DECLINED.test(said)&&!c.phone)return {ok:false,status:'PHONE_INVALID',reply:PHONE_BAD[lang]};
@@ -236,7 +280,7 @@ export function voiceConfirm({email,name,language='hu',callerId=null,phone=null}
  if(!c.phone&&!said)return {ok:false,status:'PHONE_NEEDED',email:address,callerNumber:false,reply:ASK_PHONE[lang]};
  const tail=c.source==='guest'?`, ${SAY_PHONE[lang]}: ${speakPhone(c.phone,lang)}`:'';
  // callerNumber: whether the line's caller number reached us (true/false only – the number itself is never echoed).
- return {ok:false,status:'CONFIRM',email:address,callerNumber:!!c.line,phoneSource:c.source,reply:CONFIRM[lang](spokenName(name),speakEmail(address,lang)+tail)};
+ return {ok:false,status:'CONFIRM',email:address,callerNumber:!!c.line,phoneSource:c.source,reply:CONFIRM[lang](spokenName(name),spellEmail(address,lang)+tail)};
 }
 export async function voiceBookingPreview({utterances,questions=null,email,name,phone,callerId,language,clock,offerFn}){
  const confirmation=voiceConfirm({email,name,phone,callerId,language});
@@ -263,6 +307,7 @@ export async function voiceRequest({utterances,questions=null,email,name=null,ph
  const {facts,language:lang}=stayFacts(utterances,stay,{language,clock,questions});
  const address=normalizeSpokenEmail(email);
  if(!address)return {ok:false,status:'EMAIL_INVALID',reply:say('email',lang)};
+ if(spokenEmailNeedsSpelling(email))return {ok:false,status:'EMAIL_SPELL',reply:SPELL_ASK[lang]||SPELL_ASK.hu};
  if(consent!==true)return {ok:false,status:'CONSENT_REQUIRED',reply:say('consent',lang)};
  if(!facts)return {ok:false,status:'FACTS_INCOMPLETE',reply:say('stay',lang)};
  const c=contactPhone({phone:spokenNumber,callerId}),phone=c.phone,guest=spokenName(name);

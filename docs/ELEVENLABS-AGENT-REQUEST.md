@@ -37,3 +37,4 @@ update 2026-12-06: prompt 14. pont – dézsa-kitérő után a már megadott né
 - 2026-12-07 staff-transfer dry-run (2): átkapcsoló eszköz a tools listában is, DTMF-bemenet.
 - 2026-12-13 (napi AI-ellenőrzés első futása): a TEST agent modellje (gemini-2.5-flash) kivezetés alatt, megszűnési dátum 2026-11-30, a platform már részben a helyettesítőt futtatja → átállás az ElevenLabs által javasolt utódra: gemini-3.5-flash. Minden más beállítás változatlan.
 - 2026-12-15 tulajdonosi teszthívás után: sarberki_request várakozás 20 → 60 s (a végleges rögzítés + ellenőrző levél 20 s fölött volt); prompt 5. pont: végleges rögzítés hibájánál „nézze meg a postafiókját…”; 11. pont: nincs „munkatársunk küldi/megerősíti”. Minden más beállítás változatlan.
+- 2026-12-15 második teszthívás után (félrehallott e-mail-cím): prompt 10. pont – EMAIL_SPELL válasznál a hívó betűzését kell átadni és újra visszaolvastatni. Minden más beállítás változatlan.

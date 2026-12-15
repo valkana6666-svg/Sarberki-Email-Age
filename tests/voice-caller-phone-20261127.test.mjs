@@ -69,9 +69,16 @@ test('owner call 2026-11-27: an accented spoken address („sárberkitó kukac g
  assert.equal(normalizeSpokenEmail('sárberkitó kukac gmail.com'),'sarberkito@gmail.com');
  assert.equal(normalizeSpokenEmail('Kovács Ödön kukac example pont hu'),'kovacsodon@example.hu');
  assert.equal(normalizeSpokenEmail('łukasz kukac example pont pl'),null,'not plain after removing accents: not guessed');
- const c=voiceConfirm({email:'sárberkitó kukac gmail.com',name:'Nagy Ádám',callerId:LINE});
- assert.equal(c.email,'sarberkito@gmail.com');assert.match(c.reply,/sarberkito kukac gmail pont com/);
- const prefills=[];await voiceRequest({utterances:[...CALL,'sárberkitó kukac gmail.com'],email:'sárberkitó kukac gmail.com',name:'Nagy Ádám',consent:true,conversationId:'conv_e0000001',callerId:LINE,clock:C,offerFn:async()=>OFFER,
+ // Owner 2026-12-15: an accented (unspelled) address was misheard once – the caller is asked to spell it, nothing saved.
+ const c0=voiceConfirm({email:'sárberkitó kukac gmail.com',name:'Nagy Ádám',callerId:LINE});
+ assert.equal(c0.status,'EMAIL_SPELL');assert.match(c0.reply,/betűzze el a kukac előtti részt/);
+ const none=[];const r0=await voiceRequest({utterances:[...CALL,'sárberkitó kukac gmail.com'],email:'sárberkitó kukac gmail.com',name:'Nagy Ádám',consent:true,conversationId:'conv_e0000002',callerId:LINE,clock:C,offerFn:async()=>OFFER,
+  createFn:async()=>({caseId:'tm-e'}),prefillFn:async a=>{none.push(a);return {status:'created',unit:'11'};}});
+ assert.equal(r0.status,'EMAIL_SPELL');assert.equal(none.length,0,'never saved from an accented address');
+ const SPELLED='es, á, er, bé, e, er, ká, i, té, o kukac gmail.com';
+ const c=voiceConfirm({email:SPELLED,name:'Nagy Ádám',callerId:LINE});
+ assert.equal(c.email,'sarberkito@gmail.com');assert.match(c.reply,/es, a, er, bé, e, er, ká, i, té, o, kukac gmail pont com/);
+ const prefills=[];await voiceRequest({utterances:[...CALL,SPELLED],email:SPELLED,name:'Nagy Ádám',consent:true,conversationId:'conv_e0000001',callerId:LINE,clock:C,offerFn:async()=>OFFER,
   createFn:async()=>({caseId:'tm-e'}),prefillFn:async a=>{prefills.push(a);return {status:'created',unit:'11'};}});
  assert.equal(prefills[0].email,'sarberkito@gmail.com');assert.equal(prefills[0].phone,LINE);
 });

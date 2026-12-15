@@ -12,11 +12,11 @@ const turn=u=>voiceTurn({utterances:[...B,...u],clock,intake:true});
 
 test('read back after the save: the dictated address, never info@',async()=>{
  const r=await turn(['Teszt Pista a név. Az e-mail cím pedig teszt6666@example.test.','Igen, jól értetted és rögzítheted.','Még egyszer olvasd vissza az e-mail címet.']);
- assert.equal(r.source,'email_read_back');assert.equal(r.reply,'Az Ön által megadott e-mail-cím: teszt hat hat hat hat kukac example pont test.');
+ assert.equal(r.source,'email_read_back');assert.equal(r.reply,'Az Ön által megadott e-mail-cím: té, e, es, zé, té, hat, hat, hat, hat, kukac example pont test.');
  assert.doesNotMatch(r.reply,/info|sarberkito/);
 });
 test('spoken address (kukac/pont) and other wordings; the latest dictation wins',async()=>{
- assert.match((await turn(['Teszt Elek vagyok, az e-mail-címem kovacs pont anna kukac gmail pont com.','Mi is volt az e-mail címem?'])).reply,/kovacs pont anna kukac gmail pont com\.$/);
+ assert.match((await turn(['Teszt Elek vagyok, az e-mail-címem kovacs pont anna kukac gmail pont com.','Mi is volt az e-mail címem?'])).reply,/ká, o, vé, a, cé, es, pont, a, en, en, a, kukac gmail pont com\.$/);
  assert.equal(dictatedEmail(['e-mail: elso kukac example pont test','javítom, az e-mail-cím masodik kukac example pont test']),'masodik@example.test');
  assert.equal(dictatedEmail(['Teszt Elek a név, minden rendben.']),null);
 });

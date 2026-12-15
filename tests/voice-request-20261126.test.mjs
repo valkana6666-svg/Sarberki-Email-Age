@@ -203,8 +203,8 @@ test('phone call 2026-11-27: spoken address forms → one address; the server re
  assert.equal(n('anna kötőjel kiss kukac example pont test'),'anna-kiss@example.test','„kötőjel” is a real hyphen');
  const c=voiceConfirm({email:'Pel-da, hat-hat-hat-hat, kukac, gmail, pont, com.',name:'Teszt Elek',language:'hu',callerId:'+36300000001'});
  assert.equal(c.status,'CONFIRM');assert.equal(c.ok,false);
- assert.equal(c.reply,'A név: Teszt Elek. Az e-mail-cím: pelda hat hat hat hat kukac gmail pont com. Jól értettem, és rögzíthetem a foglalási igényt ezekkel az adatokkal?');
- assert.doesNotMatch(c.reply,/g m a i l|p e l d a/,'never letter by letter');
+ assert.equal(c.reply,'A név: Teszt Elek. Az e-mail-cím: pé, e, el, dé, a, hat, hat, hat, hat, kukac gmail pont com. Jól értettem, és rögzíthetem a foglalási igényt ezekkel az adatokkal?');
+ assert.doesNotMatch(c.reply,/g m a i l|gé, em/,'owner 2026-12-15: only the part before the @ is spelled; the domain stays words');
  assert.equal(voiceConfirm({email:'nem tudom',language:'hu'}).status,'EMAIL_INVALID');
  const KEY='synthetic-voice-key-0123456789abcdef0123';
  const ON={VOICE_INTAKE:'test-only',VOICE_TURN:'test-only',INTAKE_ENABLED:'test-only',SUPABASE_URL:'https://mojnqizbcaczstguikpv.supabase.co',VOICE_TURN_KEY:KEY};
