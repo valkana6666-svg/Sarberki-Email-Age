@@ -11,6 +11,7 @@ import {BUSINESS} from '../../business-config.mjs';
 import {chatSite,chatRequestAllowed,liveChatCapacity} from '../../shared-core/server-chat-site.mjs';
 import {liveGuestHistoryChecker} from '../../shared-core/server-previo-guest-history.mjs';
 import {completeReturningContact} from '../../shared-core/server-returning-offer.mjs';
+import {CHECK_MAIL_SWITCH,checkMailEnabled} from '../../shared-core/server-voice-check-mail.mjs';
 
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 
@@ -44,7 +45,7 @@ export function createChatOfferHandler({env=process.env,fetchImpl=fetch,now=()=>
   const price=live?returningOfferPricing({env,fetchImpl,history:liveHistory,guest:liveHistory&&completeReturningContact(input.contact)?input.contact:null})
    :returningOfferPricing({env,fetchImpl,guest:typeof input.contact?.email==='string'&&isTestGuestSender(input.contact.email)?input.contact:null});
   const quoteFn=async q=>(await price(q)).quote;
-  try{return json(200,{offer:await buildChatOffer({facts:input.facts,language:input.language,capacityFn,personalizedQuoteFn:input.contact?quoteFn:undefined,contactProvided:Boolean(input.contact),cancellationDays:BUSINESS.bookingRules.cancellationDaysUnder15Guests})});}
+  try{return json(200,{offer:await buildChatOffer({facts:input.facts,language:input.language,capacityFn,personalizedQuoteFn:input.contact?quoteFn:undefined,contactProvided:Boolean(input.contact),checkMail:!live&&env.VOICE_CHECK_MAIL===CHECK_MAIL_SWITCH&&checkMailEnabled(BUSINESS,'chat'),cancellationDays:BUSINESS.bookingRules.cancellationDaysUnder15Guests})});}
   catch{return json(200,{offer:null});}
  };
 }

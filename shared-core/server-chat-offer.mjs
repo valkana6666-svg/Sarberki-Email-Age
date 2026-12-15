@@ -104,6 +104,15 @@ const CONFIRM_OFFER={
  si:'Če vam ponudba ustreza, pritisnite »Dokončaj rezervacijo«. Ko bo naša ekipa rezervacijo potrdila, vas obvestimo prek navedenih kontaktov.'
 };
 
+// Owner 2026-12-15: when the business sends the automatic check letter (business-config automation.checkMail.chat and
+// the server lock), the guest is told to check it – not that „our team confirms”.
+const CONFIRM_OFFER_MAIL={
+ hu:'Ha az ajánlat megfelel, nyomja meg a „Foglalás véglegesítése” gombot. A rendszer azonnal visszaigazoló e-mailt küld Önnek; kérjük, ellenőrizze benne az adatokat.',
+ de:'Wenn das Angebot passt, drücken Sie „Buchung verbindlich abschließen“. Das System sendet Ihnen sofort eine Bestätigung per E-Mail; bitte prüfen Sie darin die Angaben.',
+ en:'If the offer suits you, press “Confirm booking”. The system will send you a confirmation e-mail at once; please check the details in it.',
+ si:'Če vam ponudba ustreza, pritisnite »Dokončaj rezervacijo«. Sistem vam bo takoj poslal potrditveno sporočilo; prosimo, preverite podatke v njem.'
+};
+
 // 7=6 (owner 2026-11-27): the free nights are named in the offer.
 const SEVEN={hu:(n,a)=>`Benne van a 7=6 kedvezmény: ${n} éjszaka ingyenes (${a} Ft).`,de:(n,a)=>`Inklusive 7=6-Angebot: ${n} Nacht/Nächte gratis (${a} Ft).`,
  en:(n,a)=>`Includes the 7=6 offer: ${n} night(s) free (${a} HUF).`,si:(n,a)=>`Vključena je ponudba 7=6: ${n} noč(i) brezplačno (${a} Ft).`};
@@ -111,7 +120,7 @@ const SEVEN={hu:(n,a)=>`Benne van a 7=6 kedvezmény: ${n} éjszaka ingyenes (${a
 // MISSING tells the guest why the booking cannot be confirmed: fixable reasons (dates, ages, type, size) are answered
 // in the chat and the same button is pressed again; the others (several houses, unknown read/price) go to the team.
 const FIXABLE=['DATES','ADULTS','CHILD_AGES','CABIN','TOO_MANY'];
-export async function buildChatOffer({facts,language,capacityFn,quoteFn=fetchPublicPriceReference,personalizedQuoteFn=quoteFn,cancellationDays=14,now=()=>new Date().toISOString(),alternatives=true,contactProvided=false}={}){
+export async function buildChatOffer({facts,language,capacityFn,quoteFn=fetchPublicPriceReference,personalizedQuoteFn=quoteFn,cancellationDays=14,now=()=>new Date().toISOString(),alternatives=true,contactProvided=false,checkMail=false}={}){
  const lang=TEXT[language]?language:'hu',t=TEXT[lang],check=offerCheck(facts);
  const missing=(reason,extra)=>({status:'MISSING',reason,fixable:FIXABLE.includes(reason),text:typeof t.missing[reason]==='function'?t.missing[reason](...extra):t.missing[reason]});
  if(!check)return missing('DATES');
@@ -153,6 +162,6 @@ export async function buildChatOffer({facts,language,capacityFn,quoteFn=fetchPub
  const text=[t.free(cabinName,dot(input.arrival),dot(input.departure),nights,t.party(input.adults,input.children.length)),
   (loyalty||t.price(huf(quote.total),huf(quote.accommodation),huf(quote.tourismTax)))+(quote.weeklyFree?.amount>0?' '+SEVEN[lang](quote.weeklyFree.freeNights,huf(quote.weeklyFree.amount)):''),t.deposit(policy.depositPct,huf(deposit)),t.cancel(cancellationDays),
   // With the hot tub line the first "extras are arranged separately" sentence would repeat it.
-  ...(facts?.hotTub===true?[hotTubLine(language,input.cabin,returningDiscountPct),...(!loyalty?[t.extra.replace(/^[^.]+\.\s*/,'')]:[])]:!loyalty?[t.extra]:[]),contactProvided?CONFIRM_OFFER[lang]:t.confirm].join('\n');
- return {status:'AVAILABLE',text,cabin:input.cabin,arrival:input.arrival,departure:input.departure,total:quote.total,accommodation:quote.accommodation,tourismTax:quote.tourismTax,depositPct:policy.depositPct,deposit,...(returningDiscountPct?{returningDiscountPct}:{}),...(weeklyFreeNights?{weeklyFreeNights}:{}),checkedAt:now()};
+  ...(facts?.hotTub===true?[hotTubLine(language,input.cabin,returningDiscountPct),...(!loyalty?[t.extra.replace(/^[^.]+\.\s*/,'')]:[])]:!loyalty?[t.extra]:[]),contactProvided?(checkMail?CONFIRM_OFFER_MAIL:CONFIRM_OFFER)[lang]:t.confirm].join('\n');
+ return {status:'AVAILABLE',text,...(checkMail&&contactProvided?{checkMail:true}:{}),cabin:input.cabin,arrival:input.arrival,departure:input.departure,total:quote.total,accommodation:quote.accommodation,tourismTax:quote.tourismTax,depositPct:policy.depositPct,deposit,...(returningDiscountPct?{returningDiscountPct}:{}),...(weeklyFreeNights?{weeklyFreeNights}:{}),checkedAt:now()};
 }

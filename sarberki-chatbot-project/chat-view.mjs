@@ -101,7 +101,8 @@ export function mountChatView(root,{audience='guest',language='auto',startLangua
  function renderRequest(){
   if(!box)return;
   const facts=stayFacts(),t=REQUEST_TEXT[session.language]||REQUEST_TEXT.hu;
-  box.hidden=!facts;if(!facts){box.replaceChildren();return;}
+  // Owner 2026-12-15: after the booking the thank-you stays only in the chat (no second copy in an empty form box).
+  box.hidden=!facts||box.dataset.sent==='1'&&!box.childElementCount;if(!facts){box.replaceChildren();return;}
   if(box.dataset.sent==='1')return;
   // Keep what the guest already typed when the form is rebuilt after a new message (e.g. the children's ages).
   const keep=(sel,prop='value')=>box.querySelector(sel)?.[prop];
@@ -151,18 +152,18 @@ export function mountChatView(root,{audience='guest',language='auto',startLangua
       if(next?.status==='AVAILABLE'){
        append('Sárberki',next.text,lang);
        box.replaceChildren(note,...finalStep(t.confirm,{acceptedTotal:next.total},doneText));
-       note.textContent=t.confirmNote;
+       note.textContent=next.checkMail?t.confirmNoteMail:t.confirmNote;
        return;
       }
      }
-     if(ok===true||ok==='MAILED'){const text=ok==='MAILED'?t.confirmedMail:doneText;box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:text}));append('Sárberki',text,lang);}
+     if(ok===true||ok==='MAILED'){const text=ok==='MAILED'?t.confirmedMail:doneText;box.dataset.sent='1';box.replaceChildren();box.hidden=true;append('Sárberki',text,lang);}
      else{res.textContent=t.fail;go.disabled=false;delete go.dataset.busy;}});
     return [go,res];
    };
    const known=autoOffer&&autoOffer.key===factsKey(base.facts)?autoOffer.offer:null;
    if(known?.status==='AVAILABLE'&&!(contact&&offerProvider)){ // complete contact details need a personalized quote first
     const ok=await requestSender({...base,conversation:conversationLog(),acceptedTotal:known.total,requestId});
-    if(ok===true||ok==='MAILED'){const text=ok==='MAILED'?t.confirmedMail:t.confirmed;box.dataset.sent='1';box.replaceChildren(Object.assign(document.createElement('p'),{textContent:text}));append('Sárberki',text,lang);}
+    if(ok===true||ok==='MAILED'){const text=ok==='MAILED'?t.confirmedMail:t.confirmed;box.dataset.sent='1';box.replaceChildren();box.hidden=true;append('Sárberki',text,lang);}
     else{result.textContent=t.fail;send.disabled=false;delete send.dataset.busy;}
     return;
    }
@@ -186,7 +187,7 @@ export function mountChatView(root,{audience='guest',language='auto',startLangua
    box.dataset.sent='1'; // the form is done; changing the facts later starts a new request
    if(offer?.status==='AVAILABLE'){
     append('Sárberki',offer.text,lang);
-    const warn=document.createElement('p');warn.className='chat-hint';warn.textContent=t.confirmNote;
+    const warn=document.createElement('p');warn.className='chat-hint';warn.textContent=offer.checkMail?t.confirmNoteMail:t.confirmNote;
     box.replaceChildren(warn,...finalStep(t.confirm,{acceptedTotal:offer.total},t.confirmed));
    }else{
     append('Sárberki',offer&&['UNAVAILABLE','MISSING'].includes(offer.status)?offer.text:t.noOffer,lang);
