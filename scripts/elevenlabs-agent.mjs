@@ -72,9 +72,11 @@ const body={name:NAME,tags:['sarberki-test'],conversation_config:{
      conversation_id:{type:'string',description:'',dynamic_variable:'system__conversation_id'},
      conversation_history:{type:'string',description:'',dynamic_variable:'system__conversation_history'}},required:['caller_messages']}}},
    // Owner 2026-11-26 (PERM-20261126-VOICE-OPTION): the booking request with the e-mail address (voice-request).
+   // Owner's call 2026-12-15: the final request (option write + read-back + check letter) took over 20 s and the agent
+   // gave up while the booking was made → 60 s.
    {type:'webhook',name:'sarberki_request',
    description:'Foglalási igény rögzítése. Csak akkor hívd, ha a hívó elfogadta az ajánlatot, megadta az e-mail-címét, a visszaolvasott címet megerősítette és hozzájárult a rögzítéshez. A válasz reply mezőjét szó szerint mondd el; rögzítést csak ok:true esetén állíts.',
-   response_timeout_secs:20,disable_interruptions:true,
+   response_timeout_secs:60,disable_interruptions:true,
    api_schema:{url:REQUEST_URL,method:'POST',request_headers:{'x-sarberki-voice-key':voiceKey},
     request_body_schema:{type:'object',description:'A foglalási igény',properties:{
      caller_messages:{type:'array',description:'A hívó EDDIGI ÖSSZES mondata szó szerint, időrendben.',items:{type:'string',description:'Egy hívói mondat szó szerint'}},

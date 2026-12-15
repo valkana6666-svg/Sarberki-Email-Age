@@ -289,6 +289,10 @@ const NO_MAIL_YET={hu:'Még nem adott meg e-mail-címet. Kérem, mondja meg lass
 const READ_BACK_TEXT={hu:a=>`Az Ön által megadott e-mail-cím: ${a}.`,de:a=>`Die von Ihnen angegebene E-Mail-Adresse: ${a}.`,en:a=>`The e-mail address you gave: ${a}.`,si:a=>`E-poštni naslov, ki ste ga navedli: ${a}.`};
 export async function voiceTurn({utterances,language='auto',clock=()=>new Date(),offerFn=null,assistFn=null,classifyFn=null,intake=false,booked=false,staffTransfer=false}){
  if(!Array.isArray(utterances)||!utterances.length)return {reply:null,reason:'NO_UTTERANCE'};
+ // Owner's call 2026-12-15: the platform passed the caller's first (long) sentence twice; the second copy looked like a
+ // „book it” after an offer that was never said. A long sentence repeated right after itself is one sentence (short
+ // answers such as „Igen.” may really be said twice and are kept).
+ utterances=utterances.filter((u,i)=>!(i&&String(u).trim().length>40&&String(u).trim()===String(utterances[i-1]).trim()));
  // Owner 2026-12-02: the language model first reads what each sentence is (question / booking details / …).
  const questions=await callerQuestions(utterances,classifyFn);
  const s=createChatInquirySession({language,clock});let r=null,before=null;
