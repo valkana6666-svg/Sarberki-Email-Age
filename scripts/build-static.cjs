@@ -17,7 +17,7 @@ function copyDirectory(source, relative='') {
   if(relative==='sarberki-chatbot-project'&&!chatbotAssets.has(entry.name))continue;
   if(relative==='napi-kezelo'&&!dailyAssets.has(entry.name))continue;
   if(relative==='indito'&&!launcherAssets.has(entry.name))continue;
-  if(['napi-kezelo/icons','sarberki-chatbot-project/icons','indito/icons'].includes(relative)&&!['icon-192.png','icon-512.png','apple-touch-icon.png'].includes(entry.name))continue;
+  if(['napi-kezelo/icons','sarberki-chatbot-project/icons','indito/icons'].includes(relative)&&!['icon-192.png','icon-512.png','apple-touch-icon.png'].includes(entry.name)&&!(relative==='sarberki-chatbot-project/icons'&&['guest-icon-192.png','guest-icon-512.png','guest-apple-touch-icon.png'].includes(entry.name)))continue;
   if(/\.(?:png|webmanifest)$/.test(entry.name)&&!relative.startsWith('sarberki-chatbot-project')&&!relative.startsWith('napi-kezelo')&&!relative.startsWith('indito')&&!(relative===''&&entry.name==='operator.webmanifest'))continue;
   if(entry.isSymbolicLink()) continue;
   if(entry.isDirectory()) {

@@ -32,6 +32,10 @@ test('static build publishes existing chatbot and its complete browser module cl
   assert.match(readFileSync(join(dist,'index.html'),'utf8'),/<link rel="manifest" href="\.\/operator\.webmanifest">/);
   assert.equal(operator.start_url,'/index.html');
   for(const icon of operator.icons)assert.ok(existsSync(resolve(dist,icon.src)),'Missing operator icon: '+icon.src);
+  // Owner 2026-12-15: the guest chat's own home-screen icons are published (they were missing once: 404).
+  const guest=JSON.parse(readFileSync(join(dist,'sarberki-chatbot-project/guest.webmanifest'),'utf8'));
+  for(const icon of guest.icons)assert.ok(existsSync(join(dist,'sarberki-chatbot-project',icon.src)),'Missing guest icon: '+icon.src);
+  assert.ok(existsSync(join(dist,'sarberki-chatbot-project/icons/guest-apple-touch-icon.png')),'Missing guest apple-touch-icon');
   const daily=join(dist,'napi-kezelo/index.html');
   assert.equal(readFileSync(daily,'utf8'),readFileSync(join(source,'napi-kezelo/index.html'),'utf8'));
   assert.equal(JSON.parse(readFileSync(join(dist,'napi-kezelo/manifest.webmanifest'),'utf8')).start_url,'/napi-kezelo/');
