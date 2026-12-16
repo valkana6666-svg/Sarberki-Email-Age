@@ -174,7 +174,10 @@ await check('kulcsok és keretek',async()=>{
  const pct=lim>0?Math.round(used/lim*100):null,reset=b.next_character_count_reset_unix?new Date(b.next_character_count_reset_unix*1000).toISOString().slice(0,10):'?';
  const note=parts.join(', ')+`; ElevenLabs-keret ${pct??'?'}% (${used}/${lim}), újraindul ${reset}`;
  return pct!==null&&pct>=80?{warn:note}:note;});
+// Owner 2026-12-16: the chat code is not on the homepage yet, so the check only says so. Set to true once it is in.
+const HOMEPAGE_WIDGET_INSTALLED=false;
 await check('honlap chatablak (sarberkito.hu)',async()=>{
+ if(!HOMEPAGE_WIDGET_INSTALLED)return 'a honlapi chatablak még nincs beillesztve (tulajdonos 12-16); a beillesztés után ez a pont újra élesben ellenőriz';
  const r=await fetch('https://sarberkito.hu/',{signal:AbortSignal.timeout(20000)});
  // The host's firewall refuses some data-centre machines (GitHub, 403 on 12-13): not a fault of the website.
  if(r.status===403||r.status===429)return {warn:`a honlap nem engedi be az ellenőrző gépet (HTTP ${r.status}), innen nem ellenőrizhető`};
