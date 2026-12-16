@@ -1,5 +1,5 @@
 // READ-ONLY (Claude, owner 2026-12-16: „éles Previóba kérem a valódi számokat … a tavalyi nettó árbevétel … és a
-// tavalyelőttit is”): guest nights and booking revenue per year (2024–2026) from Previo 753011. Call: only
+// tavalyelőttit is”): guest nights and booking revenue per year (2021–2026; owner: „az elmúlt 5 évből”) from Previo 753011. Call: only
 // Hotel.searchReservations. Plain log: HTTP codes and counts only. The figures (business data) are printed ONLY
 // encrypted to the public key in the request file. Never a name, e-mail, phone, note or document number.
 import {createCipheriv,publicEncrypt,randomBytes,constants} from 'node:crypto';import {readFileSync} from 'node:fs';
@@ -7,7 +7,7 @@ const key=process.env.PREVIO_LIVE_API_KEY;if(!key||key.length<16){console.log('B
 const pub=readFileSync('docs/PREVIO-LIVE-YEAR-STATS-REQUEST.md','utf8').match(/-----BEGIN PUBLIC KEY-----[\s\S]*?-----END PUBLIC KEY-----/)?.[0];if(!pub){console.log('BLOCKED pubkey');process.exit(1);}
 const seal=text=>{const k=randomBytes(32),iv=randomBytes(12),c=createCipheriv('aes-256-gcm',k,iv),body=Buffer.concat([c.update(text,'utf8'),c.final()]);
  return [publicEncrypt({key:pub,padding:constants.RSA_PKCS1_OAEP_PADDING,oaepHash:'sha256'},k),iv,c.getAuthTag(),body].map(b=>b.toString('base64')).join('.');};
-const HOTEL='753011',YEARS=[2024,2025,2026];
+const HOTEL='753011',YEARS=[2021,2022,2023,2024,2025,2026];
 const call=async inner=>{const r=await fetch('https://api.previo.app/x1/hotel/searchReservations',{method:'POST',redirect:'error',signal:AbortSignal.timeout(30000),
  headers:{Authorization:'ApiKey '+key,'Content-Type':'application/xml',Accept:'application/xml'},body:`<?xml version="1.0"?><request><hotId>${HOTEL}</hotId>${inner}</request>`});return {http:r.status,text:await r.text()};};
 const tag=(b,t)=>b.match(new RegExp(`<${t}>([^<]*)</${t}>`))?.[1];

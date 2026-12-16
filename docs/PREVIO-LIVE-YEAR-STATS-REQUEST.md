@@ -1,4 +1,4 @@
-# Previo LIVE 753011 yearly guest nights + revenue, read-only (owner 2026-12-16; run 2: checked-out status 9 included). Output only encrypted to this key.
+# Previo LIVE 753011 yearly guest nights + revenue, read-only (owner 2026-12-16; run 3: last 5 years, 2021–2026). Output only encrypted to this key.
 
 ```
 -----BEGIN PUBLIC KEY-----
