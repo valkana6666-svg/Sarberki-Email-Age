@@ -398,7 +398,23 @@ function parseDateRange(text='', now=new Date(), timeZone='Europe/Budapest'){
     const endYear=startYear+(endMonth<startMonth?1:0);
     return {arrival:`${startYear}-${String(startMonth).padStart(2,'0')}-${String(startDay).padStart(2,'0')}`,departure:`${endYear}-${String(endMonth).padStart(2,'0')}-${String(endDay).padStart(2,'0')}`,inferredYear:inferred};
   }
-  const huNaturalRange=text.match(/(?<![\p{L}\d])(?:(20\d{2})\.?\s*)?(január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december)\s+(\d{1,2})\.?\s+(?:és|es)\s+(?:(január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december)\s+)?(\d{1,2})\.?\s+között\b/iu);
+  // Phone test 2026-12-16: „Az érkezés napja május 22-e, a távozás napja május 28-a” (spoken labels with month names)
+  // was not read and the caller was asked again. One arrival and one departure label, each followed by its date.
+  {const M='január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december';
+   const D=`(?:(20\\d{2})\\.?\\s*)?(${M})\\s+(\\d{1,2})(?:\\.|-?(?:e|a|je|ja|én|án|jén|ján|ike|adika|edike))?(?![\\p{L}\\d])`;
+   const L=/(?<!\p{L})(?:érkezés|erkezes|távozás|tavozas)/giu;
+   if((text.match(L)||[]).length===2){
+    const m=text.match(new RegExp(`(?<!\\p{L})(?:érkezés|erkezes)(?:\\s*napja)?[\\s:,]*(?:(?:a|az|pedig|lenne|lesz|is)\\s+)*${D}[^]{0,60}?(?<!\\p{L})(?:távozás|tavozas)(?:\\s*napja)?[\\s:,]*(?:(?:a|az|pedig|lenne|lesz|is)\\s+)*(?:(20\\d{2})\\.?\\s*)?(?:(${M})\\s+)?(\\d{1,2})(?:\\.|-?(?:e|a|je|ja|én|án|jén|ján|ike|adika|edike))?(?![\\p{L}\\d])`,'iu'));
+    if(m){
+     const sm=monthNumber(m[2]),sd=Number(m[3]),em=m[5]?monthNumber(m[5]):sm,ed=Number(m[6]);
+     if(sm&&em&&sd>=1&&sd<=31&&ed>=1&&ed<=31){
+      const local=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now).split('-').map(Number);
+      let year=m[1]?Number(m[1]):local[0];const inferred=!m[1];
+      if(inferred&&(sm<local[1]||(sm===local[1]&&sd<local[2])))year++;
+      const endYear=m[4]?Number(m[4]):year+(em<sm?1:0);
+      return {arrival:`${year}-${String(sm).padStart(2,'0')}-${String(sd).padStart(2,'0')}`,departure:`${endYear}-${String(em).padStart(2,'0')}-${String(ed).padStart(2,'0')}`,inferredYear:inferred};
+     }}}}
+  const huNaturalRange=text.match(/(?<![\p{L}\d])(?:(20\d{2})\.?\s*)?(január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december)\s+(\d{1,2})(?:\.|-?(?:e|a|je|ja|ike|adika|edike))?\s+(?:és|es)\s+(?:(január|januar|február|februar|március|marcius|április|aprilis|május|majus|június|junius|július|julius|augusztus|szeptember|október|oktober|november|december)\s+)?(\d{1,2})(?:\.|-?(?:e|a|je|ja|ike|adika|edike))?\s+között\b/iu);
   if(huNaturalRange){
     const month=monthNumber(huNaturalRange[2]);
     const local=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(now).split('-').map(Number);
