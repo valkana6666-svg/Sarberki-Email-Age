@@ -1,4 +1,5 @@
 // Sárberki V1 chatbot: safe, informational-only responses. No PMS, booking or outbound mail.
+import {AVAILABILITY_RE} from './shared-core/availability-words.mjs';
 import {BUSINESS} from './business-config.mjs';
 import {guestFact} from './business/sarberki/guest-facts.mjs';
 import {FISHING_GENERAL_TEXT,fishingQuestion,fishingRulesSummary} from './fishing-rules.mjs';
@@ -44,7 +45,7 @@ export function chatbotReply({message='',language='hu'}={}){
  const t=WORDS[lang]||WORDS.hu;
  const text=String(message).slice(0,1000).toLowerCase();
  let intent='unknown';
- const asksAvailability=/(?:szabad|kapacit|elérhető|van[- ]?e\s+hely|available|availability|vacan|frei|verfüg|prosto|razpoložljiv|termin|időpont)/u.test(text);
+ const asksAvailability=/(?:szabad|kapacit|elérhető|van[- ]?e\s+hely|available|availability|vacan|frei|verfüg|prosto|razpoložljiv|termin|időpont)/u.test(text)||AVAILABILITY_RE.test(text);
  const mentionsStay=/(?:faház|fahaz|apartman|cabin|accommodat|ferienhaus|hišk|apartma|deluxe|delux|vip|családi|family|familien|družinsk|különálló|kulonallo|csaladi|szállás|szallas|unterkunft|nastanit|(?<!\p{L})ház|wohnung|(?<!\p{L})haus|häuser|ferienhäus|apartment)/u.test(text);
  const hasStayDates=/(?:20\d{2}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}[./]\s*\d{1,2}[./](?:\s*20\d{2})?|\b(?:november|október|december|január|február|március|április|május|június|július|augusztus|szeptember|january|february|march|april|may|june|july|august|september|october|november|december)\b)/u.test(text);
  const asksBooking=/(?:foglal|reserv|buch|book|rezerv|potrditev|confirmation)/u.test(text);

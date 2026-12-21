@@ -2,6 +2,7 @@
 // Single source of truth for Gmail, manual paste and future input channels.
 // Business-specific values are supplied by configuration/adapters.
 // Pure functions: safe to test without Gmail or browser access.
+import {AVAILABILITY_RE} from './shared-core/availability-words.mjs';
 import {BUSINESS} from './business-config.mjs';
 import {GUEST_FACTS,guestFact,guestFactAnswers} from './business/sarberki/guest-facts.mjs';
 import {allCabinFactTexts,cabinFactAnswers} from './business/sarberki/cabin-descriptions.mjs';
@@ -643,6 +644,8 @@ export function languageFromText(text='',{conservative=false}={}){
   const huScore=(text.match(/(?<!\p{L})(?:között|különbség|kemping|sátor|lakóaut|lakókocsi|jöhet|jövünk|mehet(?:ünk|nénk)|hozhat|vihet|szia|üdv|hali|lehet|van(?:nak)?(?!\p{L})|hány|hany(?!\p{L})|mennyi|érkez|erkez|horgász|horgasz|kutyá|parkol|házak|hazak|mikor|inkább|inkabb|mégis|megis|bocsi|köszi|kosz(?:i|onom)|rendben|szuper|lenne|leszünk|vagyunk|napijegy|etetőanyag|grillez|szeretn|erdekl|érdekl|faház|fahaz|szállás|szallas|felnőtt|felnott|gyermek|gyerek|fő|fo(?!\p{L})|dézsa|dezsa|mennénk|mennenk|jönnénk|jonnenk|ár|ára|mennyibe|éjszaka|jó napot|jo napot|foglal|lemond|köszön|koszon|kérem|kerem|sajnos|üdvözlettel|udvozlettel)\w*/giu)||[]).length
     // Owner 2026-12-10 camping question („Jöhetünk lakóautóval?”) was taken as German (ö/ü only): Hungarian „-hetünk/-hatunk”.
     + (/\p{L}(?:hetünk|hatunk|hetnénk|hatnánk|hetek|hatok)(?!\p{L})/iu.test(text)?1:0)
+    // Owner 2026-12-21 („van-e kiadó / üres faház”): „Akad még üres ház?” was read as German (ü only).
+    + (text.match(/(?<!\p{L})(?:akad|üres\p{L}*|kiadó|szabad\p{L}*|hely(?:\p{L}{0,4})(?!\p{L})|szob[aá]\p{L}*|betel\p{L}*|faház\p{L}*|ház(?!\p{L}))/giu)||[]).length
     // ő and ű exist only in Hungarian among the supported languages.
     + (/[őű]/iu.test(text)?2:0);
   const deDiacritics=/[äß]/iu.test(text)||huScore===0&&/[öü]/iu.test(text)?2:0;
@@ -1142,7 +1145,7 @@ export function buildReplyDraft({language='hu',name=null,original='',arrival=nul
     provisionalStayLine=stayLines.at(-1);
   }
 
-  const asksAvailability=/(?:szabad|elérhető|van[- ]?e .*szállás|van.*hely|available|frei|prosto|verfügbar|razpolož)/iu.test(original);
+  const asksAvailability=/(?:szabad|elérhető|van[- ]?e .*szállás|van.*hely|available|frei|prosto|verfügbar|razpolož)/iu.test(original)||AVAILABILITY_RE.test(original);
   const cabinNamed=typeof cabin==='string'&&cabin.trim()!==''&&!cabin.trim().startsWith('?');
   const asksPrice=/(?:mennyi|mennyibe|ár|ára|árat|price|cost|kosten|preis|cena)/iu.test(original);
   if(asksAvailability&&!canRecommendByCapacity) stayLines.push({
