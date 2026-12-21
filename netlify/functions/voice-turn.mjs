@@ -10,7 +10,7 @@ import {askChatAssist,chatAssistConfigured} from '../../shared-core/chat-assist.
 import {classifyIntents,intentConfigured} from '../../shared-core/intent-classify.mjs';
 import {BUSINESS} from '../../business-config.mjs';
 import {callerAllowed,TEST_LINE} from '../../shared-core/voice-request.mjs';
-import {saveCallTranscript} from './voice-request.mjs';
+import {saveCallTranscript,saveCancellation} from './voice-request.mjs';
 
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 
@@ -39,7 +39,10 @@ export function createVoiceTurnHandler({env=process.env,fetchImpl=fetch,now=()=>
   // (the sign-in runs in parallel with the engine).
   let done;const answer=new Promise(res=>{done=res;});
   const saving=booked?saveCallTranscript({env,fetchImpl,args:body?.args||body,reply:answer}):null;
-  try{const r=await voiceTurn({utterances,language:lang,offerFn,assistFn,classifyFn,intake:env.VOICE_INTAKE==='test-only',booked,staffTransfer:env.STAFF_TRANSFER==='test-only'});done(r?.reply);if(saving)await saving;return json(200,r);}
+  try{const r=await voiceTurn({utterances,language:lang,offerFn,assistFn,classifyFn,intake:env.VOICE_INTAKE==='test-only',booked,staffTransfer:env.STAFF_TRANSFER==='test-only'});
+   // Owner 2026-12-21: a cancellation request is saved for the staff (daily view) and the caller hears it was noted.
+   if(r?.source==='cancellation_request'){const c=await saveCancellation({env,fetchImpl,args:body?.args||body,language:r.language});r.reply=c.reply;r.cancellation=c.status;}
+   done(r?.reply);if(saving)await saving;return json(200,r);}
   catch{done(null);if(saving)await saving;return json(200,{reply:null,reason:'ENGINE_FAILED'});}
  };
 }

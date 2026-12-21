@@ -2,6 +2,7 @@ import {createChatInquirySession,assistWanted} from './chat-session.mjs';
 import {renderChatbotIntent} from '../chatbot-v1.mjs';
 import {guestFactAnswers} from '../business/sarberki/guest-facts.mjs';
 import {REQUEST_TEXT,requestFacts} from './chat-request-client.mjs';
+import {cancelText} from '../shared-core/cancellation-request.mjs';
 import {nameFromText,replyQuestions,requestFlagsFromText} from '../sarberki-core.mjs';
 
 // Owner chat test 2026-12-06: „Rendben, lefoglalnám.” must ask for the name, e-mail and phone at once (the form is
@@ -199,6 +200,35 @@ export function mountChatView(root,{audience='guest',language='auto',startLangua
   box.replaceChildren(title,nlabel,label,elabel,hint,consent,send,note,result);
  }
  if(box){box.className='chat-request';box.hidden=true;log.after(box);}
+ // Owner 2026-12-21: a cancellation request – name + phone or e-mail + consent → the staff's daily view (nothing is cancelled).
+ const cancelBox=requestSender?document.createElement('div'):null;
+ if(cancelBox){cancelBox.className='chat-request chat-cancel';cancelBox.hidden=true;(box||log).after(cancelBox);}
+ function renderCancel(){
+  if(!cancelBox||cancelBox.dataset.sent==='1')return;
+  const lang=session.language,t=REQUEST_TEXT[lang]||REQUEST_TEXT.hu;
+  const field=(text,type,max,auto)=>{const l=document.createElement('label');l.textContent=text;const i=document.createElement('input');i.type=type;i.maxLength=max;i.autocomplete=auto;l.append(i);return [l,i];};
+  const title=document.createElement('strong');title.textContent=cancelText('formTitle',lang);
+  const [nl,pname]=field(t.name,'text',80,'name'),[pl,phone]=field(t.phone,'tel',24,'tel'),[el,mail]=field(cancelText('formEmail',lang),'email',254,'email');
+  pname.value=said.map(m=>nameFromText(m)).filter(Boolean).at(-1)||'';
+  const consent=document.createElement('label');const check=document.createElement('input');check.type='checkbox';consent.append(check,document.createTextNode(' '+t.consent));
+  const hint=document.createElement('p');hint.className='chat-hint';hint.setAttribute('role','status');
+  const send=document.createElement('button');send.type='button';send.textContent=cancelText('formSend',lang);
+  const phoneOk=()=>/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(phone.value.trim()),mailVal=()=>mail.value.trim().replace(/[.,;]+$/u,''),mailOk=()=>/^[^\s@<>"(),;:]{1,64}@[^\s@<>"(),;:]{1,190}\.[A-Za-z]{2,}$/.test(mailVal());
+  const requestId=globalThis.crypto?.randomUUID?.();
+  send.addEventListener('click',async()=>{
+   if(send.dataset.busy==='1')return;
+   if(mail.value.trim()&&!mailOk()){hint.textContent=t.emailBad;return;}
+   if(phone.value.trim()&&!phoneOk()){hint.textContent=t.phoneBad;return;}
+   if(!phoneOk()&&!mailOk()){hint.textContent=t.needContact;return;}
+   if(!check.checked){hint.textContent=t.needConsent;return;}
+   hint.textContent='';send.dataset.busy='1';send.disabled=true;
+   const ok=await requestSender({kind:'cancellation',facts:{},phone:phone.value.trim(),email:mailOk()?mailVal():'',name:pname.value.trim(),language:lang,transcript:said.slice(-12),conversation:conversationLog(),requestId});
+   if(ok){cancelBox.dataset.sent='1';cancelBox.replaceChildren();cancelBox.hidden=true;append('Sárberki',cancelText('chatSent',lang),lang);}
+   else{hint.textContent=t.fail;send.disabled=false;delete send.dataset.busy;}
+  });
+  cancelBox.replaceChildren(title,nl,pl,el,hint,consent,send);cancelBox.hidden=false;
+  try{cancelBox.scrollIntoView?.({block:'center',behavior:'smooth'});}catch{}
+ }
  // Owner 2026-12-02: the whole visible chat (guest + chatbot) goes with the request, for the staff's case log.
  function conversationLog(){
   return [...log.querySelectorAll('.entry')].map(e=>({role:e.dataset.role==='guest'?'guest':'bot',text:(e.children[1]?.textContent||'').trim().slice(0,6000)})).filter(x=>x.text).slice(-80);
@@ -242,10 +272,11 @@ export function mountChatView(root,{audience='guest',language='auto',startLangua
    if(messages===0)greeting();
    append('Vendég / Guest',question,session.language);
    said.push(question);
-   append('Sárberki',requestSender?withoutPhoneQuestion(result.text,session.language):result.text,session.language,result.operatorReviewText);
+   append('Sárberki',result.cancellationRequest&&cancelBox?cancelText('chatForm',session.language):requestSender?withoutPhoneQuestion(result.text,session.language):result.text,session.language,result.operatorReviewText);
    messages++;updateStatus();input.value='';
    showChips(quickRepliesFor(result.decision,session.language));
    renderRequest();
+   if(result.cancellationRequest)renderCancel();
    const f=offerProvider&&box&&box.dataset.sent!=='1'?stayFacts():null; // hot tub wish included (owner 2026-11-24)
    const key=factsKey(f);
    const checkedText=offer=>[offer.text,...guestFactAnswers(question,session.language)].join('\n');
@@ -289,7 +320,7 @@ export function mountChatView(root,{audience='guest',language='auto',startLangua
    }
   }catch{input.setCustomValidity('Új beszélgetés szükséges / Please start a new chat.');input.reportValidity();}
  }
- function newChat(){asking++;input.readOnly=false;session.reset();messages=0;said=[];autoOffer=null;if(box){delete box.dataset.sent;renderRequest();}input.value='';input.setCustomValidity('');greeting();}
+ function newChat(){asking++;input.readOnly=false;session.reset();messages=0;said=[];autoOffer=null;if(box){delete box.dataset.sent;renderRequest();}if(cancelBox){delete cancelBox.dataset.sent;cancelBox.replaceChildren();cancelBox.hidden=true;}input.value='';input.setCustomValidity('');greeting();}
  function changeLanguage(){session.setLanguage(select.value);if(messages===0)greeting();else updateStatus();}
  form.addEventListener('submit',submit);reset.addEventListener('click',newChat);
  select?.addEventListener('change',changeLanguage);greeting();

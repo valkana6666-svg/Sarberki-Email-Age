@@ -72,8 +72,11 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   if(!chatRequestAllowed(request,site))return json(403,{error:'FORBIDDEN'});
   const raw=await request.text();if(raw.length>64000)return json(413,{error:'TOO_LARGE'});
   let input;try{input=JSON.parse(raw);}catch{return json(400,{error:'INVALID_INPUT'});}
-  if(!input||typeof input!=='object'||Array.isArray(input)||!KEY_SETS.includes(Object.keys(input).filter(k=>k!=='requestId'&&k!=='conversation').sort().join(',')))return json(400,{error:'INVALID_INPUT'});
+  if(!input||typeof input!=='object'||Array.isArray(input)||!KEY_SETS.includes(Object.keys(input).filter(k=>k!=='requestId'&&k!=='conversation'&&k!=='kind').sort().join(',')))return json(400,{error:'INVALID_INPUT'});
   if(input.consent!==true)return json(400,{error:'CONSENT_REQUIRED'});
+  // Owner 2026-12-21: a cancellation request (contact only; no stay facts, no price, no Previo, no Pushover).
+  const cancel=input.kind!==undefined;
+  if(cancel&&(input.kind!=='cancellation'||input.acceptedTotal!==undefined))return json(400,{error:'INVALID_INPUT'});
   // Owner 2026-11-14: phone and/or e-mail - at least one valid contact (the e-mail receives the confirmation + voucher).
   const phoneOk=typeof input.phone==='string'&&/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(input.phone.trim()),email=typeof input.email==='string'?input.email.trim().replace(/[.,;]+$/u,''):''; // iOS trailing '.' (owner test 2026-11-15)
   if(email&&!EMAIL_RE.test(email))return json(400,{error:'EMAIL_INVALID'});
@@ -115,7 +118,7 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   const token=login.token;
   try{
    const transport=createSupabaseTransport({url:site.supabaseUrl+'/',publishableKey:env.SUPABASE_PUBLISHABLE_KEY,token,fetchImpl});
-   const created=await createIntakeRequest({channel:'chat',externalId,facts:{...input.facts,...(phoneOk?{phone:input.phone.trim()}:{}),...(email?{email}:{}),language:input.language},summary,
+   const created=await createIntakeRequest({channel:'chat',externalId,...(cancel?{kind:'cancellation'}:{}),facts:{...(cancel?(typeof input.facts.name==='string'?{name:input.facts.name}:{}):input.facts),...(phoneOk?{phone:input.phone.trim()}:{}),...(email?{email}:{}),language:input.language},summary,
     transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:site.tenantId,...(chatLog?{transcript:chatLog}:{})});
    // Owner 2026-11-19 (PERM-20261119-CHAT-PREFILL): a confirmed chat booking is pre-filled in Previo TEST as an option.
    let prefill={status:'off'};
@@ -134,7 +137,8 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
       facts:{arrival:q.arrival,departure:q.departure,cabin:q.cabin,adults:q.adults,childAges:q.children},total:input.acceptedTotal}):'refused';}catch{checkMail='failed';}
     console.log(`chat-check-mail case=${created.caseId} result=${checkMail}`);
    }
-   await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.reason==='PREVIO_DATES_MISMATCH'?DATES_MISMATCH_TEXT:prefill.status==='created'?(live?'A vendég véglegesítette; 48 órás opció a TEST Previóban – másold át kézzel az éles Previóba.':'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.'):'A vendég véglegesítette – jóváhagyás a napi kezelőben.',created?.caseId,site);
+   // Pushover only for a booking request (owner 2026-11-15); a cancellation request does not alert.
+   if(!cancel)await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.reason==='PREVIO_DATES_MISMATCH'?DATES_MISMATCH_TEXT:prefill.status==='created'?(live?'A vendég véglegesítette; 48 órás opció a TEST Previóban – másold át kézzel az éles Previóba.':'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.'):'A vendég véglegesítette – jóváhagyás a napi kezelőben.',created?.caseId,site);
    return json(200,{status:'sent',...(checkMail==='sent'?{checkMail:'sent'}:{})});
   }catch(error){
    // Owner 2026-12-02: a repeated press of the button (same requestId) – the request is already in; say so, nothing new.

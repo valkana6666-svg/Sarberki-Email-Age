@@ -16,6 +16,7 @@ import {cabinQuestionAnswer} from '../business/sarberki/cabin-question.mjs';
 import {allCabinsFollowUp} from '../business/sarberki/cabin-descriptions.mjs';
 import {normalizeSpokenEmail,speakEmail,spellEmail} from './voice-request.mjs';
 import {isStaffRequest,staffAnswer} from './staff-transfer.mjs';
+import {isCancellationRequest,cancelText} from './cancellation-request.mjs';
 import {callTubState,tubDays,tubPricePer24h,isTubTurn,isTubRequest,tubTexts,parseTubRequest,tubReply,outsideDays,tubDayList,namedDays} from './voice-tub.mjs';
 import {chatbotReply} from '../chatbot-v1.mjs';
 import {fishingQuestion} from '../fishing-rules.mjs';
@@ -342,6 +343,9 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  const changed=JSON.stringify(facts)!==before;
  // Owner 2026-12-07: a staff request (keypad 0 or in words) – transfer 08–20, a call-back offer outside (STAFF_TRANSFER).
  if(staffTransfer&&isStaffRequest(utterances.at(-1))){const a=staffAnswer(lang,clock());return {...a,language:lang,source:a.transfer?'staff_transfer':'staff_after_hours',facts,offer:null};}
+ // Owner 2026-12-21: a cancellation request – the staff handle it; the endpoint saves it for the daily view when it can
+ // (netlify/functions/voice-turn.mjs replaces this sentence with the „noted, we call you back” one after saving).
+ if(isCancellationRequest(last))return {reply:cancelText('phoneNoSave',lang),language:lang,source:'cancellation_request',facts,offer:null};
  {const said=String(utterances.at(-1)),ask=MAIL_WORD.test(said)&&READ_BACK.test(said)&&!OUR_ADDRESS.test(said),addr=ask?dictatedEmail(utterances.slice(0,-1)):null;
   if(addr)return {reply:(READ_BACK_TEXT[lang]||READ_BACK_TEXT.hu)(spellEmail(addr,lang)),language:lang,source:'email_read_back',facts,offer:null};
   if(ask)return {reply:NO_MAIL_YET[lang]||NO_MAIL_YET.hu,language:lang,source:'email_read_back',facts,offer:null};}

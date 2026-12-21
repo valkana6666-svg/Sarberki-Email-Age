@@ -21,6 +21,7 @@ import {BUSINESS} from '../../business-config.mjs';
 import {callTranscript,saveTranscript} from '../../shared-core/voice-transcript.mjs';
 import {createHash} from 'node:crypto';
 import {voiceCallback} from '../../shared-core/staff-transfer.mjs';
+import {voiceCancellation,cancelText} from '../../shared-core/cancellation-request.mjs';
 
 const TEST_PROJECT='https://mojnqizbcaczstguikpv.supabase.co',TENANT='sarberki-test';
 // Owner 2026-11-27: after the booking the whole conversation (system__conversation_history) replaces the case's
@@ -41,6 +42,22 @@ export async function saveCallTranscript({env,fetchImpl,args,reply=null}){
   await saveTranscript({transport,tenantId:TENANT,caseId,lines,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY});
   return true;
  }catch{return false;}
+}
+// Owner 2026-12-21: the caller's cancellation request → one phone case in the daily view (the line number, the call's
+// transcript), with the same switches and intake account as the booking request. Returns the sentence to say.
+export async function saveCancellation({env,fetchImpl,args,language='hu'}){
+ const lang=['hu','de','en','si'].includes(language)?language:'hu';
+ if(env.VOICE_INTAKE!==VOICE_INTAKE_SWITCH||env.INTAKE_ENABLED!=='test-only'||env.SUPABASE_URL!==TEST_PROJECT)return {ok:false,status:'OFF',reply:cancelText('phoneNoSave',lang)};
+ if(!/^[a-f0-9]{64}$/.test(env.INTAKE_HMAC_KEY||'')||!env.INTAKE_ACCOUNT_EMAIL||!env.INTAKE_ACCOUNT_PASSWORD||!env.SUPABASE_PUBLISHABLE_KEY)return {ok:false,status:'SETUP_REQUIRED',reply:cancelText('phoneNoSave',lang)};
+ try{
+  return await voiceCancellation({phone:contactPhone({callerId:args?.caller_id}).phone,conversationId:args?.conversation_id,language:lang,
+   createFn:async({externalId,facts,summary})=>{
+    const login=await intakeAccountToken(env,fetchImpl);if(!login.token)return null;
+    const transport=createSupabaseTransport({url:TEST_PROJECT+'/',publishableKey:env.SUPABASE_PUBLISHABLE_KEY,token:login.token,fetchImpl});
+    return createIntakeRequest({channel:'phone',kind:'cancellation',externalId:limitedExternalId(externalId,callerFingerprint(args?.caller_id,env.INTAKE_HMAC_KEY)),caseKey:externalId,facts,summary,transport,
+     attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:TENANT,transcript:callTranscript(args?.conversation_history)});
+   }});
+ }catch{return {ok:false,status:'FAILED',reply:cancelText('phoneFailed',lang)};}
 }
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 

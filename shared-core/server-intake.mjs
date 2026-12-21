@@ -92,7 +92,7 @@ export function attestIntake({key,tenantId,provider,externalId,receivedAt,bodyTe
 
 // Tool 2 (voice agent "create_booking_request" / chat "send request"): one pending case for the operator.
 export async function createIntakeRequest({channel,externalId,facts,summary,transport,attestationKey,availabilitySource=null,
- clock=()=>new Date().toISOString(),tenantId='sarberki-test',transcript=null,caseKey=null,source=null}={}){
+ clock=()=>new Date().toISOString(),tenantId='sarberki-test',transcript=null,caseKey=null,source=null,kind=null}={}){
  if(typeof transport!=='function')fail('SETUP_REQUIRED');
  if(!CHANNELS.includes(channel)||typeof externalId!=='string'||!/^[A-Za-z0-9_.:-]{6,128}$/.test(externalId))fail('INVALID_INPUT');
  if(typeof summary!=='string'||!summary.trim()||summary.length>8000)fail('INVALID_INPUT');
@@ -101,11 +101,13 @@ export async function createIntakeRequest({channel,externalId,facts,summary,tran
  // while the case id stays the call's own (the transcript and post-call updates find the case by the call).
  if(caseKey!==null&&(typeof caseKey!=='string'||!/^[A-Za-z0-9_.:-]{6,128}$/.test(caseKey)))fail('INVALID_INPUT');
  if(source!==null&&!(source==='email-auto'&&channel==='chat'))fail('INVALID_INPUT');
+ // Owner 2026-12-21: a guest's cancellation request (chat form / phone) – the same case path, its own label.
+ if(kind!==null&&(kind!=='cancellation'||source!==null))fail('INVALID_INPUT');
  const at=clock(),caseId=intakeCaseId(channel,caseKey??externalId);
  // The operator reads what was said (summary) and the structured facts; no recording is stored (owner 2026-11-12).
  // Owner 2026-12-07 (PERM-20261207-EMAIL-AUTO): the automatic e-mail TEST chain stores its request on the chat intake
  // path (the database accepts only phone/chat sources; no permission change) – the operator sees where it came from.
- const label=source==='email-auto'?'E-mailes foglalási igény (automatikus TEST-lánc, Gmail-szál)':{phone:'Telefonos foglalási igény (AI-recepciós)',chat:'Chates foglalási igény'}[channel];
+ const label=kind==='cancellation'?{phone:'Telefonos LEMONDÁSI kérés (AI-recepciós)',chat:'Chates LEMONDÁSI kérés'}[channel]:source==='email-auto'?'E-mailes foglalási igény (automatikus TEST-lánc, Gmail-szál)':{phone:'Telefonos foglalási igény (AI-recepciós)',chat:'Chates foglalási igény'}[channel];
  // A reply-quote header ("… ezt írta:", "… wrote:") would make the engine drop everything after it as an old quoted
  // letter (found 2026-11-12): neutralise such markers in the agent/chat summary.
  summary=summary.replace(/(ezt írta|írta|wrote|schrieb|je napisal|je napisala)\s*:/giu,'$1 –');
