@@ -179,6 +179,9 @@ export function guestCountFromText(text=''){
   const total=text.match(/(?:^|\s)(\d{1,2})\s*(?:fő(?:re|nek|t|vel)?|fo(?:re|nek|t|vel)?|személy(?:re|nek|t|lyel)?|szemely(?:re|nek|t|lyel)?|persons?|people|guests?|gäste|personen|oseb[ei]?)(?=\s|$|[,.!?:;])/iu)
     || text.match(/(?:^|\s)(\d{1,2})\s*(?:fős|fos)\s+(?:baráti\s+|baráti\s+|\p{L}+\s+)?(?:társaság|tarsasag|család|csalad|csoport|csapat|kör|kor)\p{L}*/iu);
   if(total) return Number(total[1]);
+  // Codex 2026-12-21: "Két fő szeretne foglalni" asked for the party size again; word numbers before „fő/személy”.
+  const huWordTotal=text.match(/(?<!\p{L})(egy|két|ket|kettő|ketto|három|harom|négy|negy|öt|hat|hét|nyolc|kilenc|tíz|tiz)\s+(?:fő(?:re|nek|t|vel)?|személy(?:re|nek|t|lyel)?|szemely(?:re|nek|t|lyel)?)(?=\s|$|[,.!?:;])/iu);
+  if(huWordTotal) return ({egy:1,két:2,ket:2,kettő:2,ketto:2,három:3,harom:3,négy:4,negy:4,öt:5,hat:6,hét:7,nyolc:8,kilenc:9,tíz:10,tiz:10})[huWordTotal[1].toLocaleLowerCase('hu-HU')];
   const adultChildPairs=[
     /\b(\d{1,2})\s*(?:felnőtt|felnott)\w*\s*(?:és|es|,|\+)\s*(\d{1,2})\s*(?:gyerek|gyermek)\w*\b/iu,
     /\b(\d{1,2})\s*adults?\s*(?:and|,|\+)\s*(\d{1,2})\s*(?:children|child|kids?)\b/iu,
@@ -621,7 +624,9 @@ export function requestedUnitsFromText(text=''){
   const values={egy:1,'1':1,két:2,kettő:2,'2':2,három:3,'3':3,négy:4,'4':4,öt:5,'5':5,hat:6,'6':6,one:1,two:2,three:3,four:4,five:5,six:6,ein:1,eine:1,zwei:2,drei:3,vier:4,'fünf':5,funf:5,sechs:6,en:1,ena:1,eno:1,dva:2,dve:2,tri:3,'štiri':4,stiri:4,pet:5,'šest':6,sest:6};
   const sized=text.match(/\b(egy|1|két|kettő|2|három|3|négy|4|one|two|three|four|ein|eine|zwei|drei|vier|en|ena|dva|dve|tri|štiri|stiri)\s*(?:db|darab)\s*(?:2|két|kettő)\s*[- ]?fős\s+(?:osztott\s+)?apartman\w*/iu);
   if(sized) return {count:values[sized[1].toLocaleLowerCase()]||0,open:false,evidence:sized[0]};
-  const m=text.match(/\b(egy|1|két|kettő|2|három|3|négy|4|öt|5|hat|6|one|two|three|four|five|six|ein|eine|zwei|drei|vier|fünf|funf|sechs|en|ena|eno|dva|dve|tri|štiri|stiri|pet|šest|sest)\s+(?:külön\s*)?(?:db\s*)?(?:vip|családi|del[uü](?:xe?|ksz)|osztott|family|familien|družinsk\w*)?(?:\s*[-–]?\s*)(?:ház(?:at|ba|ban|ra|hoz)?|faház(?:at|ba|ban|ra|hoz)?|apartman(?:t|ba|ban|ra)?|egység(?:et|be)?|cabins?|houses?|units?|cottages?|häuser|hauser|einheiten|hišk\w*|hisk\w*|koč\w*|enot\w*)(?!\p{L})/iu);
+  // Codex 2026-12-21: "12 faházat szeretnék foglalni" lost the count; counts above six are kept so the central
+  // decision flags them for the operator (party_or_units_out_of_range) instead of asking generically.
+  const m=text.match(/(?<!(?:január|február|március|április|május|június|július|augusztus|szeptember|október|november|december|jan|febr?|márc|ápr|máj|jún|júl|aug|szept|okt|nov|dec)\.?\s{1,3})\b([1-9]\d|[7-9]|egy|1|két|kettő|2|három|3|négy|4|öt|5|hat|6|one|two|three|four|five|six|ein|eine|zwei|drei|vier|fünf|funf|sechs|en|ena|eno|dva|dve|tri|štiri|stiri|pet|šest|sest)\s+(?:külön\s*)?(?:db\s*)?(?:vip|családi|del[uü](?:xe?|ksz)|osztott|family|familien|družinsk\w*)?(?:\s*[-–]?\s*)(?:ház(?:at|ba|ban|ra|hoz)?|faház(?:at|ba|ban|ra|hoz)?|apartman(?:t|ba|ban|ra)?|egység(?:et|be)?|cabins?|houses?|units?|cottages?|häuser|hauser|einheiten|hišk\w*|hisk\w*|koč\w*|enot\w*)(?!\p{L})/iu);
   if(!m){
     // A single, specifically named cabin in singular form means one unit.
     // This must not turn a generic enquiry, a plural request or split-unit
@@ -632,7 +637,7 @@ export function requestedUnitsFromText(text=''){
       return {count:1,open:false,evidence:single[0]};
     return {count:0,open:false,evidence:''};
   }
-  return {count:values[m[1].toLocaleLowerCase()]||0,open:false,evidence:m[0]};
+  return {count:values[m[1].toLocaleLowerCase()]||Number(m[1])||0,open:false,evidence:m[0]};
 }
 
 export function pierPreferenceFromText(text=''){
