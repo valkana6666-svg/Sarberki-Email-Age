@@ -1,5 +1,5 @@
 import {AVAILABILITY_RE} from '../shared-core/availability-words.mjs';
-import {isCancellationRequest,cancelText} from '../shared-core/cancellation-request.mjs';
+import {staffRequestKind,cancelText} from '../shared-core/cancellation-request.mjs';
 import {vipApartmentAsCabin} from '../business/sarberki/cabin-aliases.mjs';
 import {normalizeInquiryInput} from '../intake-normalize.mjs';
 import {buildChatInquiryReply} from '../shared-core/inquiry-channel-adapters.mjs';
@@ -102,10 +102,14 @@ export function createChatInquirySession({language='auto',startLanguage='hu',clo
    // An explicit request for another language switches at once (auto mode only).
    if(languageMode==='auto'){const req=LANG_REQUEST.find(([re])=>re.test(message));if(req)language=req[1],languageMode='auto';}
    // Owner 2026-12-21: „Lemondanám a foglalásomat.” is a cancellation REQUEST (not a terms question): the staff handle it.
-   if(isCancellationRequest(message)){
+   // Owner 2026-12-22: a change to an existing booking too – unless this chat is already shaping a new stay (then
+   // „módosítanám a foglalást…” means this request, and the normal correction path stays).
+   const staffKind=staffRequestKind(message);
+   if(staffKind==='cancellation'||staffKind==='modification'&&!(facts.dates||early.dates||facts.guests||early.guests)){
     if(languageMode==='auto'){const l=languageFromText(message);if(l!=='unknown')language=l;}
-    const text=cancelText('noForm',language);
-    return {response:{intent:'cancellation_request',reply:text},text,operatorReviewText:'Lemondási kérés – a munkatárs intézi (a rendszer semmit nem mond le).',decision:null,noAssist:true,cancellationRequest:true};
+    const text=cancelText('noForm',language,staffKind);
+    return {response:{intent:staffKind+'_request',reply:text},text,operatorReviewText:staffKind==='cancellation'?'Lemondási kérés – a munkatárs intézi (a rendszer semmit nem mond le).':'Foglalásmódosítási kérés – a munkatárs intézi (a rendszer semmit nem módosít).',
+     decision:null,noAssist:true,cancellationRequest:staffKind==='cancellation',staffRequest:staffKind};
    }
    if(message.trim()){const now0=clock();let probe0=normalizeInquiryInput({sourceChannel:'web_form',rawText:message,now:now0}).normalized;
     // Owner's call 2026-11-27: „2027” was heard as „2021” and the past stay was accepted; then „2027, nem 2021” changed

@@ -76,7 +76,7 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   if(input.consent!==true)return json(400,{error:'CONSENT_REQUIRED'});
   // Owner 2026-12-21: a cancellation request (contact only; no stay facts, no price, no Previo, no Pushover).
   const cancel=input.kind!==undefined;
-  if(cancel&&(input.kind!=='cancellation'||input.acceptedTotal!==undefined))return json(400,{error:'INVALID_INPUT'});
+  if(cancel&&(!['cancellation','modification'].includes(input.kind)||input.acceptedTotal!==undefined))return json(400,{error:'INVALID_INPUT'});
   // Owner 2026-11-14: phone and/or e-mail - at least one valid contact (the e-mail receives the confirmation + voucher).
   const phoneOk=typeof input.phone==='string'&&/^\+?[0-9][0-9 ()\/-]{5,22}$/.test(input.phone.trim()),email=typeof input.email==='string'?input.email.trim().replace(/[.,;]+$/u,''):''; // iOS trailing '.' (owner test 2026-11-15)
   if(email&&!EMAIL_RE.test(email))return json(400,{error:'EMAIL_INVALID'});
@@ -118,7 +118,7 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   const token=login.token;
   try{
    const transport=createSupabaseTransport({url:site.supabaseUrl+'/',publishableKey:env.SUPABASE_PUBLISHABLE_KEY,token,fetchImpl});
-   const created=await createIntakeRequest({channel:'chat',externalId,...(cancel?{kind:'cancellation'}:{}),facts:{...(cancel?(typeof input.facts.name==='string'?{name:input.facts.name}:{}):input.facts),...(phoneOk?{phone:input.phone.trim()}:{}),...(email?{email}:{}),language:input.language},summary,
+   const created=await createIntakeRequest({channel:'chat',externalId,...(cancel?{kind:input.kind}:{}),facts:{...(cancel?(typeof input.facts.name==='string'?{name:input.facts.name}:{}):input.facts),...(phoneOk?{phone:input.phone.trim()}:{}),...(email?{email}:{}),language:input.language},summary,
     transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:site.tenantId,...(chatLog?{transcript:chatLog}:{})});
    // Owner 2026-11-19 (PERM-20261119-CHAT-PREFILL): a confirmed chat booking is pre-filled in Previo TEST as an option.
    let prefill={status:'off'};

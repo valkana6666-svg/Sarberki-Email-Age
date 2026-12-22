@@ -41,7 +41,7 @@ export function createVoiceTurnHandler({env=process.env,fetchImpl=fetch,now=()=>
   const saving=booked?saveCallTranscript({env,fetchImpl,args:body?.args||body,reply:answer}):null;
   try{const r=await voiceTurn({utterances,language:lang,offerFn,assistFn,classifyFn,intake:env.VOICE_INTAKE==='test-only',booked,staffTransfer:env.STAFF_TRANSFER==='test-only'});
    // Owner 2026-12-21: a cancellation request is saved for the staff (daily view) and the caller hears it was noted.
-   if(r?.source==='cancellation_request'){const c=await saveCancellation({env,fetchImpl,args:body?.args||body,language:r.language});r.reply=c.reply;r.cancellation=c.status;}
+   if(r?.source==='cancellation_request'||r?.source==='modification_request'){const kind=r.source.split('_')[0];const c=await saveCancellation({env,fetchImpl,args:body?.args||body,language:r.language,kind});r.reply=c.reply;r[kind]=c.status;}
    done(r?.reply);if(saving)await saving;return json(200,r);}
   catch{done(null);if(saving)await saving;return json(200,{reply:null,reason:'ENGINE_FAILED'});}
  };

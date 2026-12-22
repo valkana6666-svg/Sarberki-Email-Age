@@ -102,12 +102,12 @@ export async function createIntakeRequest({channel,externalId,facts,summary,tran
  if(caseKey!==null&&(typeof caseKey!=='string'||!/^[A-Za-z0-9_.:-]{6,128}$/.test(caseKey)))fail('INVALID_INPUT');
  if(source!==null&&!(source==='email-auto'&&channel==='chat'))fail('INVALID_INPUT');
  // Owner 2026-12-21: a guest's cancellation request (chat form / phone) – the same case path, its own label.
- if(kind!==null&&(kind!=='cancellation'||source!==null))fail('INVALID_INPUT');
+ if(kind!==null&&(!['cancellation','modification'].includes(kind)||source!==null))fail('INVALID_INPUT');
  const at=clock(),caseId=intakeCaseId(channel,caseKey??externalId);
  // The operator reads what was said (summary) and the structured facts; no recording is stored (owner 2026-11-12).
  // Owner 2026-12-07 (PERM-20261207-EMAIL-AUTO): the automatic e-mail TEST chain stores its request on the chat intake
  // path (the database accepts only phone/chat sources; no permission change) – the operator sees where it came from.
- const label=kind==='cancellation'?{phone:'Telefonos LEMONDÁSI kérés (AI-recepciós)',chat:'Chates LEMONDÁSI kérés'}[channel]:source==='email-auto'?'E-mailes foglalási igény (automatikus TEST-lánc, Gmail-szál)':{phone:'Telefonos foglalási igény (AI-recepciós)',chat:'Chates foglalási igény'}[channel];
+ const label=kind==='cancellation'?{phone:'Telefonos LEMONDÁSI kérés (AI-recepciós)',chat:'Chates LEMONDÁSI kérés'}[channel]:kind==='modification'?{phone:'Telefonos MÓDOSÍTÁSI kérés (AI-recepciós)',chat:'Chates MÓDOSÍTÁSI kérés'}[channel]:source==='email-auto'?'E-mailes foglalási igény (automatikus TEST-lánc, Gmail-szál)':{phone:'Telefonos foglalási igény (AI-recepciós)',chat:'Chates foglalási igény'}[channel];
  // A reply-quote header ("… ezt írta:", "… wrote:") would make the engine drop everything after it as an old quoted
  // letter (found 2026-11-12): neutralise such markers in the agent/chat summary.
  summary=summary.replace(/(ezt írta|írta|wrote|schrieb|je napisal|je napisala)\s*:/giu,'$1 –');
