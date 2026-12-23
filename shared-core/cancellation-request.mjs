@@ -13,10 +13,14 @@ export const isCancellationRequest=text=>stayCancellationFromText(String(text||'
 const BOOKING_WORD=/(?:foglalás\p{L}*|foglalas\p{L}*|szállás\p{L}*|szallas\p{L}*|booking\p{L}*|reservation\p{L}*|buchung\p{L}*|reservierung\p{L}*|rezervacij\p{L}*)/iu;
 const CHANGE_VERB=/(?<!\p{L})(?:módosít\p{L}*|modosit\p{L}*|változtat\p{L}*|valtoztat\p{L}*|megváltoztat\p{L}*|megvaltoztat\p{L}*|átír\p{L}*|atir\p{L}*|áttesz\p{L}*|átten\p{L}*|átrak\p{L}*|elhalaszt\p{L}*|halaszt\p{L}*|change|changing|modify|modif\p{L}*|amend\p{L}*|reschedul\p{L}*|änder\p{L}*|aender\p{L}*|umbuch\p{L}*|verschieb\p{L}*|spremen\p{L}*|spremin\p{L}*|prestav\p{L}*|át\s+(?:\p{L}+\s+){0,2}(?:ten\p{L}*|tesz\p{L}*|tegy\p{L}*|rak\p{L}*|ír\p{L}*))/iu;
 const NEGATED=/(?<!\p{L})(?:nem|ne|not|don['’]t|nicht|kein\p{L}*)(?!\p{L})/iu;
+// Bug hunt 2026-12-23: „A foglalásunkat egy nappal később szeretnénk kezdeni” has no change verb – an own booking
+// (our/my booking) moved earlier or later is a modification too. A new stay („később érkeznénk”) has no own booking.
+const OWN_BOOKING=/(?<!\p{L})(?:foglalás(?:unk|om|aink|aim)\p{L}*|foglalas(?:unk|om)\p{L}*|(?:our|my)\s+(?:booking|reservation|stay)|(?:unsere|meine)\s+(?:buchung|reservierung)|(?:naš|moj)\p{L}*\s+rezervacij\p{L}*)/iu;
+const SHIFT=/(?<!\p{L})(?:később|kesobb|korábban|korabban|hamarabb|előbb|elobb|later|earlier|später|spaeter|früher|frueher|kasneje|prej|pozneje)(?!\p{L})/iu;
 export function isModificationRequest(text){
  const t=String(text||'').replace(/[ \t]*\n(?![ \t]*\n)[ \t]*/gu,' ');
  if(isCancellationRequest(t))return false;
- return t.split(/(?<=[!?]|(?<!\d)\.)\s+|\n+/u).some(x=>BOOKING_WORD.test(x)&&CHANGE_VERB.test(x)&&!NEGATED.test(x));
+ return t.split(/(?<=[!?]|(?<!\d)\.)\s+|\n+/u).some(x=>(BOOKING_WORD.test(x)&&CHANGE_VERB.test(x)||OWN_BOOKING.test(x)&&SHIFT.test(x))&&!NEGATED.test(x));
 }
 
 const VALID='A lemondás munkatársunk visszaigazolásával érvényes.';

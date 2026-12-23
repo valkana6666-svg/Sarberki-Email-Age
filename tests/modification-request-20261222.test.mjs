@@ -43,3 +43,9 @@ test('the case is labelled as a change request',async()=>{
   transport:async(p,o)=>{sent=o.body;return {revision:1};},attestationKey:'a'.repeat(64),tenantId:'sarberki-test',clock:()=>'2026-12-22T10:00:00.000Z'});
  assert.match(sent.p_data.messages[0].text,/^Telefonos MÓDOSÍTÁSI kérés/);
 });
+
+test('an own booking moved earlier or later is a modification; a new stay is not (bug hunt 2026-12-23)',async()=>{
+ const {isModificationRequest}=await import('../shared-core/cancellation-request.mjs');
+ for(const t of ['A foglalásunkat egy nappal később szeretnénk kezdeni','Could we start our booking one day later?','Können wir unsere Buchung früher beginnen?'])assert.equal(isModificationRequest(t),true,t);
+ for(const t of ['Szeretnék foglalni július 10-re, később érkeznénk','Később szeretnénk foglalni','A foglalásunkat nem szeretnénk később kezdeni'])assert.equal(isModificationRequest(t),false,t);
+});
