@@ -11,7 +11,7 @@ import {normalizeSpoken,speakNumbersHu} from './voice-normalize.mjs';
 import {callTranscript} from './voice-transcript.mjs';
 import {PLACEHOLDER} from './inquiry-channel-adapters.mjs';
 import {depositPolicyForBooking} from '../sarberki-core.mjs';
-import {cabinPriceInfo} from '../business/sarberki/cabin-price-info.mjs';
+import {cabinPriceInfo,nightlyPriceForPersons} from '../business/sarberki/cabin-price-info.mjs';
 import {cabinQuestionAnswer} from '../business/sarberki/cabin-question.mjs';
 import {allCabinsFollowUp} from '../business/sarberki/cabin-descriptions.mjs';
 import {normalizeSpokenEmail,speakEmail,spellEmail,spokenEmailNeedsSpelling} from './voice-request.mjs';
@@ -22,8 +22,11 @@ import {chatbotReply} from '../chatbot-v1.mjs';
 import {fishingQuestion} from '../fishing-rules.mjs';
 import {guestFact,guestFactAnswers} from '../business/sarberki/guest-facts.mjs';
 const cabinPriceQuestion=t=>chatbotReply({message:t}).intent==='price';
+const NIGHT_PRICE_Q=/mennyi|mennyibe|(?<!\p{L})ár(?:a|at)?(?!\p{L})|kerül|how\s+much|price|cost|kostet|preis|koliko|cena|stane/iu;
 
 const PHONE_THANKS={hu:'Szívesen! Van még valamiben segíthetek?',de:'Gern geschehen! Kann ich Ihnen noch bei etwas helfen?',en:'You are welcome! Can I help you with anything else?',si:'Ni za kaj! Vam lahko še s čim pomagam?'};
+const GOODBYE=/viszlát|viszlat|viszhall|viszonthall|viszontlát|viszontlat|good\s*bye|(?<!\p{L})bye(?!\p{L})|wiederhören|wiederhoeren|wiedersehen|tschüss|tschuess|nasvidenje|na\s+svidenje|adijo/iu;
+const PHONE_BYE={hu:'Köszönjük a hívását! Viszonthallásra!',de:'Vielen Dank für Ihren Anruf! Auf Wiederhören!',en:'Thank you for calling! Goodbye!',si:'Hvala za klic! Nasvidenje!'};
 const MAX_UTTERANCES=40,MAX_LEN=1000;
 
 // The caller's own utterances, oldest first. Retell sends the call with its transcript; a tool may also pass them as
@@ -274,7 +277,9 @@ const OUR_ADDRESS=/címetek|címük|elérhetőség|info|your\s+(?:e-?mail|addres
 const MARKER=/^(?:e-?mail\p{L}*|email\p{L}*|imél\p{L}*|cím\p{L}*|address|adresse|naslov\p{L}*|e-?pošt\p{L}*|pedig|az|a|is|ist|is:|je|:)$/iu;
 // The address the caller dictated last (the words after „e-mail-cím …” or the written address), or null.
 export function dictatedEmail(utterances){
- for(const u of [...utterances].reverse().map(String)){
+ // Owner's call 2026-12-23: „balkana6666@, kukac, gmail.com az e-mail cím” – the speech service wrote the @ AND the word,
+ // with commas between: joined into one address (the marker after the address is fine too).
+ for(const u of [...utterances].reverse().map(x=>String(x).replace(/\s*@[\s,]*(?:(?:kukac|at|afna)(?!\p{L})[\s,]*)?/giu,'@').replace(/(?<=[^\s@,]),?\s+(?:kukac|afna),?\s+(?=[^\s@,]+\.[a-z]{2,})/giu,'@'))){
   const w=u.match(/[^\s@<>"(),;:]+@[^\s@<>"(),;:]+/);if(w){const a=normalizeSpokenEmail(w[0].replace(/[.!?]+$/,''));if(a)return a;}
   if(!/(?<!\p{L})(?:kukac|at|afna)(?!\p{L})/iu.test(u))continue;
   const words=u.replace(/[,;!?]/g,' ').split(/\s+/).filter(Boolean);
@@ -444,6 +449,11 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  // Owner's call 2026-12-10: „Köszönöm.” at the end was joined with the earlier question and got the VIP cabin text again.
  // A plain thank-you outside a stay is a short, polite close on the phone – no model call, nothing repeated.
  if(source==='engine'&&!r.decision&&!r.noAssist&&shortTurnKind(last)==='thanks'){text=PHONE_THANKS[lang]||PHONE_THANKS.hu;source='thanks';}
+ // Owner's call 2026-12-23: „Köszönöm, viszhall, szia!” got „ha bármi kérdése van…” – a goodbye is answered with a goodbye.
+ if(['engine','thanks'].includes(source)&&GOODBYE.test(last)&&!/\?/.test(last)&&String(last).split(/\s+/).length<=8){text=PHONE_BYE[lang]||PHONE_BYE.hu;source='goodbye';}
+ // Owner's call 2026-12-23: „Öt főnek mennyibe kerül egy éjszaka?” after the Deluxe questions – the nightly list price for
+ // that many adults in the cabin asked about (or named just before); no dates yet, so no offer and no availability.
+ if(source==='engine'&&!snap?.dates&&NIGHT_PRICE_Q.test(last)){const p=nightlyPriceForPersons({question:last,context:utterances.slice(-4,-1).map(u=>normalizeSpoken(u)),language:lang});if(p){text=p;source='cabin_price';}}
  // Owner's call 2026-12-14: a late-arrival question („hajnali háromkor érkeznénk”) and two questions in one sentence get
  // the fact-bound model too (same rule as the chat page), not only the plain check-in hours.
  if((sideQuestion||assistWanted(last,r))&&source==='engine'&&assistFn){

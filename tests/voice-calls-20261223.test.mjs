@@ -1,0 +1,30 @@
+// Owner's test calls 2026-12-23 (fictional data): the small faults found in the transcripts.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {voiceTurn,dictatedEmail} from '../shared-core/voice-turn.mjs';
+import {createChatInquirySession} from '../sarberki-chatbot-project/chat-session.mjs';
+const clock=()=>new Date('2026-12-23T18:00:00Z');
+
+test('an address said as „x@, kukac, gmail.com … az e-mail cím” is found and read back',async()=>{
+ assert.equal(dictatedEmail(['Nagy Ottó, teszt6666@, kukac, example.test az e-mail cím.']),'teszt6666@example.test');
+ assert.equal(dictatedEmail(['Nagy Ottó, anna, kukac, example.test az e-mail']),'anna@example.test');
+ const r=await voiceTurn({utterances:['Nagy Ottó, teszt6666@, kukac, example.test az e-mail cím.','Még egyszer mondd el a e-mail címet!'],clock});
+ assert.equal(r.source,'email_read_back');assert.match(r.reply,/kukac example pont test/);
+});
+test('„nem jönne gyermek, csak hat fő” drops the child and keeps the dates',()=>{
+ const s=createChatInquirySession({clock});
+ for(const u of ['Szeretnék foglalni egy Deluxe faházat november 12-től november 23-ig.','Hat felnőtt érkezne és egy gyermek.','Hat éves a gyermek.','Akkor nem szeretné-- de akkor nem jönne gyermek, csak hat fő. Hat felnőtt.'])s.reply(u);
+ const sn=s.snapshot();assert.equal(sn.adults,6);assert.equal(sn.children,0);assert.equal(sn.dates.arrival,'2027-11-12');
+});
+test('per-night price for N adults in the cabin talked about; over the maximum: who fits',async()=>{
+ const five=await voiceTurn({utterances:['A Deluxe faháznak milyen felszereltsége van?','Öt fő- öt főnek mennyibe kerül egy éjszaka?'],clock});
+ assert.equal(five.source,'cabin_price');assert.match(five.reply,/Deluxe faház egy éjszakája öt felnőttre hetvenhárom ezer forint/);
+ const many=await voiceTurn({utterances:['A Deluxe faház érdekelne.','Kilenc főnek mennyibe kerül egy éjszaka?'],clock});
+ assert.notEqual(many.reply,undefined);
+ const none=await voiceTurn({utterances:['Öt főnek mennyibe kerül egy éjszaka?'],clock});assert.notEqual(none.source,'cabin_price','no cabin named: not guessed');
+});
+test('a goodbye gets a goodbye; a plain greeting does not',async()=>{
+ assert.equal((await voiceTurn({utterances:['Igen, foglalhatod.','Köszönöm, viszhall, szia!'],clock})).source,'goodbye');
+ assert.equal((await voiceTurn({utterances:['Danke, auf Wiederhören!'],clock})).reply,'Vielen Dank für Ihren Anruf! Auf Wiederhören!');
+ assert.notEqual((await voiceTurn({utterances:['Szia, szeretnék foglalni'],clock})).source,'goodbye');
+});

@@ -96,3 +96,28 @@ export function cabinCapacityInfo(language='hu'){
   en:`Capacity (at most): ${list}. The largest is the Family cabin, for ${mx('family')} guests. The 3rd bed in the separate cabin for 2 is for a child. Larger groups can book several cabins.`,
   si:`Zmogljivost (največ): ${list}. Največja je družinska hiška, za ${mx('family')} oseb. 3. ležišče v samostojni hiški za 2 je za otroka. Večje skupine lahko rezervirajo več hišk.`}[lang];
 }
+
+// Owner's call 2026-12-23: „Öt főnek mennyibe kerül egy éjszaka?” right after the Deluxe questions got „nem tudom”.
+// The nightly list price for that many adults in the cabin type asked about (or named just before), from the same 2027
+// tariff: the base price up to the included guests, plus the extra-adult price above; over the maximum: who fits.
+const PERSONS=/(?<!\p{L})(\d{1,2}|egy|két|ket|kettő|három|harom|négy|negy|öt|hat|hét|het|nyolc|one|two|three|four|five|six|seven|eight|eins|zwei|drei|vier|fünf|sechs|sieben|acht|ena|dva|tri|štiri|pet|šest|sedem|osem)\s*(?:fő\p{L}*|fo(?:nek|re)?|felnőtt\p{L}*|személy\p{L}*|ember\p{L}*|persons?|people|adults?|guests?|personen|erwachsen\p{L}*|oseb\p{L}*|odrasl\p{L}*)(?!\p{L})/iu;
+const WORD_N={egy:1,két:2,ket:2,kettő:2,három:3,harom:3,négy:4,negy:4,öt:5,hat:6,hét:7,het:7,nyolc:8,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,eins:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,ena:1,dva:2,tri:3,štiri:4,pet:5,šest:6,sedem:7,osem:8};
+export function personsInQuestion(text){const m=PERSONS.exec(String(text||''));if(!m)return null;const n=/^\d+$/.test(m[1])?Number(m[1]):WORD_N[m[1].toLowerCase()];return Number.isInteger(n)&&n>0&&n<=20?n:null;}
+const NIGHT_TEXT={
+ hu:(c,n,p,base,g)=>`A ${c} egy éjszakája ${n} felnőttre ${p} forint (alapár ${base} forint ${g} főre, minden további felnőtt plusz ${ft(T.extraAdultNightlyHuf)} forint).`,
+ de:(c,n,p,base,g)=>`Eine Nacht im ${c} kostet für ${n} Erwachsene ${p} Forint (Grundpreis ${base} Forint für ${g} Personen, jeder weitere Erwachsene plus ${ft(T.extraAdultNightlyHuf)} Forint).`,
+ en:(c,n,p,base,g)=>`One night in the ${c} for ${n} adults is ${p} forints (base price ${base} forints for ${g} guests, each additional adult plus ${ft(T.extraAdultNightlyHuf)} forints).`,
+ si:(c,n,p,base,g)=>`Ena noč v ${c} za ${n} odraslih stane ${p} forintov (osnovna cena ${base} forintov za ${g} osebe, vsak dodatni odrasli plus ${ft(T.extraAdultNightlyHuf)} forintov).`};
+const TOO_MANY={hu:(c,mx)=>`A ${c} legfeljebb ${mx} fős; ennyi főnek a Családi vagy a VIP faház, illetve több ház jöhet szóba.`,de:(c,mx)=>`Das ${c} ist für höchstens ${mx} Personen; für mehr Personen kommen das Familien- oder VIP-Haus oder mehrere Häuser in Frage.`,
+ en:(c,mx)=>`The ${c} takes at most ${mx} guests; for more guests the Family or VIP cabin, or several cabins, are possible.`,si:(c,mx)=>`${c} je za največ ${mx} oseb; za več oseb pride v poštev družinska ali VIP hiška ali več hišk.`};
+const NIGHT_TAIL={hu:'Szezontól, gyermekektől és a pontos dátumtól függően változhat; a pontos árhoz kérem, mondja meg az érkezés és távozás dátumát.',de:'Je nach Saison, Kindern und Datum kann es abweichen; für den genauen Preis nennen Sie bitte An- und Abreise.',
+ en:'It can vary with the season, children and the exact dates; for the exact price, please tell me your arrival and departure dates.',si:'Lahko se razlikuje glede na sezono, otroke in datum; za točno ceno mi povejte datum prihoda in odhoda.'};
+export function nightlyPriceForPersons({question,context=[],language='hu'}){
+ const lang=NAMES[language]?language:'hu',n=personsInQuestion(question);if(!n)return null;
+ let k=cabinInQuestion(question);for(const u of [...context].reverse()){if(k)break;k=cabinInQuestion(u);}
+ if(!k||k==='apart'||!T.rates[k])return null;
+ const t=BUSINESS.accommodationTypes[k],mx=t?.maxGuests??t?.capacity,r=T.rates[k];
+ if(Number.isInteger(mx)&&n>mx)return TOO_MANY[lang](NAMES[lang][k],mx);
+ const price=r.nightlyHuf+Math.max(0,n-r.includedGuests)*T.extraAdultNightlyHuf;
+ return NIGHT_TEXT[lang](NAMES[lang][k],n,ft(price),ft(r.nightlyHuf),r.includedGuests)+' '+NIGHT_TAIL[lang];
+}
