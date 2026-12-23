@@ -16,6 +16,7 @@ const Q={
  supermarket:{hu:['Van a közelben bolt?','Hol lehet élelmiszert vásárolni?','van spar a kozelben'],de:['Gibt es einen Supermarkt in der Nähe?','Wo kann man einkaufen?'],en:['Is there a supermarket nearby?','Where can we buy groceries?'],si:['Ali je v bližini trgovina?','Kje lahko nakupujemo?']},
  buffet:{hu:['Van büfé?','Van étterem?','Hol lehet meleg ételt enni?','Van valami kaja a területen?'],de:['Gibt es ein Restaurant?','Gibt es einen Imbiss mit warmer Küche?'],en:['Is there a restaurant?','Where can we eat hot food?'],si:['Ali je restavracija?','Je na območju bife s toplo hrano?']},
  hotTubExtras:{hu:['Kell kaució a dézsához?','Kapunk törölközőt a dézsához?'],de:['Gibt es eine Kaution für den Badezuber?'],en:['Is there a deposit for the hot tub?'],si:['Je za masažno kad varščina?']},
+ noSwimming:{hu:['Lehet fürdeni a tóban?','Szabad úszni a tóban?','Lehet strandolni?','Bemehetnek a gyerekek a vízbe?'],de:['Darf man im See baden?'],en:['Can we swim in the lake?'],si:['Ali se lahko kopamo v jezeru?']},
  cabinHeating:{hu:['Van fűtés a faházban?','Mivel lehet fűteni a házat?','Fűthető a faház télen?','Nem lesz hideg a házban?'],de:['Ist die Hütte beheizt?','Gibt es eine Heizung?'],en:['Is the cabin heated?','Is there heating in the cabins?'],si:['Ali je hiška ogrevana?']},
  // Owner 2026-12-23: every firewood / fuel / tub-heating question → yes, free with the hot tub.
  firewood:{hu:['A dézsához jár tűzifa?','a dezsahoz van fa?','Van tűzifa?','Van fűtőanyag a dézsához?','Mivel tudunk tüzelni a dézsához?','Fát kell vinnünk?'],de:['Ist beim Badezuber Brennholz dabei?'],en:['Is firewood included with the hot tub?'],si:['Ali so pri kadi vključena drva?']},
@@ -43,8 +44,8 @@ const Q={
  camping:{hu:['Van kemping?','Lehet sátorozni?','Jöhetünk lakóautóval kempingezni?','Hozhatunk sátrat?','Jöhetünk lakóautóval?'],de:['Gibt es einen Campingplatz?'],en:['Is there a campsite?','Can we come with a tent?'],si:['Ali imate kamp?']},
  lakeDistance:{hu:['Milyen messze van a tópart?','Milyen messze vannak a házak a tótól?','Közel van a ház a vízhez?','Hány méterre van a tó?'],de:['Wie weit ist es bis zum See?','Liegen die Häuser am Seeufer?'],en:['How far are the cabins from the lake?','Is the cabin close to the water?'],si:['Kako daleč je jezero?','Ali so hiške blizu vode?']}
 };
-test('one versioned source: 29 approved facts, four languages, nothing invented',()=>{
- assert.equal(GUEST_FACTS_VERSION,'2026-12-23.2');assert.equal(GUEST_FACTS.length,29);
+test('one versioned source: 30 approved facts, four languages, nothing invented',()=>{
+ assert.equal(GUEST_FACTS_VERSION,'2026-12-23.3');assert.equal(GUEST_FACTS.length,30);
  for(const f of GUEST_FACTS){assert.ok(f.approved,f.id);for(const l of ['hu','de','en','si'])assert.ok(f.text[l],f.id+l);}
  assert.deepEqual(Object.keys(Q).sort(),GUEST_FACTS.map(f=>f.id).sort(),'every fact has questions');
  const hu=guestFactLines('hu').join(' ');

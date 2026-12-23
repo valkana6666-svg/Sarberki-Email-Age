@@ -12,7 +12,7 @@ import {BUSINESS} from '../../business-config.mjs';
 import {cabinFactAnswers} from './cabin-descriptions.mjs';
 import {TARIFF_2027} from '../../price-source/yearly-fishing-camping.mjs';
 
-export const GUEST_FACTS_VERSION='2026-12-23.2';
+export const GUEST_FACTS_VERSION='2026-12-23.3';
 const O=BUSINESS.operationalRules;
 const n=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const fee26=O.petFeeHufPerPetPerDay,fee27=O.petFeeHufPerPetPerDay2027;
@@ -57,6 +57,10 @@ export const GUEST_FACTS=Object.freeze([
    de:'Die Häuser lassen sich mit der Klimaanlage heizen, außerdem gibt es eingebaute elektrische Heizpaneele.',
    en:'The cabins can be heated with the air conditioning, and there are built-in electric heating panels as well.',
    si:'Hiške se lahko ogrevajo s klimatsko napravo, na voljo pa so tudi vgrajeni električni grelni paneli.'}},
+ {id:'noSwimming',approved:'owner 2026-12-23: swimming in the lake is forbidden',
+  // Bathing/swimming in the lake (not the bathroom, not the hot tub, not swimwear for the tub).
+  ask:t=>!TUB.test(t)&&!/fürdőszob|furdoszob|bathroom|badezimmer|kopalnic|medenc|pool|schwimmbad|hallenbad|bazen/iu.test(t)&&(/(?<!\p{L})(?:fürd|furd)(?:eni|eni|ik|ünk|unk|hetünk|hetunk|hetnek|het|ő|o)?\p{L}*(?!\p{L})[^.?!]*(?:tó|to(?!\p{L})|víz|viz)|(?:tó|tav|víz|viz)\p{L}*[^.?!]*(?:fürd|furd)|(?<!\p{L})(?:úsz|usz)(?:ni|hat|ás|as|kál|kal)\p{L}*|strand|vízbe|vizbe|swim(?!\s*(?:suit|wear))|bathe|bathing|(?<!\p{L})baden(?!\p{L})|schwimm|im\s+see\s+bad|kopa(?:mo|ti|nje|ti\s)|kopanj|plava/iu.test(t)),
+  text:{hu:'A tóban fürdeni tilos.',de:'Baden im See ist verboten.',en:'Swimming in the lake is not allowed.',si:'Kopanje v jezeru je prepovedano.'}},
  {id:'supermarket',approved:'owner 2026-11-28 (#9 7246381404)',
   // Owner's call 2026-12-08: „milyen horgászjegyeket lehet vásárolni?” got the SPAR line – „vásárolni” means a shop only
   // when no ticket or pass is named.
