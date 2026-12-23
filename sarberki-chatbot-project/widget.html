@@ -22,8 +22,8 @@ body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;backgro
 .bar button{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px;min-width:40px;min-height:40px;font-size:1.1rem;cursor:pointer}
 .test-note{margin:0;padding:6px 12px;background:#5a2a00;color:#ffd7b0;font-size:.8rem;flex:0 0 auto}
 .test-note[hidden]{display:none}
-main{flex:1;display:flex;flex-direction:column;min-height:0;padding:10px 12px 12px}
-[data-chat-log]{flex:1;min-height:0;overflow:auto;padding:4px 2px;white-space:pre-wrap}
+main{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;padding:10px 12px 12px}
+[data-chat-log]{flex:1;min-height:26vh;overflow:auto;padding:4px 2px;white-space:pre-wrap}
 .entry{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--blue2);overflow-wrap:anywhere;max-width:92%}
 .entry[data-role=guest]{margin-left:auto;background:#24489f}
 .sender{font-weight:700;font-size:.8rem;color:var(--orange2);margin-bottom:3px}
@@ -31,12 +31,15 @@ main{flex:1;display:flex;flex-direction:column;min-height:0;padding:10px 12px 12
 .chat-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chat-chips[hidden]{display:none}
 .chat-chip{background:transparent;color:var(--text);border:1px solid var(--orange);border-radius:999px;padding:6px 12px;font:inherit;font-size:.9rem;cursor:pointer;min-height:36px}
 .chat-chip:hover{background:var(--orange);color:var(--deep)}
-.chat-request{margin:6px 0;padding:10px;border:1px solid var(--orange);border-radius:10px;background:var(--deep)}
+/* Owner iPhone test 2026-12-23: the form covered the chatbot's answer – it scrolls inside itself and the log keeps
+   room for the last answer. */
+.chat-request{margin:6px 0;padding:10px;border:1px solid var(--orange);border-radius:10px;background:var(--deep);flex:0 1 auto;max-height:46vh;overflow-y:auto;min-width:0}
 .chat-request label{display:block;margin:6px 0;font-size:.9rem}
 .chat-request input[type=text],.chat-request input[type=email],.chat-request input[type=tel]{display:block;width:100%;margin-top:3px}
 .chat-hint{color:var(--muted);font-size:.85rem}
 form[data-chat-form]{display:flex;gap:6px;align-items:flex-end;margin-top:6px}
-textarea,input{font:inherit;background:var(--deep);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px}
+/* iPhone zooms into any field under 16px and stays zoomed (the right edge was cut off, owner 2026-12-23). */
+textarea,input{font:inherit;font-size:16px;background:var(--deep);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px}
 textarea{flex:1;resize:none;min-height:44px;max-height:120px}
 textarea:focus,input:focus{outline:2px solid var(--orange);border-color:var(--orange)}
 button{font:inherit}

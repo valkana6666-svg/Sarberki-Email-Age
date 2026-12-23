@@ -227,7 +227,8 @@ export function mountChatView(root,{audience='guest',language='auto',startLangua
    else{hint.textContent=t.fail;send.disabled=false;delete send.dataset.busy;}
   });
   cancelBox.replaceChildren(title,nl,pl,el,hint,consent,send);cancelBox.hidden=false;
-  try{cancelBox.scrollIntoView?.({block:'center',behavior:'smooth'});}catch{}
+  // Owner iPhone test 2026-12-23: keep the chatbot's answer above the form in view.
+  log.scrollTop=log.scrollHeight;try{cancelBox.scrollIntoView?.({block:'nearest',behavior:'smooth'});}catch{}
  }
  // Owner 2026-12-02: the whole visible chat (guest + chatbot) goes with the request, for the staff's case log.
  function conversationLog(){
