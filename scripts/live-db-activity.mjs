@@ -16,7 +16,7 @@ export async function liveDbActivity({url,key,fetchImpl=fetch,timeoutMs=20000}={
  if(!auth.ok)throw Error(`az éles adatbázis nem válaszol (Auth HTTP ${auth.status}) – lehet, hogy szünetel; a Supabase-felületen egy kattintással visszaállítható`);
  // One real database query (read only). With the public key the row-level security returns nothing or refuses it –
  // either way the database ran the query. Any other answer (5xx, paused) is a failure.
- const db=await get('/rest/v1/sc_tenants?select=id&limit=1');
+ const db=await get('/rest/v1/sc_tenants?select=tenant_id&limit=1');
  let code='';try{code=String((await db.clone().json())?.code||'');}catch{}
  const reached=db.ok||[401,403].includes(db.status)&&/^(?:42501|PGRST\d+)$/.test(code);
  if(!reached)throw Error(`az éles adatbázis-lekérdezés nem futott le (HTTP ${db.status}${code?' '+code:''})`);
