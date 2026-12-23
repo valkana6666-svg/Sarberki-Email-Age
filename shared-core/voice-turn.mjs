@@ -14,9 +14,9 @@ import {depositPolicyForBooking} from '../sarberki-core.mjs';
 import {cabinPriceInfo} from '../business/sarberki/cabin-price-info.mjs';
 import {cabinQuestionAnswer} from '../business/sarberki/cabin-question.mjs';
 import {allCabinsFollowUp} from '../business/sarberki/cabin-descriptions.mjs';
-import {normalizeSpokenEmail,speakEmail,spellEmail} from './voice-request.mjs';
+import {normalizeSpokenEmail,speakEmail,spellEmail,spokenEmailNeedsSpelling} from './voice-request.mjs';
 import {isStaffRequest,staffAnswer} from './staff-transfer.mjs';
-import {staffRequestKind,cancelText} from './cancellation-request.mjs';
+import {staffRequestKind,cancelText,requestedShift,bookingNameFromText,phoneContactText} from './cancellation-request.mjs';
 import {callTubState,tubDays,tubPricePer24h,isTubTurn,isTubRequest,tubTexts,parseTubRequest,tubReply,outsideDays,tubDayList,namedDays} from './voice-tub.mjs';
 import {chatbotReply} from '../chatbot-v1.mjs';
 import {fishingQuestion} from '../fishing-rules.mjs';
@@ -288,6 +288,32 @@ export function dictatedEmail(utterances){
 const NO_MAIL_YET={hu:'Még nem adott meg e-mail-címet. Kérem, mondja meg lassan és tagoltan.',de:'Sie haben noch keine E-Mail-Adresse genannt. Bitte sagen Sie sie langsam und deutlich.',
  en:'You have not given an e-mail address yet. Please say it slowly and clearly.',si:'E-poštnega naslova še niste navedli. Prosim, povejte ga počasi in razločno.'};
 const READ_BACK_TEXT={hu:a=>`Az Ön által megadott e-mail-cím: ${a}.`,de:a=>`Die von Ihnen angegebene E-Mail-Adresse: ${a}.`,en:a=>`The e-mail address you gave: ${a}.`,si:a=>`E-poštni naslov, ki ste ga navedli: ${a}.`};
+// Owner 2026-12-23: a cancellation or change request on the phone – first the booking's name and e-mail (read back,
+// confirmed with a „yes”), then it is saved for the staff (netlify/functions/voice-turn.mjs). Stateless like the rest:
+// the call's sentences since the request tell where we are. A question in between gets the normal answer.
+const CONFIRM=/^\s*(?:igen|igaz|helyes|stimmel|jó|jo|rendben|pontosan|yes|yeah|correct|right|ja|genau|richtig|stimmt|da|tako\s+je|drži|pravilno)(?![\p{L}])/iu;
+export function staffRequestTurn(utterances,lang='hu',snap=null){
+ const said=utterances.map(String);let at=-1,kind=null;
+ for(let i=said.length-1;i>=0&&i>=said.length-8;i--){const k=staffRequestKind(normalizeSpoken(said[i]));if(k){at=i;kind=k;break;}}
+ if(at<0)return null;
+ // A change said while a NEW stay is being shaped in this call stays the normal correction (dates/guests already given).
+ if(kind==='modification'){const s=createChatInquirySession({language:lang});for(const u of said.slice(0,at))s.reply(normalizeSpoken(u));const sn=s.snapshot();if(sn?.dates||Number.isInteger(sn?.guests))return null;}
+ const shift=kind==='modification'?requestedShift(said.slice(at).join(' ')):null;
+ const after=said.slice(at+1),last=after.at(-1)??'';
+ const ask=key=>({reply:phoneContactText(key,lang),source:kind+'_contact'});
+ if(!after.length)return ask('ask');
+ const name=after.map(bookingNameFromText).filter(Boolean).at(-1)||null;
+ const earlier=after.slice(0,-1),mailNow=dictatedEmail([last]),mail=dictatedEmail(after);
+ if(!name&&!mail&&after.length>=2)return null; // the caller talks about something else: the normal answer
+ // Only the dictated address counts for the accent check (not the name said before it).
+ const mailWords=u=>String(u).replace(/^.*(?:e-?\s?mail\p{L}*(?:-?cím\p{L}*)?|imél\p{L}*|(?<!\p{L})cím\p{L}*|address|adresse|naslov\p{L}*|e-?pošt\p{L}*)\s*[:,]?\s*/iu,'');
+ if(mail&&spokenEmailNeedsSpelling(mailWords(after.findLast(u=>dictatedEmail([u]))||'')))return ask('spell');
+ if(!mail)return ask(name?'askMail':'ask');
+ if(!name)return ask('askName');
+ // „Igen” right after the read-back (the address was given earlier, not in this sentence): save.
+ if(CONFIRM.test(last)&&!mailNow&&dictatedEmail(earlier)===mail)return {reply:cancelText('phoneNoSave',lang,kind),source:kind+'_request',contact:{name,email:mail},shift};
+ return {reply:phoneContactText('readBack',lang)(name,spellEmail(mail,lang)),source:kind+'_contact'};
+}
 export async function voiceTurn({utterances,language='auto',clock=()=>new Date(),offerFn=null,assistFn=null,classifyFn=null,intake=false,booked=false,staffTransfer=false}){
  if(!Array.isArray(utterances)||!utterances.length)return {reply:null,reason:'NO_UTTERANCE'};
  // Owner's call 2026-12-15: the platform passed the caller's first (long) sentence twice; the second copy looked like a
@@ -345,7 +371,7 @@ export async function voiceTurn({utterances,language='auto',clock=()=>new Date()
  if(staffTransfer&&isStaffRequest(utterances.at(-1))){const a=staffAnswer(lang,clock());return {...a,language:lang,source:a.transfer?'staff_transfer':'staff_after_hours',facts,offer:null};}
  // Owner 2026-12-21: a cancellation request – the staff handle it; the endpoint saves it for the daily view when it can
  // (netlify/functions/voice-turn.mjs replaces this sentence with the „noted, we call you back” one after saving).
- {const kind=staffRequestKind(last);if(kind==='cancellation'||kind==='modification'&&!(snap?.dates||Number.isInteger(snap?.guests)))return {reply:cancelText('phoneNoSave',lang,kind),language:lang,source:kind+'_request',facts,offer:null};}
+ {const st=staffRequestTurn(utterances,lang,snap);if(st)return {...st,language:lang,facts,offer:null};}
  {const said=String(utterances.at(-1)),ask=MAIL_WORD.test(said)&&READ_BACK.test(said)&&!OUR_ADDRESS.test(said),addr=ask?dictatedEmail(utterances.slice(0,-1)):null;
   if(addr)return {reply:(READ_BACK_TEXT[lang]||READ_BACK_TEXT.hu)(spellEmail(addr,lang)),language:lang,source:'email_read_back',facts,offer:null};
   if(ask)return {reply:NO_MAIL_YET[lang]||NO_MAIL_YET.hu,language:lang,source:'email_read_back',facts,offer:null};}

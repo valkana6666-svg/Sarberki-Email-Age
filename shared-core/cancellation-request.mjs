@@ -133,11 +133,25 @@ export const MODIFY_TEXT={
 };
 const TEXTS={cancellation:CANCEL_TEXT,modification:MODIFY_TEXT};
 export const cancelText=(key,lang='hu',kind='cancellation')=>{const T=TEXTS[kind]||CANCEL_TEXT;return T[key]?.[lang]||T[key]?.hu||'';};
+// Owner 2026-12-23 (phone): before saving, the caller gives the booking's name and e-mail; the address is read back
+// (the part before @ letter by letter, owner rule 2026-12-15) and saved only after a „yes”.
+export const PHONE_CONTACT_TEXT={
+ ask:{hu:'Rendben, ezt munkatársunk intézi. Kérem, mondja meg, milyen névre szól a foglalás, és melyik e-mail-címmel foglalt; az e-mail-címet lassan, tagoltan.',
+  de:'Gerne, das erledigt unser Team. Bitte nennen Sie den Namen, auf den gebucht wurde, und die E-Mail-Adresse der Buchung – die Adresse bitte langsam und deutlich.',
+  en:'Certainly, our team will handle this. Please tell me the name the booking is under and the e-mail address you booked with – the address slowly and clearly, please.',
+  si:'Seveda, to uredi naša ekipa. Prosim, povejte ime, na katero je rezervacija, in e-poštni naslov rezervacije – naslov počasi in razločno.'},
+ askName:{hu:'Kérem, mondja meg azt a nevet is, amelyre a foglalás szól.',de:'Bitte nennen Sie auch den Namen, auf den gebucht wurde.',en:'Please also tell me the name the booking is under.',si:'Prosim, povejte še ime, na katero je rezervacija.'},
+ askMail:{hu:'Kérem, mondja meg azt az e-mail-címet is, amellyel foglalt, lassan és tagoltan.',de:'Bitte nennen Sie auch die E-Mail-Adresse der Buchung, langsam und deutlich.',en:'Please also tell me the e-mail address you booked with, slowly and clearly.',si:'Prosim, povejte še e-poštni naslov rezervacije, počasi in razločno.'},
+ spell:{hu:'Kérem, betűzze az e-mail-cím kukac előtti részét, betűnként.',de:'Bitte buchstabieren Sie den Teil der E-Mail-Adresse vor dem At-Zeichen.',en:'Please spell the part of the e-mail address before the at sign, letter by letter.',si:'Prosim, črkujte del e-poštnega naslova pred afno.'},
+ readBack:{hu:(n,m)=>`Felírtam: a foglalás neve ${n}, az e-mail-cím ${m}. Ha ez így helyes, mondja, hogy igen.`,de:(n,m)=>`Ich habe notiert: Name ${n}, E-Mail-Adresse ${m}. Wenn das stimmt, sagen Sie bitte ja.`,
+  en:(n,m)=>`I have noted: the name ${n}, the e-mail address ${m}. If that is correct, please say yes.`,si:(n,m)=>`Zapisal sem: ime ${n}, e-poštni naslov ${m}. Če je pravilno, recite da.`}};
+export const phoneContactText=(key,lang='hu')=>PHONE_CONTACT_TEXT[key]?.[lang]||PHONE_CONTACT_TEXT[key]?.hu;
+
 // The kind of staff request in a message (cancellation first), or null.
 export const staffRequestKind=text=>isCancellationRequest(text)?'cancellation':isModificationRequest(text)?'modification':null;
 
 // The phone request: one daily-view case per call (the caller's line number, the call's transcript), like a call-back.
-export async function voiceCancellation({phone,conversationId,language='hu',createFn,clock=()=>new Date(),kind='cancellation'}){
+export async function voiceCancellation({phone,conversationId,language='hu',createFn,clock=()=>new Date(),kind='cancellation',contact=null,shift=null}){
  const mod=kind==='modification',T=(k,l)=>cancelText(k,l,mod?'modification':'cancellation');
  const l=['hu','de','en','si'].includes(language)?language:'hu';
  const id=String(conversationId??'').trim();
@@ -145,7 +159,9 @@ export async function voiceCancellation({phone,conversationId,language='hu',crea
  const when=new Intl.DateTimeFormat('hu-HU',{timeZone:'Europe/Budapest',dateStyle:'short',timeStyle:'short'}).format(clock());
  const summary=mod?`MÓDOSÍTÁSI KÉRÉS telefonon (${when}). A hívó módosítani szeretné a foglalását; hívd vissza ezen a számon, azonosítsd a foglalást, és a módosítást te intézd. A rendszer semmit nem módosított.`:`LEMONDÁSI KÉRÉS telefonon (${when}). A hívó le szeretné mondani a foglalását; hívd vissza ezen a számon, azonosítsd a foglalást, és a lemondást te intézd. A rendszer semmit nem mondott le.`;
  try{
-  const r=await createFn({externalId:(mod?'change_':'cancel_')+id,facts:{phone,language:l},summary});
+  const who=contact?.name&&contact?.email?{name:String(contact.name).slice(0,80),email:String(contact.email).slice(0,254)}:{};
+  const head=(who.name?`A foglalás neve (a hívó szerint): ${who.name}; e-mail-cím: ${who.email} (visszaolvasva, a hívó igennel megerősítette).\n`:'')+(mod&&shift?`🗓️ Kért változás: ${shiftText(shift)} (a hívó szavai alapján – ellenőrizd).\n`:'');
+  const r=await createFn({externalId:(mod?'change_':'cancel_')+id,facts:{phone,language:l,...who},summary:head+summary,shift:mod?shift:null});
   return r?{ok:true,status:'SAVED',reply:T('phoneSaved',l),caseId:r.caseId}:{ok:false,status:'FAILED',reply:T('phoneFailed',l)};
  }catch(error){
   return error?.code==='ALREADY_RECORDED'?{ok:true,status:'ALREADY_SAVED',reply:T('phoneSaved',l)}:{ok:false,status:'FAILED',reply:T('phoneFailed',l)};
@@ -186,4 +202,20 @@ export function shiftedDates({arrival,departure}={},shift){
  const add=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
  const a=shift.part==='departure'?arrival:add(arrival,shift.days),dep=shift.part==='arrival'?departure:add(departure,shift.days);
  return a<dep?{arrival:a,departure:dep}:null;
+}
+
+// Owner 2026-12-23 (phone): the name the booking is under, as the caller says it („Kovács Anna névre”, „A nevem Teszt
+// Elek”, „Kovács Anna vagyok”, „Kovács Anna, az e-mail …”). Capitalised words only (the speech service writes names so).
+const NAME=String.raw`(\p{Lu}[\p{Ll}'’]+(?:[ -]\p{Lu}[\p{Ll}'’]+){1,3})`;
+const NAME_PATTERNS=[
+ new RegExp(String.raw`(?:[Nn]evem|[Nn]év|[Nn]eve|[Nn]ame\s+is|[Nn]ame\s+ist|heiße|heisse|[Ii]me\s+je|[Ii]me)\s*[:,]?\s*(?:a\s+|az\s+)?`+NAME,'u'),
+ new RegExp(NAME+String.raw`\s+(?:névre|néven|nevére|nevemre|vagyok|here|speaking|am\s+apparat|tukaj)(?!\p{L})`,'u'),
+ new RegExp(String.raw`(?:under|on)\s+(?:the\s+name\s+(?:of\s+)?)?`+NAME,'u'),
+ new RegExp(String.raw`(?:auf\s+(?:den\s+namen\s+)?|unter\s+(?:dem\s+namen\s+)?)`+NAME,'iu'),
+ new RegExp(String.raw`^\s*`+NAME+String.raw`\s*(?:[,.]|$|\s+(?:az\s+|the\s+|die\s+)?(?:e-?mail|imél|cím))`,'u')];
+const NOT_NAME=/^(?:Jó|Igen|Nem|Szia|Hello|Hallo|Dober|Köszönöm|Rendben|Az|Egy|The|Die|Der|Das)\b/u;
+export function bookingNameFromText(text){
+ const t=String(text||'').trim();
+ for(const re of NAME_PATTERNS){const m=re.exec(t);if(m&&!NOT_NAME.test(m[1]))return m[1].trim();}
+ return null;
 }

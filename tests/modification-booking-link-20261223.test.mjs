@@ -58,3 +58,19 @@ test('daily view: the request finds its booking by e-mail and name; nothing else
  assert.match(napi,/isStaffRequestRow\(asked\)\?matchBooking\(asked,rows\)/,'a Pushover link to the request opens the booking');
  assert.match(readFileSync('AGENTS.md','utf8'),/Ilyenkor jöjjön egy értesítés a pushoveren/,'owner permission recorded');
 });
+
+test('phone: name and e-mail first, read back, saved after „igen” with the shift; a side question gets its answer',async()=>{
+ const {voiceTurn}=await import('../shared-core/voice-turn.mjs');const clock=()=>new Date('2026-12-23T10:00:00Z');
+ const base=['Egy nappal később szeretnénk érkezni'];
+ assert.equal((await voiceTurn({utterances:base,clock})).source,'modification_contact');
+ assert.match((await voiceTurn({utterances:[...base,'Kovács Anna névre'],clock})).reply,/e-mail-címet is/);
+ const rb=await voiceTurn({utterances:[...base,'Kovács Anna névre, az e-mail-cím anna kukac example pont test'],clock});
+ assert.match(rb.reply,/Felírtam: a foglalás neve Kovács Anna, az e-mail-cím a, en, en, a, kukac example pont test/);
+ const ok=await voiceTurn({utterances:[...base,'Kovács Anna névre, az e-mail-cím anna kukac example pont test','Igen'],clock});
+ assert.equal(ok.source,'modification_request');assert.deepEqual(ok.contact,{name:'Kovács Anna',email:'anna@example.test'});assert.deepEqual(ok.shift,{days:1,part:'arrival'});
+ assert.match((await voiceTurn({utterances:[...base,'Kovács Anna, e-mail ánna kukac example pont test'],clock})).reply,/betűzze/);
+ assert.notEqual((await voiceTurn({utterances:[...base,'Mennyibe kerül a horgászjegy?','Van parkoló?'],clock})).source,'modification_contact');
+ const {voiceCancellation}=await import('../shared-core/cancellation-request.mjs');const calls=[];
+ await voiceCancellation({kind:'modification',phone:'+36300000000',conversationId:'conv_123456',contact:ok.contact,shift:ok.shift,createFn:async a=>{calls.push(a);return {caseId:'tm-x'};},clock});
+ assert.equal(calls[0].facts.email,'anna@example.test');assert.deepEqual(calls[0].shift,{days:1,part:'arrival'});assert.match(calls[0].summary,/Kért változás: érkezés 1 nappal később/);
+});

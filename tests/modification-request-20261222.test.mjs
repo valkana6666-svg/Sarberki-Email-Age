@@ -28,7 +28,9 @@ test('chat: a change request gets the staff form; during a new stay it stays a c
 
 test('phone: change request turn and its own case id',async()=>{
  const v=await voiceTurn({utterances:['Szeretnék módosítani a foglalásomon.'],clock});
- assert.equal(v.source,'modification_request');assert.equal(v.reply,MODIFY_TEXT.phoneNoSave.hu);
+ assert.equal(v.source,'modification_contact');
+ const done=await voiceTurn({utterances:['Szeretnék módosítani a foglalásomon.','Teszt Elek névre, az e-mail-cím teszt kukac example pont test','Igen'],clock});
+ assert.equal(done.source,'modification_request');assert.equal(done.reply,MODIFY_TEXT.phoneNoSave.hu);
  const calls=[];const ok=await voiceCancellation({kind:'modification',phone:'+36300000000',conversationId:'conv_123456',createFn:async a=>{calls.push(a);return {caseId:'tm-x'};},clock});
  assert.equal(ok.reply,MODIFY_TEXT.phoneSaved.hu);assert.equal(calls[0].externalId,'change_conv_123456');assert.match(calls[0].summary,/MÓDOSÍTÁSI KÉRÉS/);
 });

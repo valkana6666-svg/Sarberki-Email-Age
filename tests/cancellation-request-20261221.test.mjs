@@ -28,7 +28,10 @@ test('chat: a cancellation request is flagged for the form; a terms question kee
 
 test('phone: a cancellation request is its own turn; a terms question keeps the terms',async()=>{
  const v=await voiceTurn({utterances:['Jó napot','Szeretném lemondani a foglalásomat.'],clock});
- assert.equal(v.source,'cancellation_request');assert.equal(v.reply,CANCEL_TEXT.phoneNoSave.hu);
+ // Owner 2026-12-23: first the booking's name and e-mail (read back), saved after the caller's „igen”.
+ assert.equal(v.source,'cancellation_contact');assert.match(v.reply,/milyen névre szól a foglalás/);
+ const done=await voiceTurn({utterances:['Jó napot','Szeretném lemondani a foglalásomat.','Teszt Elek névre, az e-mail-cím teszt kukac example pont test','Igen'],clock});
+ assert.equal(done.source,'cancellation_request');assert.equal(done.reply,CANCEL_TEXT.phoneNoSave.hu);assert.deepEqual(done.contact,{name:'Teszt Elek',email:'teszt@example.test'});
  const q=await voiceTurn({utterances:['Mik a lemondási feltételek?'],clock});assert.notEqual(q.source,'cancellation_request');
 });
 

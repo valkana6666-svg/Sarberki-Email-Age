@@ -31,7 +31,7 @@ test('detection over all wordings',()=>{for(const [list,exp] of CASES)for(const 
 test('chat, phone and e-mail agree',async()=>{
  for(const [list,exp] of CASES)for(const t of list){
   assert.equal(createChatInquirySession({clock}).reply(t).staffRequest,exp,'chat: '+t);
-  const v=await voiceTurn({utterances:[t],clock});assert.equal(v.source?.endsWith('_request')?v.source.replace('_request',''):undefined,exp,'phone: '+t);
+  const v=await voiceTurn({utterances:[t],clock});assert.equal(/_(?:request|contact)$/.test(v.source||'')?v.source.replace(/_(?:request|contact)$/,''):undefined,exp,'phone: '+t);
   const tx=buildChatInquiryReply({message:t,language:'hu',now:clock()}).text;
   assert.equal(/lemondási kérelm/.test(tx)?'cancellation':/foglalásmódosítási kérelm/.test(tx)?'modification':undefined,exp,'e-mail: '+t);
  }
