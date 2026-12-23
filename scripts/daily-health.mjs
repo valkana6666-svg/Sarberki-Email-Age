@@ -30,6 +30,7 @@ import {fetchPublicPriceReference} from '../price-source/public-price-fallback.m
 import {statusSearchXml} from '../shared-core/server-previo-status.mjs';
 import {expiredOwnOptions} from '../shared-core/server-previo-option-expiry.mjs';
 import {findGuestData,trackedTextFiles} from './guest-data-scan.mjs';
+import {liveDbActivity} from './live-db-activity.mjs';
 const SITE='https://leafy-chimera-2403e5.netlify.app',AGENT='agent_4101m8aea94kfw6srp83xe9mn2d6',XI='https://api.elevenlabs.io';
 const H={'content-type':'application/json',origin:SITE,'sec-fetch-site':'same-origin'};
 const results=[],seen=[]; // seen: offers of this run, for the price check
@@ -186,6 +187,9 @@ await check('honlap chatablak (sarberkito.hu)',async()=>{
  if(!src)return 'a chatablak még nincs beillesztve (élesítés előtt ez rendben van)';
  const e=await fetch(new URL(src,'https://sarberkito.hu/'),{signal:AbortSignal.timeout(15000)}).catch(()=>null);
  if(!e||!e.ok)throw Error('a honlapon lévő chatablak-kód nem tölt be ('+(e?.status??'nem elérhető')+')');return 'beillesztve, betölt';});
+
+// Owner 2026-12-23: a daily read-only request keeps the live Supabase project active (pause after 7 idle days).
+await check('éles adatbázis napi olvasása (Supabase, csak olvasás)',()=>liveDbActivity({url:process.env.SARBERKI_LIVE_SUPABASE_URL,key:process.env.SARBERKI_LIVE_PUBLISHABLE_KEY}));
 
 for(const r of results)console.log(`${r.ok?(r.warn?'FIGY':'OK  '):'HIBA'} ${r.name} – ${r.note} (${r.ms} ms)`);
 const bad=results.filter(r=>!r.ok);

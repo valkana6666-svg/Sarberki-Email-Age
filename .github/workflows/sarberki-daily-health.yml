@@ -5,7 +5,7 @@ name: Sarberki daily AI health check (read-only)
 on:
   push:
     branches: [gmail-test-subject-allowlist]
-    paths: [docs/BACKUP-V2-RUN-REQUEST.md, docs/HEALTH-REQUEST.md, scripts/daily-health.mjs, scripts/guest-data-scan.mjs]
+    paths: [docs/BACKUP-V2-RUN-REQUEST.md, docs/HEALTH-REQUEST.md, scripts/daily-health.mjs, scripts/guest-data-scan.mjs, scripts/live-db-activity.mjs]
   workflow_dispatch:
 
 permissions:
@@ -32,4 +32,6 @@ jobs:
           PREVIO_KEY: ${{ secrets.PREVIO_TEST_API_KEY }}
           SARBERKI_TEST_APPROVER_EMAIL: ${{ secrets.SARBERKI_TEST_APPROVER_EMAIL }}
           SARBERKI_TEST_APPROVER_PASSWORD: ${{ secrets.SARBERKI_TEST_APPROVER_PASSWORD }}
+          SARBERKI_LIVE_SUPABASE_URL: ${{ vars.SARBERKI_LIVE_SUPABASE_URL }}
+          SARBERKI_LIVE_PUBLISHABLE_KEY: ${{ secrets.SARBERKI_LIVE_PUBLISHABLE_KEY }}
         run: node scripts/daily-health.mjs
