@@ -32,3 +32,13 @@ test('the central car park by the lake entrance is named (owner 2026-12-23)',asy
  const r=await voiceTurn({utterances:['Parkolás. Hogy lehet parkolni?','Van központi parkoló a tó területén kívül?'],clock});
  assert.match(r.reply,/csak a szállóvendégek hajthatnak be/);assert.match(r.reply,/bejárata melletti központi parkolóban/);
 });
+test('firewood questions in many forms: yes, free with the hot tub (owner 2026-12-23); cabin heating is not firewood',async()=>{
+ for(const q of ['Van tűzifa?','Van fűtőanyag a dézsához?','Mivel tudunk fűteni a dézsához?','Mivel tudunk tüzelni a dézsához?','Fát kell vinnünk?','Kapunk fát a dézsához?','Van tüzelő?','Fizetni kell a tűzifáért?']){
+  const r=await voiceTurn({utterances:[q],clock});assert.match(r.reply,/^Igen, tűzifa van: a dézsához ingyenesen jár/,q);}
+ assert.match((await voiceTurn({utterances:['Gibt es Brennholz für den Badezuber?'],clock})).reply,/^Ja, Brennholz gibt es/);
+ assert.doesNotMatch((await voiceTurn({utterances:['Van fűtés a faházban?'],clock})).reply,/tűzifa/);
+ assert.match((await voiceTurn({utterances:['Van törölköző a dézsához?'],clock})).reply,/törölközőt a dézsához külön nem adunk/);
+});
+test('the central car park is free',async()=>{
+ assert.match((await voiceTurn({utterances:['Horgászni jönnék, hol tudok parkolni?'],clock})).reply,/központi parkolóban hagyja az autóját; ez is ingyenes/);
+});

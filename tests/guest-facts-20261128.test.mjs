@@ -15,7 +15,9 @@ const Q={
  airConditioning:{hu:['Van klíma?','van legkondi a hazban?','Légkondicionáló van?'],de:['Gibt es eine Klimaanlage?','Ist das Haus klimatisiert?'],en:['Is there air conditioning?','Do the cabins have AC?'],si:['Ali je klimatska naprava?','Imate klimo?']},
  supermarket:{hu:['Van a közelben bolt?','Hol lehet élelmiszert vásárolni?','van spar a kozelben'],de:['Gibt es einen Supermarkt in der Nähe?','Wo kann man einkaufen?'],en:['Is there a supermarket nearby?','Where can we buy groceries?'],si:['Ali je v bližini trgovina?','Kje lahko nakupujemo?']},
  buffet:{hu:['Van büfé?','Van étterem?','Hol lehet meleg ételt enni?','Van valami kaja a területen?'],de:['Gibt es ein Restaurant?','Gibt es einen Imbiss mit warmer Küche?'],en:['Is there a restaurant?','Where can we eat hot food?'],si:['Ali je restavracija?','Je na območju bife s toplo hrano?']},
- hotTubExtras:{hu:['A dézsához jár tűzifa?','Kell kaució a dézsához?','Kapunk törölközőt a dézsához?','a dezsahoz van fa?'],de:['Ist beim Badezuber Brennholz dabei?','Gibt es eine Kaution für den Badezuber?'],en:['Is firewood included with the hot tub?','Is there a deposit for the hot tub?'],si:['Ali so pri kadi vključena drva?','Je za masažno kad varščina?']},
+ hotTubExtras:{hu:['Kell kaució a dézsához?','Kapunk törölközőt a dézsához?'],de:['Gibt es eine Kaution für den Badezuber?'],en:['Is there a deposit for the hot tub?'],si:['Je za masažno kad varščina?']},
+ // Owner 2026-12-23: every firewood / fuel / tub-heating question → yes, free with the hot tub.
+ firewood:{hu:['A dézsához jár tűzifa?','a dezsahoz van fa?','Van tűzifa?','Van fűtőanyag a dézsához?','Mivel tudunk tüzelni a dézsához?','Fát kell vinnünk?'],de:['Ist beim Badezuber Brennholz dabei?'],en:['Is firewood included with the hot tub?'],si:['Ali so pri kadi vključena drva?']},
  towelsLinen:{hu:['Van törölköző?','Kell ágyneműt vinni?'],de:['Gibt es Handtücher?','Ist Bettwäsche dabei?'],en:['Are towels provided?','Do we need to bring bed linen?'],si:['Ali so brisače?','Je posteljnina vključena?']},
  quietHours:{hu:['Lehet zenét hallgatni?','Van csendes pihenő?','Szabad bulizni este?'],de:['Ist Musik erlaubt?','Gibt es Ruhezeiten?'],en:['Can we play music?','Are there quiet hours?'],si:['Ali je glasba dovoljena?','Imate nočni mir?']},
  fireCooking:{hu:['Lehet bográcsozni?','Lehet szalonnát sütni?','Hol lehet tüzet rakni?','Van grill?'],de:['Darf man grillen?','Gibt es eine Feuerstelle?'],en:['Can we have a barbecue?','Is there a fire pit?'],si:['Lahko kuhamo v kotličku?','Je na voljo žar?']},
@@ -40,8 +42,8 @@ const Q={
  camping:{hu:['Van kemping?','Lehet sátorozni?','Jöhetünk lakóautóval kempingezni?','Hozhatunk sátrat?','Jöhetünk lakóautóval?'],de:['Gibt es einen Campingplatz?'],en:['Is there a campsite?','Can we come with a tent?'],si:['Ali imate kamp?']},
  lakeDistance:{hu:['Milyen messze van a tópart?','Milyen messze vannak a házak a tótól?','Közel van a ház a vízhez?','Hány méterre van a tó?'],de:['Wie weit ist es bis zum See?','Liegen die Häuser am Seeufer?'],en:['How far are the cabins from the lake?','Is the cabin close to the water?'],si:['Kako daleč je jezero?','Ali so hiške blizu vode?']}
 };
-test('one versioned source: 27 approved facts, four languages, nothing invented',()=>{
- assert.equal(GUEST_FACTS_VERSION,'2026-12-10.1');assert.equal(GUEST_FACTS.length,27);
+test('one versioned source: 28 approved facts, four languages, nothing invented',()=>{
+ assert.equal(GUEST_FACTS_VERSION,'2026-12-23.1');assert.equal(GUEST_FACTS.length,28);
  for(const f of GUEST_FACTS){assert.ok(f.approved,f.id);for(const l of ['hu','de','en','si'])assert.ok(f.text[l],f.id+l);}
  assert.deepEqual(Object.keys(Q).sort(),GUEST_FACTS.map(f=>f.id).sort(),'every fact has questions');
  const hu=guestFactLines('hu').join(' ');

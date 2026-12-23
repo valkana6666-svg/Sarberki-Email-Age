@@ -676,7 +676,7 @@ Phone: +44 7700 912345.`;
   assert.match(draft,/The deposit is due within 7 days of the confirmation; if arrival is at most 14 days away, within 24 hours\./u);
   assert.match(draft,/If you cancel at least 14 days before arrival, the deposit is not forfeited\./u);
   assert.match(draft,/Electricity is charged separately/u);
-  assert.match(draft,/Firewood is provided, you do not need to buy it/u);
+  assert.match(draft,/Yes, there is firewood: it comes free with the hot tub/u);
   assert.match(draft,/Free parking/u);
   assert.match(draft,/18:30/u);
   assert.match(draft,/10:00/u);

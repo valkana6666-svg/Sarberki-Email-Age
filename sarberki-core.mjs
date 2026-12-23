@@ -651,6 +651,8 @@ export function languageFromText(text='',{conservative=false}={}){
     + (/\p{L}(?:hetünk|hatunk|hetnénk|hatnánk|hetek|hatok)(?!\p{L})/iu.test(text)?1:0)
     // Owner 2026-12-21 („van-e kiadó / üres faház”): „Akad még üres ház?” was read as German (ü only).
     + (text.match(/(?<!\p{L})(?:akad|üres\p{L}*|kiadó|szabad\p{L}*|hely(?:\p{L}{0,4})(?!\p{L})|szob[aá]\p{L}*|betel\p{L}*|faház\p{L}*|ház(?!\p{L}))/giu)||[]).length
+    // Owner 2026-12-23 (firewood questions): „Mivel tudunk tüzelni a dézsához?” and „Fát kell vinnünk?” were read as German (ü/á only).
+    + (text.match(/(?<!\p{L})(?:mivel|kell(?:ene)?|tudunk|tudok|kapunk|vinn\p{L}*|hozn\p{L}*|dézs\p{L}*|tüzel\p{L}*|tűzif\p{L}*|fát|fával)(?!\p{L})/giu)||[]).length
     // ő and ű exist only in Hungarian among the supported languages.
     + (/[őű]/iu.test(text)?2:0);
   const deDiacritics=/[äß]/iu.test(text)||huScore===0&&/[öü]/iu.test(text)?2:0;

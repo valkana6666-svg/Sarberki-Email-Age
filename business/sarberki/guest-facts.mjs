@@ -12,7 +12,7 @@ import {BUSINESS} from '../../business-config.mjs';
 import {cabinFactAnswers} from './cabin-descriptions.mjs';
 import {TARIFF_2027} from '../../price-source/yearly-fishing-camping.mjs';
 
-export const GUEST_FACTS_VERSION='2026-12-10.1';
+export const GUEST_FACTS_VERSION='2026-12-23.1';
 const O=BUSINESS.operationalRules;
 const n=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const fee26=O.petFeeHufPerPetPerDay,fee27=O.petFeeHufPerPetPerDay2027;
@@ -60,11 +60,19 @@ export const GUEST_FACTS=Object.freeze([
   ask:/büfé|bufé|bufe(?!\p{L})|étterem|etterem|vendéglő|vendeglo|meleg\s*étel|meleg\s*etel|melegkonyh|hol\s+(?:lehet\s+)?(?:enni|ebédelni|vacsorázni)|ennivaló|kaja|étkezni\s+(?:helyben|a\s+területen)|restaurant|snack\s*bar|buffet|hot\s+(?:food|meals?)|where\s+(?:can\s+we\s+|to\s+)?eat|imbiss|gaststätte|warme\s+küche|warmes\s+essen|restavracij|(?<!\p{L})bife|topl\p{L}*\s+(?:hran|obrok|kuhinj)/iu,
   text:{hu:'Áprilistól októberig a horgásztó területén melegkonyhás büfé-étterem működik.',de:'Von April bis Oktober gibt es auf dem Gelände des Angelsees ein Imbiss-Restaurant mit warmer Küche.',
    en:'From April to October a snack bar and restaurant serving hot food operates on the fishing lake grounds.',si:'Od aprila do oktobra na območju ribnika deluje bife-restavracija s toplo kuhinjo.'}},
+ {id:'firewood',approved:'owner 2026-11-29 (#9 7253709816); owner 2026-12-23: any firewood/fuel/heating question → yes, free with the hot tub',
+  // Owner 2026-12-23: „van-e tűzifa”, „fűtőanyag”, „mivel tudunk fűteni / tüzelni a dézsához” and the like: yes, free.
+  // Heating words count only with the hot tub: „Van fűtés a faházban?” is about the cabin, not firewood.
+  ask:t=>/tűzif|tuzif|fűzif|fuzif|tüzel|tuzel|fűtőanyag|futoanyag|tüzelőanyag|fűtőfa|brennholz|heizmaterial|firewood|(?<!\p{L})fuel(?!\p{L})|drva|kurjav/iu.test(t)||(TUB.test(t)&&/fűt|fut[eé]s|futeni|heiz|heat|(?<!\p{L})wood(?!\p{L})|(?<!\p{L})holz(?!\p{L})|ogrev|kuri/iu.test(t))||(/(?<!\p{L})f[aá](?:t|val|ja)?(?!\p{L})/iu.test(t)&&(TUB.test(t)||/kell|vinn|hozn|hozz|kap(?:unk|ok)|van|biztosít|biztosit|fizet|vásárol|vasarol|megvenni/iu.test(t))),
+  text:{hu:'Igen, tűzifa van: a dézsához ingyenesen jár, nem kell hozni vagy megvásárolni. A tűzrakóhelyhez is biztosítunk tűzifát.',
+   de:'Ja, Brennholz gibt es: Für den Badezuber ist es kostenlos inbegriffen, Sie müssen es weder mitbringen noch kaufen. Auch für die Feuerstelle stellen wir Brennholz bereit.',
+   en:'Yes, there is firewood: it comes free with the hot tub, you do not need to bring or buy any. We also provide firewood for the fire pit.',
+   si:'Da, drva so na voljo: za kad so brezplačna, ni jih treba prinesti ali kupiti. Drva zagotovimo tudi za ognjišče.'}},
  {id:'hotTubExtras',approved:'owner 2026-11-29 (#9 7253709816)',
-  ask:both(TUB,/tűzif|tuzif|(?<!\p{L})f[aá](?:t|val|ja)?(?!\p{L})|fűt|fut[eé]s|törölköz|torolkoz|fürdőruh|furdoruh|köntös|kaució|kaucio|letét|letet|óvadék|firewood|wood|towel|swim\s*(?:suit|wear)|bathrobe|security\s+deposit|deposit|holz|handt[uü]ch|badetuch|bademantel|kaution|drva|brisač|brisac|kopalk|varščin|varscin|kavcij/iu),
-  text:{hu:'A dézsabérlés ára tartalmazza a tűzifát. Fürdőruhát és törölközőt a dézsához külön nem adunk. Kaució nincs.',
-   de:'Im Mietpreis des Badezubers ist das Brennholz enthalten. Badekleidung und Handtücher für den Badezuber stellen wir nicht extra bereit. Eine Kaution gibt es nicht.',
-   en:'The hot tub rental includes the firewood. Swimwear and towels for the hot tub are not provided separately. There is no security deposit.',
+  ask:both(TUB,/törölköz|torolkoz|fürdőruh|furdoruh|köntös|kaució|kaucio|letét|letet|óvadék|towel|swim\s*(?:suit|wear)|bathrobe|security\s+deposit|deposit|handt[uü]ch|badetuch|bademantel|kaution|brisač|brisac|kopalk|varščin|varscin|kavcij/iu),
+  text:{hu:'Fürdőruhát és törölközőt a dézsához külön nem adunk. Kaució nincs.',
+   de:'Badekleidung und Handtücher für den Badezuber stellen wir nicht extra bereit. Eine Kaution gibt es nicht.',
+   en:'Swimwear and towels for the hot tub are not provided separately. There is no security deposit.',
    si:'Najem masažne kadi vključuje drva. Kopalk in brisač za kad posebej ne zagotavljamo. Varščine ni.'}},
  {id:'towelsLinen',approved:'owner 2026-11-29 (#9 7253709816; 11-18)',
   ask:/törölköz|torolkoz|ágynemű|agynemu|ágyhuzat|agyhuzat|huzat|lepedő|lepedo|párnahuzat|towel|bed\s*linen|bedding|sheets|handt[uü]ch|bettwäsche|bettwasche|bettzeug|brisač|brisac|posteljnin|rjuh/iu,
@@ -77,7 +85,7 @@ export const GUEST_FACTS=Object.freeze([
    en:'There are no mandatory quiet hours; music is allowed during the day, after 10 pm please keep the volume moderate.',
    si:'Obveznega časa za počitek ni; čez dan je glasba dovoljena, po 22. uri prosimo za zmerno glasnost.'}},
  {id:'fireCooking',approved:'owner 2026-11-29 (#9 7253709816) – grill grate: not every house, details OPEN (no promise)',
-  ask:t=>/bogrács|bogracs|sütöget|sutoget|szalonn|tűzrak|tuzrak|tábortűz|tabortuz|(?<!\p{L})tüzet|(?<!\p{L})tuzet|grill|tűzif|tuzif|fűzif|fuzif|kesselgulasch|kessel|lagerfeuer|feuerstelle|grillen|brennholz|campfire|fire\s*pit|bonfire|bbq|barbecue|firewood|cauldron|kotliček|kotlicek|kotličk|kotlick|ognjišč|ognjisc|taborn|žar(?!\p{L})|zar(?!\p{L})|piknik/iu.test(t)||(/drva/iu.test(t)&&!TUB.test(t)),
+  ask:t=>/bogrács|bogracs|sütöget|sutoget|szalonn|tűzrak|tuzrak|tábortűz|tabortuz|(?<!\p{L})tüzet|(?<!\p{L})tuzet|grill|kesselgulasch|kessel|lagerfeuer|feuerstelle|grillen|campfire|fire\s*pit|bonfire|bbq|barbecue|cauldron|kotliček|kotlicek|kotličk|kotlick|ognjišč|ognjisc|taborn|žar(?!\p{L})|zar(?!\p{L})|piknik/iu.test(t),
   text:{hu:'Bográcsozni és sütögetni a házak melletti kijelölt tűzrakóhelyen lehet. Tűzifát biztosítunk, nem kell megvásárolni; saját fát is lehet hozni, de nem javasoljuk. Grillrács nem minden háznál van; ha szükséges, kérjük, jelezze előre, munkatársunk pontosítja.',
    de:'Kesselgulasch kochen und grillen kann man an der ausgewiesenen Feuerstelle neben den Häusern. Brennholz stellen wir bereit, es muss nicht gekauft werden; eigenes Holz darf mitgebracht werden, wir empfehlen es aber nicht. Einen Grillrost gibt es nicht bei jedem Haus; bitte melden Sie es vorher, unser Team klärt das.',
    en:'You can cook in a cauldron and barbecue at the designated fire pit next to the houses. Firewood is provided, you do not need to buy it; you may bring your own wood, but we do not recommend it. Not every house has a grill grate; if you need one, please let us know in advance and our team will check.',
@@ -94,12 +102,12 @@ export const GUEST_FACTS=Object.freeze([
    de:'Föhn, Bügeleisen und Bügelbrett gibt es nicht. Waschmaschine und Geschirrspüler gibt es nur im VIP-Haus, in den anderen Häusern nicht; auf besonderen Wunsch können wir in unserer eigenen Wäscherei waschen.',
    en:'There is no hair dryer, iron or ironing board. Only the VIP cabin has a washing machine and a dishwasher, the other houses do not; on special request we can do laundry in our own laundry room.',
    si:'Sušilnika za lase, likalnika in likalne deske ni. Pralni in pomivalni stroj ima le hiška VIP, druge hiške ne; na posebno željo lahko operemo v naši pralnici.'}},
- {id:'parking',approved:'owner 2026-11-29 (#9 7253709816); central car park by the entrance, only staying guests drive in: owner 2026-12-23',
+ {id:'parking',approved:'owner 2026-11-29 (#9 7253709816); central car park by the entrance, only staying guests drive in, central car park free: owner 2026-12-23',
   ask:/parkol|parkoló|(?<!\p{L})autó|(?<!\p{L})auto(?!m)|kocsi|gépkocsi|parking|(?<!\p{L})park(?!\p{L})|parkpl|(?<!\p{L})cars?(?!\p{L})|vehicle|parkplatz|stellpl|parkir|avtomobil|(?<!\p{L})avto/iu,
-  text:{hu:'Szállóvendégeknek ingyenes parkolás: az osztott házak 2 fős apartmanjaihoz 1-1 autó, a 4 fős apartmanhoz 2 autó, minden más házhoz 3 autó. Autóval csak a szállóvendégek hajthatnak be a tó területére. Aki nem lakik nálunk – horgászni, a büfébe vagy sétálni jön –, a tó bejárata melletti központi parkolóban hagyja az autóját.',
-   de:'Kostenloses Parken für Übernachtungsgäste: für die 2-Personen-Apartments der geteilten Häuser je 1 Auto, für das 4-Personen-Apartment 2 Autos, sonst 3 Autos pro Haus. Mit dem Auto dürfen nur Übernachtungsgäste auf das Seegelände fahren. Wer nicht bei uns wohnt – zum Angeln, zum Imbiss oder zum Spazieren –, parkt auf dem zentralen Parkplatz neben dem Eingang zum See.',
-   en:'Free parking for overnight guests: 1 car each for the 2-person apartments of the split houses, 2 cars for the 4-person apartment, and 3 cars for each of the other houses. Only overnight guests may drive onto the lake grounds. Anyone not staying with us – anglers, visitors to the buffet or walkers – parks in the central car park next to the lake entrance.',
-   si:'Brezplačno parkiranje za nočitvene goste: za 2-osebna apartmaja v deljenih hiškah po 1 avto, za 4-osebni apartma 2 avta, za ostale hiške pa po 3 avte. Z avtom smejo na območje jezera le nočitveni gostje. Kdor ne biva pri nas – ribiči, obiskovalci bifeja ali sprehajalci –, parkira na osrednjem parkirišču ob vhodu k jezeru.'}},
+  text:{hu:'Szállóvendégeknek ingyenes parkolás: az osztott házak 2 fős apartmanjaihoz 1-1 autó, a 4 fős apartmanhoz 2 autó, minden más házhoz 3 autó. Autóval csak a szállóvendégek hajthatnak be a tó területére. Aki nem lakik nálunk – horgászni, a büfébe vagy sétálni jön –, a tó bejárata melletti központi parkolóban hagyja az autóját; ez is ingyenes.',
+   de:'Kostenloses Parken für Übernachtungsgäste: für die 2-Personen-Apartments der geteilten Häuser je 1 Auto, für das 4-Personen-Apartment 2 Autos, sonst 3 Autos pro Haus. Mit dem Auto dürfen nur Übernachtungsgäste auf das Seegelände fahren. Wer nicht bei uns wohnt – zum Angeln, zum Imbiss oder zum Spazieren –, parkt auf dem zentralen Parkplatz neben dem Eingang zum See; auch dieser ist kostenlos.',
+   en:'Free parking for overnight guests: 1 car each for the 2-person apartments of the split houses, 2 cars for the 4-person apartment, and 3 cars for each of the other houses. Only overnight guests may drive onto the lake grounds. Anyone not staying with us – anglers, visitors to the buffet or walkers – parks in the central car park next to the lake entrance, which is also free.',
+   si:'Brezplačno parkiranje za nočitvene goste: za 2-osebna apartmaja v deljenih hiškah po 1 avto, za 4-osebni apartma 2 avta, za ostale hiške pa po 3 avte. Z avtom smejo na območje jezera le nočitveni gostje. Kdor ne biva pri nas – ribiči, obiskovalci bifeja ali sprehajalci –, parkira na osrednjem parkirišču ob vhodu k jezeru, ki je prav tako brezplačno.'}},
  {id:'evCharging',approved:'owner 2026-11-29 (#9 7253709816) – no other charging promised',
   ask:/töltő|tolto(?!\p{L})|tölteni|tolteni|elektromos\s*autó|elektromos\s*auto|villanyautó|villanyauto|e-?autó|e-?auto(?!m)|\bev(?!\p{L})|electric\s*(?:car|vehicle)|charg(?:er|ing)|ladestation|ladesäule|wallbox|elektroauto|e-?auto|polnil|električn\p{L}*\s+(?:avt|vozil)/iu,
   text:{hu:'Elektromos autók töltésére külön töltő nincs.',de:'Eine Ladestation für Elektroautos gibt es nicht.',en:'There is no dedicated charger for electric cars.',si:'Posebne polnilnice za električne avtomobile ni.'}},
