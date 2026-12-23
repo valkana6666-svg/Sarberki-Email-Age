@@ -1,4 +1,4 @@
-import {isModificationRequest} from './cancellation-request.mjs';
+import {isModificationRequest,isCancellationRequest} from './cancellation-request.mjs';
 import {evaluateCentralInquiry} from './central-inquiry-decision.mjs';
 import {buildCentralReply} from '../central-reply.mjs';
 import {capacityOptionText,replyQuestions,stayCancellationFromText,replySummary,hotTubSentence,requestFlagsFromText,pierPreferenceFromText} from '../sarberki-core.mjs';
@@ -98,7 +98,7 @@ function renderEmailDecision(decision,original,language){
  const f=decision.facts;
  // An explicit stay cancellation gets the existing approved acknowledgement, not booking questions.
  // The decision, facts and safety flags are unchanged; a human still reviews before anything is sent.
- if(stayCancellationFromText(original))return buildCentralReply({language,original,intent:'cancellation_request'});
+ if(isCancellationRequest(original))return buildCentralReply({language,original,intent:'cancellation_request'});
  // Owner 2026-12-22: a change to an existing booking without new dates („3 helyett 4 fő jönne”) gets the approved
  // „change request received” acknowledgement, not booking questions; with new dates the normal recalculation stays.
  if(isModificationRequest(original)&&!f.dates)return buildCentralReply({language,original,intent:'modification_request'});
