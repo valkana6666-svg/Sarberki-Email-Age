@@ -82,7 +82,7 @@ test('multi-turn: a FAQ question inside a stay keeps the stay; the e-mail with a
  const before=chat.snapshot(),r=chat.reply('Van mosógép?');
  assert.ok(r.text.includes(guestFact('appliancesLaundry','hu')));assert.deepEqual(chat.snapshot(),before,'stay facts unchanged');
  const mail=buildEmailInquiryDraft({message:'Deluxe 2027. június 10-13, 2 felnőtt. Van wifi? Hány autóval jöhetünk?',language:'hu',now:clock()}).text;
- assert.match(mail,/Kiegészítő információk[\s\S]*Központi Wi-Fi van[\s\S]*Ingyenes parkolás/);assert.doesNotMatch(mail,/Horgászat\nKözponti/);
+ assert.match(mail,/Kiegészítő információk[\s\S]*Központi Wi-Fi van[\s\S]*ingyenes parkolás/);assert.doesNotMatch(mail,/Horgászat\nKözponti/);
 });
 test('phone wording: distance and amounts said in words',()=>{
  assert.equal(speakable(guestFact('supermarket','hu'),700,'hu'),'A horgásztótól egy kilométeren belül SPAR szupermarket található.');

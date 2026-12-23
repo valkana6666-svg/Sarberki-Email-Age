@@ -20,7 +20,7 @@ test('e-mail follow-up: the questions of the newest guest message are answered (
  const options=serverInquiryOptions({tenantId:'sarberki',caseId:'tm-1',data},clock());
  assert.match(options.message,/kutyát/);
  const text=buildEmailInquiryDraft(options).text;
- assert.match(text,/Kisállat előzetes egyeztetéssel hozható.*2026-ban 2 000 Ft, 2027-ben 2 100 Ft állatonként és naponta/);assert.match(text,/Ingyenes parkolás/);
+ assert.match(text,/Kisállat előzetes egyeztetéssel hozható.*2026-ban 2 000 Ft, 2027-ben 2 100 Ft állatonként és naponta/);assert.match(text,/ingyenes parkolás/);
  assert.match(text,/2027\.06\.26\. és 2027\.06\.28\./);
 });
 

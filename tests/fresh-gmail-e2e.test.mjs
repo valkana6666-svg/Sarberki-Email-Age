@@ -72,7 +72,7 @@ Milyen lehetőségek vannak erre az időpontra, és mik a horgászat feltételei
 Üdvözlettel,
 Teszt Vendég`,
     language:'hu',arrival:'2026-10-09',departure:'2026-10-13',
-    parking:/Ingyenes parkolás/u,
+    parking:/ingyenes parkolás/u,
     fishing:/állami horgászjegy/u,
     childQuestion:/érkezik-e gyermek/u
   },

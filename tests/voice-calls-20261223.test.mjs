@@ -30,5 +30,5 @@ test('a goodbye gets a goodbye; a plain greeting does not',async()=>{
 });
 test('the central car park by the lake entrance is named (owner 2026-12-23)',async()=>{
  const r=await voiceTurn({utterances:['Parkolás. Hogy lehet parkolni?','Van központi parkoló a tó területén kívül?'],clock});
- assert.match(r.reply,/A tó bejárata mellett központi parkoló is van\./);
+ assert.match(r.reply,/csak a szállóvendégek hajthatnak be/);assert.match(r.reply,/bejárata melletti központi parkolóban/);
 });
