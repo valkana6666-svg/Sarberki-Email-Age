@@ -12,7 +12,7 @@ import {BUSINESS} from '../../business-config.mjs';
 import {cabinFactAnswers} from './cabin-descriptions.mjs';
 import {TARIFF_2027} from '../../price-source/yearly-fishing-camping.mjs';
 
-export const GUEST_FACTS_VERSION='2026-12-23.1';
+export const GUEST_FACTS_VERSION='2026-12-23.2';
 const O=BUSINESS.operationalRules;
 const n=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const fee26=O.petFeeHufPerPetPerDay,fee27=O.petFeeHufPerPetPerDay2027;
@@ -50,6 +50,13 @@ export const GUEST_FACTS=Object.freeze([
  {id:'airConditioning',approved:'owner 2026-11-29 (#9 7253709816; 11-28, 11-18)',
   ask:/klím|klima(?!t)|légkond|legkond|légkondi|air[\s-]*con|a\/c|klimaanlage|klimatisier|klimatsk|klimo|(?<!\p{L})ac(?!\p{L})|hűvös\s+(?:a\s+)?ház|meleg\s+(?:lesz\s+)?(?:a\s+)?(?:házban|szobában)/iu,
   text:{hu:'Van klíma.',de:'Es gibt eine Klimaanlage.',en:'There is air conditioning.',si:'Na voljo je klimatska naprava.'}},
+ {id:'cabinHeating',approved:'owner 2026-12-23: heating with the air conditioning plus built-in electric heating panels',
+  // Cabin heating, not the hot tub (heating words with the hot tub → firewood); fuel/firewood words stay with firewood.
+  ask:t=>!TUB.test(t)&&!/tűzif|tuzif|tüzel|tuzel|fűtőanyag|futoanyag|brennholz|firewood|fuel|drva/iu.test(t)&&/fűt|fut[eé]s|futheto|futeni|fűtőtest|radiátor|radiator|hideg\p{L}*[^.?!]*(?:ház|haz|szob|faház)|(?:ház|haz|szob)\p{L}*[^.?!]*hideg|(?<!\p{L})heat(?:ing|ed|er)?(?!\p{L})|heiz|beheizt|warm\s+im\s+winter|ogrev|ogrevan|grelec|grelnik|kurjav/iu.test(t),
+  text:{hu:'A faházakban klímával lehet fűteni, és beépített elektromos fűtőpanelek is vannak.',
+   de:'Die Häuser lassen sich mit der Klimaanlage heizen, außerdem gibt es eingebaute elektrische Heizpaneele.',
+   en:'The cabins can be heated with the air conditioning, and there are built-in electric heating panels as well.',
+   si:'Hiške se lahko ogrevajo s klimatsko napravo, na voljo pa so tudi vgrajeni električni grelni paneli.'}},
  {id:'supermarket',approved:'owner 2026-11-28 (#9 7246381404)',
   // Owner's call 2026-12-08: „milyen horgászjegyeket lehet vásárolni?” got the SPAR line – „vásárolni” means a shop only
   // when no ticket or pass is named.
