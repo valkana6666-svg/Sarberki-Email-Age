@@ -28,3 +28,7 @@ test('a goodbye gets a goodbye; a plain greeting does not',async()=>{
  assert.equal((await voiceTurn({utterances:['Danke, auf Wiederhören!'],clock})).reply,'Vielen Dank für Ihren Anruf! Auf Wiederhören!');
  assert.notEqual((await voiceTurn({utterances:['Szia, szeretnék foglalni'],clock})).source,'goodbye');
 });
+test('the central car park by the lake entrance is named (owner 2026-12-23)',async()=>{
+ const r=await voiceTurn({utterances:['Parkolás. Hogy lehet parkolni?','Van központi parkoló a tó területén kívül?'],clock});
+ assert.match(r.reply,/A tó bejárata mellett központi parkoló is van\./);
+});
