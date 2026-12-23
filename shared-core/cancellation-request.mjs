@@ -50,9 +50,9 @@ const SHIFT=/(?<!\p{L})(?:később|kesobb|korábban|korabban|hamarabb|előbb|elo
 // dates?”); a longer stay („Még egy éjszakát maradnánk”, „podaljšati bivanje”); a different party size („Eggyel többen
 // leszünk”). A new date given at once („Módosítanám a dátumot július 12-re”) is the guest correcting a new stay.
 // „Hánykor lehet legkésőbb érkezni?” and „Késő este érkeznénk” are not changes.
-const SHIFT2=/(?<!\p{L})(?:később|kesobb|korábban|korabban|hamarabb|előbb|elobb|later|earlier|early|später|spaeter|früher|frueher|kasneje|prej|pozneje|back)(?!\p{L})/iu;
-const DAY_AMOUNT=/(?<!\p{L})(?:(?:egy|két|ket|három|harom|\d)\s*(?:nappal|éjszakával|ejszakaval|héttel|hettel)|(?:a|one|two|three|\d)\s+(?:day|night|week)s?|(?:einen|ein|eine|zwei|drei|\d)\s+(?:tag|tage|nacht|nächte|woche)|(?:en|eno|dva|dve|tri|\d)?\s*(?:dan|dni|noč|noci|teden))(?!\p{L})/iu;
-const STAY_VERB=/(?:érkez|erkez|jön|jon|jöv|jov|kezd|men|távoz|tavoz|indul|marad)(?:n\p{L}*|ü\p{L}*|u\p{L}*|ek|ök|em)(?!\p{L})|(?<!\p{L})(?:arriv\p{L}*|come|coming|leave|leaving|depart\p{L}*|check\s*(?:in|out)|start|anreis\p{L}*|abreis\p{L}*|komm\p{L}*|ankomm\p{L}*|prišl\p{L}*|prisl\p{L}*|prišel|pridem\p{L}*|odpotoval\p{L}*|odšl\p{L}*|ostal\p{L}*)/iu;
+const SHIFT2=/(?<!\p{L})(?:később|kesobb|későbbre|kesobbre|korábban|korabban|korábbra|korabbra|hamarabb|előbb|elobb|előbbre|elobbre|tovább|tovabb|longer|länger|dlje|later|earlier|early|später|spaeter|früher|frueher|kasneje|prej|pozneje|back)(?!\p{L})/iu;
+const DAY_AMOUNT=/(?<!\p{L})(?:(?:egy|két|ket|kettő|három|harom|négy|negy|öt|hat|\d+)\s*(?:nappal|éjszakával|ejszakaval|héttel|hettel)|(?:a|one|two|three|\d)\s+(?:day|night|week)s?|(?:einen|ein|eine|zwei|drei|\d)\s+(?:tag|tage|nacht|nächte|woche)|(?:en|eno|dva|dve|tri|\d)?\s*(?:dan|dni|noč|noci|teden))(?!\p{L})/iu;
+const STAY_VERB=/(?:érkez|erkez|jön|jon|jöv|jov|kezd|men|távoz|tavoz|indul|marad|ten|tesz|teh|tegy|hoz|rak)(?:n\p{L}*|ü\p{L}*|u\p{L}*|ek|ök|em)(?!\p{L})|(?<!\p{L})(?:arriv\p{L}*|come|coming|leave|leaving|depart\p{L}*|check\s*(?:in|out)|start|anreis\p{L}*|abreis\p{L}*|komm\p{L}*|ankomm\p{L}*|prišl\p{L}*|prisl\p{L}*|prišel|pridem\p{L}*|odpotoval\p{L}*|odšl\p{L}*|ostal\p{L}*)/iu;
 const DATE_WORD=/(?:időpont\p{L}*|idopont\p{L}*|dátum\p{L}*|datum\p{L}*|(?<!\p{L})dates?(?!\p{L})|érkezés\p{L}*|erkezes\p{L}*|távozás\p{L}*|tavozas\p{L}*|(?<!\p{L})anreise|abreise|termin\p{L}*)/iu;
 const EXTEND=/(?<!\p{L})(?:meghosszabbít\p{L}*|meghosszabbit\p{L}*|hosszabbít\p{L}*|hosszabbit\p{L}*|extend\p{L}*|verlänger\p{L}*|verlaenger\p{L}*|podaljš\p{L}*|podaljs\p{L}*)|még\s+(?:egy|1)\s+éjszak\p{L}*|meg\s+(?:egy|1)\s+ejszak\p{L}*|tovább\s+marad\p{L}*|(?:(?:one|1)\s+more|another|an\s+extra)\s+night|stay\s+longer|(?:nacht|nächte|tag|tage)\s+länger|länger\s+bleiben|(?:noč|dan)\s+dlje|dlje\s+ostal\p{L}*|(?:noč|nočitev)\s+več/iu;
 const PARTY_CHANGE=/eggyel\s+(?:többen|tobben|kevesebben)|(?:többen|tobben|kevesebben)\s+(?:leszünk|leszunk|jönnénk|jonnenk|jövünk|jovunk|érkezünk|érkeznénk)|(?:one|1)\s+(?:more|less|fewer)\s+(?:person|guest|adult|child)|(?:eine|ein)\s+person\s+(?:mehr|weniger)|ena\s+oseba\s+(?:več|manj)/iu;
@@ -66,10 +66,10 @@ export function isModificationRequest(text){
 const VALID='A lemondás munkatársunk visszaigazolásával érvényes.';
 export const CANCEL_TEXT={
  // Chat with the contact form below the message.
- chatForm:{hu:'Megkaptuk a lemondási kérését. A lemondást munkatársunk intézi: kérjük, adja meg alább a nevét és a telefonszámát vagy az e-mail-címét, és felvesszük Önnel a kapcsolatot. '+VALID,
-  de:'Wir haben Ihren Stornierungswunsch erhalten. Die Stornierung erledigt unser Team: Bitte geben Sie unten Ihren Namen und Ihre Telefonnummer oder E-Mail-Adresse an, wir melden uns bei Ihnen. Die Stornierung gilt erst nach unserer Bestätigung.',
-  en:'We have received your cancellation request. Our team handles cancellations: please enter your name and your phone number or e-mail address below, and we will contact you. The cancellation is valid once our team confirms it.',
-  si:'Prejeli smo vašo zahtevo za odpoved. Odpoved uredi naša ekipa: spodaj vpišite svoje ime in telefonsko številko ali e-poštni naslov, pa vas bomo kontaktirali. Odpoved velja šele po potrditvi naše ekipe.'},
+ chatForm:{hu:'Megkaptuk a lemondási kérését. A lemondást munkatársunk intézi: kérjük, adja meg alább azt a nevet és e-mail-címet, amellyel a foglalás készült, így megtaláljuk a foglalását, és felvesszük Önnel a kapcsolatot. '+VALID,
+  de:'Wir haben Ihren Stornierungswunsch erhalten. Die Stornierung erledigt unser Team: Bitte geben Sie unten den Namen und die E-Mail-Adresse an, mit denen gebucht wurde – so finden wir Ihre Buchung und melden uns bei Ihnen. Die Stornierung gilt erst nach unserer Bestätigung.',
+  en:'We have received your cancellation request. Our team handles cancellations: please enter below the name and e-mail address the booking was made with, so we can find your booking and contact you. The cancellation is valid once our team confirms it.',
+  si:'Prejeli smo vašo zahtevo za odpoved. Odpoved uredi naša ekipa: spodaj vpišite ime in e-poštni naslov, s katerima je bila rezervacija opravljena, da najdemo vašo rezervacijo in vas kontaktiramo. Odpoved velja šele po potrditvi naše ekipe.'},
  // Chat without the request service, or the phone without the saving switch: the guest is told how to reach the staff.
  noForm:{hu:'A lemondást munkatársunk intézi. Kérjük, írja meg a lemondási kérését e-mailben a foglaló nevével és a foglalás dátumával, vagy hívjon minket. '+VALID,
   de:'Die Stornierung erledigt unser Team. Bitte senden Sie Ihren Stornierungswunsch per E-Mail mit dem Namen der Buchung und dem Reisedatum, oder rufen Sie uns an. Die Stornierung gilt erst nach unserer Bestätigung.',
@@ -80,7 +80,11 @@ export const CANCEL_TEXT={
   en:'Thank you, your cancellation request has been passed to our team, who will contact you soon. The cancellation is valid once our team confirms it.',
   si:'Hvala, vašo zahtevo za odpoved smo posredovali naši ekipi, ki vas bo kmalu kontaktirala. Odpoved velja šele po potrditvi naše ekipe.'},
  formTitle:{hu:'Lemondási kérés',de:'Stornierungswunsch',en:'Cancellation request',si:'Zahteva za odpoved'},
- formEmail:{hu:'E-mail-cím',de:'E-Mail-Adresse',en:'E-mail address',si:'E-poštni naslov'},
+ // Owner 2026-12-23: the name and e-mail the booking was made with (the staff find the booking by them); phone optional.
+ formName:{hu:'Név, amelyre a foglalás szól',de:'Name, auf den gebucht wurde',en:'Name the booking is under',si:'Ime, na katero je rezervacija'},
+ formEmail:{hu:'E-mail-cím, amellyel foglalt',de:'E-Mail-Adresse der Buchung',en:'E-mail address used for the booking',si:'E-poštni naslov rezervacije'},
+ formPhone:{hu:'Telefonszám (nem kötelező)',de:'Telefonnummer (optional)',en:'Phone number (optional)',si:'Telefonska številka (neobvezno)'},
+ needBooking:{hu:'Kérjük, adja meg a nevet és az e-mail-címet, amellyel a foglalás készült.',de:'Bitte geben Sie den Namen und die E-Mail-Adresse der Buchung an.',en:'Please enter the name and e-mail address the booking was made with.',si:'Prosimo, vpišite ime in e-poštni naslov rezervacije.'},
  formSend:{hu:'Lemondási kérés elküldése',de:'Stornierungswunsch senden',en:'Send cancellation request',si:'Pošlji zahtevo za odpoved'},
  // Phone, when the request cannot be saved here (saving switch off): the caller is told to write.
  phoneNoSave:{hu:'A lemondást munkatársunk intézi. Kérem, írja meg a lemondási kérését e-mailben a foglaló nevével és a foglalás dátumával. '+VALID,
@@ -99,10 +103,10 @@ export const CANCEL_TEXT={
 };
 const MVALID='A módosítás munkatársunk visszaigazolásával érvényes.';
 export const MODIFY_TEXT={
- chatForm:{hu:'Megkaptuk a foglalás módosítására vonatkozó kérését. A módosítást munkatársunk intézi: kérjük, adja meg alább a nevét és a telefonszámát vagy az e-mail-címét, és felvesszük Önnel a kapcsolatot. '+MVALID,
-  de:'Wir haben Ihren Änderungswunsch erhalten. Buchungsänderungen erledigt unser Team: Bitte geben Sie unten Ihren Namen und Ihre Telefonnummer oder E-Mail-Adresse an, wir melden uns bei Ihnen. Die Änderung gilt erst nach unserer Bestätigung.',
-  en:'We have received your request to change your booking. Our team handles booking changes: please enter your name and your phone number or e-mail address below, and we will contact you. The change is valid once our team confirms it.',
-  si:'Prejeli smo vašo zahtevo za spremembo rezervacije. Spremembe uredi naša ekipa: spodaj vpišite svoje ime in telefonsko številko ali e-poštni naslov, pa vas bomo kontaktirali. Sprememba velja šele po potrditvi naše ekipe.'},
+ chatForm:{hu:'Megkaptuk a foglalás módosítására vonatkozó kérését. A módosítást munkatársunk intézi: kérjük, adja meg alább azt a nevet és e-mail-címet, amellyel a foglalás készült, így megtaláljuk a foglalását, és felvesszük Önnel a kapcsolatot. '+MVALID,
+  de:'Wir haben Ihren Änderungswunsch erhalten. Buchungsänderungen erledigt unser Team: Bitte geben Sie unten den Namen und die E-Mail-Adresse an, mit denen gebucht wurde – so finden wir Ihre Buchung und melden uns bei Ihnen. Die Änderung gilt erst nach unserer Bestätigung.',
+  en:'We have received your request to change your booking. Our team handles booking changes: please enter below the name and e-mail address the booking was made with, so we can find your booking and contact you. The change is valid once our team confirms it.',
+  si:'Prejeli smo vašo zahtevo za spremembo rezervacije. Spremembe uredi naša ekipa: spodaj vpišite ime in e-poštni naslov, s katerima je bila rezervacija opravljena, da najdemo vašo rezervacijo in vas kontaktiramo. Sprememba velja šele po potrditvi naše ekipe.'},
  noForm:{hu:'A foglalás módosítását munkatársunk intézi. Kérjük, írja meg e-mailben a foglaló nevével, a foglalás dátumával és a kívánt változtatással, vagy hívjon minket. '+MVALID,
   de:'Buchungsänderungen erledigt unser Team. Bitte senden Sie uns per E-Mail den Namen der Buchung, das Reisedatum und die gewünschte Änderung, oder rufen Sie uns an. Die Änderung gilt erst nach unserer Bestätigung.',
   en:'Our team handles booking changes. Please e-mail us the booking name, the dates and the change you would like, or give us a call. The change is valid once our team confirms it.',
@@ -112,7 +116,7 @@ export const MODIFY_TEXT={
   en:'Thank you, your change request has been passed to our team, who will contact you soon. The change is valid once our team confirms it.',
   si:'Hvala, vašo zahtevo za spremembo smo posredovali naši ekipi, ki vas bo kmalu kontaktirala. Sprememba velja šele po potrditvi naše ekipe.'},
  formTitle:{hu:'Foglalás módosítása',de:'Änderungswunsch',en:'Booking change request',si:'Zahteva za spremembo'},
- formEmail:CANCEL_TEXT.formEmail,
+ formName:CANCEL_TEXT.formName,formEmail:CANCEL_TEXT.formEmail,formPhone:CANCEL_TEXT.formPhone,needBooking:CANCEL_TEXT.needBooking,
  formSend:{hu:'Módosítási kérés elküldése',de:'Änderungswunsch senden',en:'Send change request',si:'Pošlji zahtevo za spremembo'},
  phoneNoSave:{hu:'A foglalás módosítását munkatársunk intézi. Kérem, írja meg e-mailben a foglaló nevével, a foglalás dátumával és a kívánt változtatással. '+MVALID,
   de:'Buchungsänderungen erledigt unser Team. Bitte senden Sie uns per E-Mail den Namen der Buchung, das Reisedatum und die gewünschte Änderung. Die Änderung gilt erst nach unserer Bestätigung.',
@@ -146,4 +150,40 @@ export async function voiceCancellation({phone,conversationId,language='hu',crea
  }catch(error){
   return error?.code==='ALREADY_RECORDED'?{ok:true,status:'ALREADY_SAVED',reply:T('phoneSaved',l)}:{ok:false,status:'FAILED',reply:T('phoneFailed',l)};
  }
+}
+
+// Owner 2026-12-23: the requested change in numbers, for the staff (daily view, Pushover): how many days, which way and
+// which part of the stay – „Egy nappal később érkeznénk” → arrival +1; „3 nappal tovább maradnánk” → departure +3;
+// „Egy héttel későbbre tennénk” → the whole stay +7. Null when the words do not say it clearly; the staff read the request.
+const NUM={egy:1,one:1,a:1,an:1,ein:1,einen:1,eine:1,en:1,eno:1,két:2,ket:2,kettő:2,two:2,zwei:2,dva:2,dve:2,három:3,harom:3,three:3,drei:3,tri:3,négy:4,negy:4,four:4,vier:4,öt:5,five:5,fünf:5,hat:6,six:6,sechs:6};
+const AMOUNT=/(?<!\p{L})(\d{1,2}|egy|két|ket|kettő|három|harom|négy|negy|öt|hat|one|a|an|two|three|four|five|six|ein|einen|eine|zwei|drei|vier|fünf|sechs|en|eno|dva|dve|tri)\s*(nappal|nap|éjszakával|ejszakaval|éjszaká\p{L}*|ejszaka\p{L}*|héttel|hettel|days?|nights?|weeks?|tag|tage|tagen|nacht|nächte|woche|wochen|dan|dni|noč|noči|teden|tedna)(?!\p{L})/iu;
+const LATER=/(?<!\p{L})(?:később|kesobb|későbbre|kesobbre|tovább|tovabb|later|longer|back|postpone\p{L}*|später|spaeter|länger|kasneje|pozneje|dlje)(?!\p{L})|még\s+(?:egy|1|\d)|one\s+more|another|an\s+extra|extend\p{L}*|verlänger\p{L}*|podaljš\p{L}*|meghosszabb\p{L}*/iu;
+const EARLIER=/(?<!\p{L})(?:korábban|korabban|korábbra|korabbra|hamarabb|előbb|elobb|előbbre|elobbre|earlier|early|früher|frueher|prej)(?!\p{L})/iu;
+const EXTEND_PART=/tovább\s+(?:\p{L}+\s+)?marad|tovabb\s+(?:\p{L}+\s+)?marad|marad\p{L}*\s+tovább|még\s+(?:egy|1|\d+)\s+éjszak|one\s+more\s+night|another\s+night|an\s+extra\s+night|stay\s+longer|extend|verlänger|länger\s+bleiben|(?:nacht|nächte|tag|tage)\s+länger|podaljš|dlje|meghosszabb/iu;
+const DEPART_PART=/hazamen\p{L}*|(?<!\p{L})men\p{L}*\s+haza|haza\s+(?:\p{L}+\s+)?men\p{L}*|távoz\p{L}*|tavoz\p{L}*|elutaz\p{L}*|(?<!\p{L})(?:leave|leaving|depart\p{L}*|check\s*out|abreis\p{L}*|odpotoval\p{L}*|odšl\p{L}*|odide\p{L}*)(?!\p{L})/iu;
+// „3 nappal később szeretnénk menni” = we go TO you later (arrival); „hazamennénk” = going home (departure).
+const ARRIVE_PART=/(?<!\p{L})men(?:ni|nénk|nék|jünk|ünk|nek)(?!\p{L})|érkez\p{L}*|erkez\p{L}*|(?<!\p{L})(?:jön|jönn|jöv|jon|jov)\p{L}*|kezd\p{L}*|(?<!\p{L})(?:arriv\p{L}*|come|coming|check\s*in|start\p{L}*|anreis\p{L}*|ankomm\p{L}*|komm\p{L}*|prišl\p{L}*|prisl\p{L}*|pridem\p{L}*)(?!\p{L})/iu;
+export function requestedShift(text){
+ const t=String(text||'').replace(/\s+/g,' ');
+ const m=AMOUNT.exec(t)||/(?<!\p{L})()(dan|noč)(?!\p{L})/iu.exec(t);if(!m)return null;
+ const n=!m[1]?1:/^\d+$/.test(m[1])?Number(m[1]):NUM[m[1].toLowerCase()];
+ const week=/^(?:hét|het|week|woche|teden|tedn)/iu.test(m[2]);
+ const days=n*(week?7:1);if(!Number.isInteger(days)||days<1||days>60)return null;
+ const later=LATER.test(t),earlier=EARLIER.test(t);if(later===earlier)return null;
+ const part=EXTEND_PART.test(t)?'departure':DEPART_PART.test(t)?'departure':ARRIVE_PART.test(t)?'arrival':'whole';
+ return {days:later?days:-days,part};
+}
+const PART_HU={arrival:'érkezés',departure:'távozás',whole:'a teljes foglalás'};
+export function shiftText(shift){
+ if(!shift)return '';
+ const d=Math.abs(shift.days),dir=shift.days>0?'később':'korábban';
+ return `${PART_HU[shift.part]} ${d%7===0&&d>=7?d/7+' héttel':d+' nappal'} ${dir}`+(shift.part==='departure'&&shift.days>0?' (hosszabbítás)':shift.part==='departure'?' (rövidítés)':'');
+}
+// A booking's dates moved by the shift (YYYY-MM-DD); null when not computable.
+export function shiftedDates({arrival,departure}={},shift){
+ const ok=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''));
+ if(!shift||!ok(arrival)||!ok(departure))return null;
+ const add=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+ const a=shift.part==='departure'?arrival:add(arrival,shift.days),dep=shift.part==='arrival'?departure:add(departure,shift.days);
+ return a<dep?{arrival:a,departure:dep}:null;
 }

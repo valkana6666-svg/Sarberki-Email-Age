@@ -21,5 +21,5 @@ test('Previo booking note and deposit alerts carry the case; the callers pass it
  assert.match(readFileSync('netlify/functions/chat-intake.mjs','utf8'),/jóváhagyás a napi kezelőben\.',created\?\.caseId,site\)/);
  assert.match(readFileSync('netlify/functions/intake.mjs','utf8'),/notifyOperator\(env,fetchImpl,input\.channel,'',caseId\)/);
  assert.equal((readFileSync('netlify/functions/voice-request.mjs','utf8').match(/\(extra,caseId\)=>notifyOperator\(env,fetchImpl,'phone',extra,caseId\)/g)||[]).length,2);
- assert.match(readFileSync('napi-kezelo/napi.mjs','utf8'),/openCase\(id\)\.then\(\(\)=>\{const d=el\('case-detail'\);if\(!d\.hidden\)d\.scrollIntoView/);
+ assert.match(readFileSync('napi-kezelo/napi.mjs','utf8'),/openWithRequest\(target\)\.then\(\(\)=>\{const d=el\('case-detail'\);if\(!d\.hidden\)d\.scrollIntoView/);
 });

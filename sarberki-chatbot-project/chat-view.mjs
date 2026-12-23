@@ -208,7 +208,8 @@ export function mountChatView(root,{audience='guest',language='auto',startLangua
   const lang=session.language,t=REQUEST_TEXT[lang]||REQUEST_TEXT.hu;
   const field=(text,type,max,auto)=>{const l=document.createElement('label');l.textContent=text;const i=document.createElement('input');i.type=type;i.maxLength=max;i.autocomplete=auto;l.append(i);return [l,i];};
   const title=document.createElement('strong');title.textContent=cancelText('formTitle',lang,kind);
-  const [nl,pname]=field(t.name,'text',80,'name'),[pl,phone]=field(t.phone,'tel',24,'tel'),[el,mail]=field(cancelText('formEmail',lang,kind),'email',254,'email');
+  // Owner 2026-12-23: the booking's name and e-mail first (the staff find the booking by them), phone optional.
+  const [nl,pname]=field(cancelText('formName',lang,kind),'text',80,'name'),[el,mail]=field(cancelText('formEmail',lang,kind),'email',254,'email'),[pl,phone]=field(cancelText('formPhone',lang,kind),'tel',24,'tel');
   pname.value=said.map(m=>nameFromText(m)).filter(Boolean).at(-1)||'';
   const consent=document.createElement('label');const check=document.createElement('input');check.type='checkbox';consent.append(check,document.createTextNode(' '+t.consent));
   const hint=document.createElement('p');hint.className='chat-hint';hint.setAttribute('role','status');
@@ -219,14 +220,14 @@ export function mountChatView(root,{audience='guest',language='auto',startLangua
    if(send.dataset.busy==='1')return;
    if(mail.value.trim()&&!mailOk()){hint.textContent=t.emailBad;return;}
    if(phone.value.trim()&&!phoneOk()){hint.textContent=t.phoneBad;return;}
-   if(!phoneOk()&&!mailOk()){hint.textContent=t.needContact;return;}
+   if(!pname.value.trim()||!mailOk()){hint.textContent=cancelText('needBooking',lang,kind);return;}
    if(!check.checked){hint.textContent=t.needConsent;return;}
    hint.textContent='';send.dataset.busy='1';send.disabled=true;
    const ok=await requestSender({kind,facts:{},phone:phone.value.trim(),email:mailOk()?mailVal():'',name:pname.value.trim(),language:lang,transcript:said.slice(-12),conversation:conversationLog(),requestId});
    if(ok){cancelBox.dataset.sent='1';cancelBox.replaceChildren();cancelBox.hidden=true;append('Sárberki',cancelText('chatSent',lang,kind),lang);}
    else{hint.textContent=t.fail;send.disabled=false;delete send.dataset.busy;}
   });
-  cancelBox.replaceChildren(title,nl,pl,el,hint,consent,send);cancelBox.hidden=false;
+  cancelBox.replaceChildren(title,nl,el,pl,hint,consent,send);cancelBox.hidden=false;
   // Owner iPhone test 2026-12-23: keep the chatbot's answer above the form in view.
   log.scrollTop=log.scrollHeight;try{cancelBox.scrollIntoView?.({block:'nearest',behavior:'smooth'});}catch{}
  }

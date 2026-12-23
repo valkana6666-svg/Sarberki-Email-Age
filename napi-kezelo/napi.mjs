@@ -1,3 +1,4 @@
+import {matchBooking,requestsFor,requestNote,isStaffRequestRow} from './staff-request-link.mjs';
 import {signOutReason} from '../shared-core/sign-out-reason.mjs';
 import {createDailyEmailReader,reviewDisplay} from './napi-email.mjs';
 import {createOperatorSession} from '../sarberki-chatbot-project/operator-session.mjs';
@@ -120,7 +121,7 @@ const ROW_STATUS=Object.freeze({approved_internal:'Jóváhagyva – küldhető',
 const LIST_BOOKING=Object.freeze({finalized:'Véglegesítve',deposit_received:'Foglaló beérkezett',cancelled:'Lemondva'});
 const shortDay=d=>d.slice(5).replace('-','.')+'.';
 function mailboxRowLabel(row){
- const s=row.summary||{},parts=[(s.channel==='chat'?'💬 Chat · ':s.channel==='phone'?'📞 Telefon · ':'')+(s.name||'Név nélkül')];
+ const s=row.summary||{},parts=[(s.request?.kind==='modification'?'📝 Módosítási kérés · ':s.request?.kind==='cancellation'?'📝 Lemondási kérés · ':'')+(s.channel==='chat'?'💬 Chat · ':s.channel==='phone'?'📞 Telefon · ':'')+(s.name||'Név nélkül')];
  if(s.email)parts.push(s.email);
  if(s.unit)parts.push(s.unit);
  if(s.arrival&&s.departure)parts.push(s.arrival.slice(0,4)+'.'+shortDay(s.arrival)+'–'+shortDay(s.departure));
@@ -128,6 +129,7 @@ function mailboxRowLabel(row){
  if(s.receivedAt)parts.push((s.channel==='email'||!s.channel?'levél: ':'beérkezett: ')+new Date(s.receivedAt).toLocaleString('hu-HU',{timeZone:'Europe/Budapest',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}));
  const state=LIST_BOOKING[s.booking]||ROW_STATUS[row.approval];if(state)parts.push(state);
  const due=s.booking==='finalized'?depositNotice(s.depositDue):null;if(due?.short)parts.push(due.short);
+ if(!s.request&&requestsFor(row,rows).length)parts.push('📝 kérelem érkezett');
  return parts.join(' · ')+' (…'+String(row.caseId).slice(-6)+')';
 }
 function renderRows(){
@@ -140,7 +142,7 @@ function renderRows(){
   // Mailbox cases keep the identity shown by the save receipt even when the list order changes.
   label.textContent=row.kind==='test-mailbox'?mailboxRowLabel(row):'Tesztfoglalás '+(rows.indexOf(row)+1);button.type='button';button.textContent='Megnyitás';
   button.setAttribute('aria-label',label.textContent+' megnyitása');
-  button.addEventListener('click',()=>openCase(row.caseId));li.append(label,button);
+  button.addEventListener('click',()=>openWithRequest(row.caseId));li.append(label,button);
   // Owner 2026-11-14: a chatbot request is visibly set apart (colour + badge), still in time order.
   if(row.summary?.channel==='chat')li.classList.add('row-chat');else if(row.summary?.channel==='phone')li.classList.add('row-phone');
   // Owner 2026-11-15 („egyszerűsítsd”): cancelled/rejected and old fixture rows are hidden in the simple view.
@@ -183,6 +185,7 @@ el('chat-reset').addEventListener('click',resetChat);
 function clearDetail(){
  resetActions();hideNext();
  el('detail-messages').replaceChildren();el('detail-facts').textContent='';
+ if(el('detail-request')){el('detail-request').hidden=true;el('request-open').hidden=true;}
  el('case-detail').hidden=true;
  for(const id of ['detail-status','detail-summary','detail-capacity','detail-price','detail-draft'])el(id).textContent='';
  el('copy-approved').hidden=true;el('copy-approved').textContent=COPY_LABEL;approvedText=null;
@@ -723,11 +726,26 @@ async function tmMutate(kind){
 let linkedCase=(()=>{try{const c=new URLSearchParams(location.search).get('case');return /^tm-[a-f0-9]{12,32}$/.test(c||'')?c:null;}catch{return null;}})();
 function openLinkedCase(){
  const id=linkedCase;if(!id||!authenticated)return;linkedCase=null;
- const row=rows.find(r=>r.caseId===id);
+ // Owner 2026-12-23: a change/cancellation request link opens the booking it belongs to (the request is shown on it).
+ const asked=rows.find(r=>r.caseId===id),match=isStaffRequestRow(asked)?matchBooking(asked,rows):null,target=match?match.caseId:id;
+ const row=rows.find(r=>r.caseId===target);
  if(row&&sections[row.category]){const tile=document.querySelector('[data-section="'+row.category+'"]');if(tile)tile.click();}
  // Owner 2026-12-03: the opened booking comes into view at once (the list above can be long on the phone).
- void openCase(id).then(()=>{const d=el('case-detail');if(!d.hidden)d.scrollIntoView({block:'start'});});
+ void openWithRequest(target).then(()=>{const d=el('case-detail');if(!d.hidden)d.scrollIntoView({block:'start'});});
 }
+// Owner 2026-12-23: a booking shows the guest's change/cancellation request that belongs to it, and the request shows
+// its booking – one tap between them. Read only; matched by the booking's e-mail and name (staff-request-link.mjs).
+function showRequestLink(caseId){
+ const row=rows.find(r=>r.caseId===caseId);if(!row||!el('detail-request')||el('case-detail').hidden)return;
+ let text='',other=null,label='';
+ if(isStaffRequestRow(row)){other=matchBooking(row,rows);
+  text=other?'Ez a kérelem ehhez a foglaláshoz tartozik (azonos név és e-mail-cím).\n\n'+requestNote(row,other):requestNote(row,null)+'\n\nA foglalást név és e-mail-cím alapján nem találtuk a listában – keresd meg kézzel.';label='Foglalás megnyitása';}
+ else{const reqs=requestsFor(row,rows);if(!reqs.length)return;other=reqs[0];
+  text=requestNote(other,row)+(reqs.length>1?'\n\n(További kérelmek: '+(reqs.length-1)+')':'');label='Kérelem megnyitása';}
+ el('request-text').textContent=text;el('detail-request').hidden=false;
+ const b=el('request-open');b.hidden=!other;if(other){b.textContent=label;b.onclick=()=>openWithRequest(other.caseId);}
+}
+const openWithRequest=caseId=>openCase(caseId).then(()=>showRequestLink(caseId));
 async function openCase(caseId){
  if(!authenticated||actionBusy)return;
  if(isTestMailboxCaseId(caseId)){

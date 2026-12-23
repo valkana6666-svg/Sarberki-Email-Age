@@ -8,6 +8,7 @@ import {randomBytes,createHmac} from 'node:crypto';
 import {createIntakeRequest} from '../../shared-core/server-intake.mjs';
 import {createSupabaseTransport} from '../../shared-core/supabase-case-repository.mjs';
 import {notifyOperator} from '../../shared-core/server-intake-notify.mjs';
+import {requestedShift,shiftText} from '../../shared-core/cancellation-request.mjs';
 import {offerInput} from '../../shared-core/server-chat-offer.mjs';
 import {prefillChatBooking,DATES_MISMATCH_TEXT} from '../../shared-core/server-chat-prefill.mjs';
 import {sendVoiceCheckMail} from '../../shared-core/server-voice-check-mail.mjs';
@@ -82,6 +83,8 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   if(email&&!EMAIL_RE.test(email))return json(400,{error:'EMAIL_INVALID'});
   if(!phoneOk&&!email)return json(400,{error:'PHONE_REQUIRED'});
   if(typeof input.phone!=='string'||input.phone.trim()&&!phoneOk)return json(400,{error:'PHONE_REQUIRED'});
+  // Owner 2026-12-23: a cancellation/change request carries the booking's name and e-mail (the staff find the booking).
+  if(cancel&&(!email||typeof input.facts?.name!=='string'||!input.facts.name.trim()))return json(400,{error:'BOOKING_CONTACT_REQUIRED'});
   if(!Array.isArray(input.transcript)||!input.transcript.length||input.transcript.length>12||input.transcript.some(t=>typeof t!=='string'||!t.trim()||t.length>1000))return json(400,{error:'INVALID_INPUT'});
   if(typeof input.facts!=='object'||input.facts===null||Array.isArray(input.facts))return json(400,{error:'INVALID_INPUT'});
   if(!/^[a-f0-9]{64}$/.test(env.INTAKE_HMAC_KEY||'')||!/^[^@\s]+@[^@\s]+$/.test(env.INTAKE_ACCOUNT_EMAIL||'')||!env.INTAKE_ACCOUNT_PASSWORD||!env.SUPABASE_PUBLISHABLE_KEY)return json(503,{error:'SETUP_REQUIRED'});
@@ -112,13 +115,16 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
   if(input.conversation!==undefined&&!validConversation(input.conversation))return json(400,{error:'INVALID_INPUT'});
   // Owner 2026-12-02 (quality and safety): the staff see the WHOLE chat – the guest's and the chatbot's lines – per case.
   // The engine reads the guest's own lines (as before); the full log is kept beside it (callTranscript, shown as chat).
-  const summary=chatSummary({head:accepted+review,transcript:input.transcript});
+  // Owner 2026-12-23: the requested change in plain words for the staff (from the guest's own lines; to be checked).
+  const shift=input.kind==='modification'?requestedShift(input.transcript.join(' \n')):null;
+  const shiftHead=shift?'🗓️ Kért változás: '+shiftText(shift)+' (a vendég szavai alapján – ellenőrizd).\n\n':'';
+  const summary=chatSummary({head:shiftHead+accepted+review,transcript:input.transcript});
   const chatLog=chatTranscript(input.conversation);
   const login=await intakeAccountToken(env,fetchImpl,site.supabaseUrl);if(login.stage)return json(503,{error:'TRY_LATER',stage:login.stage});
   const token=login.token;
   try{
    const transport=createSupabaseTransport({url:site.supabaseUrl+'/',publishableKey:env.SUPABASE_PUBLISHABLE_KEY,token,fetchImpl});
-   const created=await createIntakeRequest({channel:'chat',externalId,...(cancel?{kind:input.kind}:{}),facts:{...(cancel?(typeof input.facts.name==='string'?{name:input.facts.name}:{}):input.facts),...(phoneOk?{phone:input.phone.trim()}:{}),...(email?{email}:{}),language:input.language},summary,
+   const created=await createIntakeRequest({channel:'chat',externalId,...(cancel?{kind:input.kind,...(shift?{shift}:{})}:{}),facts:{...(cancel?(typeof input.facts.name==='string'?{name:input.facts.name}:{}):input.facts),...(phoneOk?{phone:input.phone.trim()}:{}),...(email?{email}:{}),language:input.language},summary,
     transport,attestationKey:env.ISOLATED_APPROVAL_ATTESTATION_KEY,availabilitySource:null,tenantId:site.tenantId,...(chatLog?{transcript:chatLog}:{})});
    // Owner 2026-11-19 (PERM-20261119-CHAT-PREFILL): a confirmed chat booking is pre-filled in Previo TEST as an option.
    let prefill={status:'off'};
@@ -137,7 +143,8 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
       facts:{arrival:q.arrival,departure:q.departure,cabin:q.cabin,adults:q.adults,childAges:q.children},total:input.acceptedTotal}):'refused';}catch{checkMail='failed';}
     console.log(`chat-check-mail case=${created.caseId} result=${checkMail}`);
    }
-   // Pushover only for a booking request (owner 2026-11-15); a cancellation request does not alert.
+   // Pushover for a booking request (owner 2026-11-15) and a change request (owner 2026-12-23); a cancellation does not alert.
+   if(input.kind==='modification')await notifyOperator(env,fetchImpl,'chat-modification',shift?'Kért változás: '+shiftText(shift)+'.':'',created?.caseId,site);
    if(!cancel)await notifyOperator(env,fetchImpl,'chat',input.acceptedTotal===undefined?'':prefill.reason==='PREVIO_DATES_MISMATCH'?DATES_MISMATCH_TEXT:prefill.status==='created'?(live?'A vendég véglegesítette; 48 órás opció a TEST Previóban – másold át kézzel az éles Previóba.':'A vendég véglegesítette; a Previo-tesztben opcióként előre kitöltve ('+prefill.unit+'. egység) – ellenőrizd és hagyd jóvá.'):'A vendég véglegesítette – jóváhagyás a napi kezelőben.',created?.caseId,site);
    return json(200,{status:'sent',...(checkMail==='sent'?{checkMail:'sent'}:{})});
   }catch(error){

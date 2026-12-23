@@ -92,7 +92,7 @@ export function attestIntake({key,tenantId,provider,externalId,receivedAt,bodyTe
 
 // Tool 2 (voice agent "create_booking_request" / chat "send request"): one pending case for the operator.
 export async function createIntakeRequest({channel,externalId,facts,summary,transport,attestationKey,availabilitySource=null,
- clock=()=>new Date().toISOString(),tenantId='sarberki-test',transcript=null,caseKey=null,source=null,kind=null}={}){
+ clock=()=>new Date().toISOString(),tenantId='sarberki-test',transcript=null,caseKey=null,source=null,kind=null,shift=null}={}){
  if(typeof transport!=='function')fail('SETUP_REQUIRED');
  if(!CHANNELS.includes(channel)||typeof externalId!=='string'||!/^[A-Za-z0-9_.:-]{6,128}$/.test(externalId))fail('INVALID_INPUT');
  if(typeof summary!=='string'||!summary.trim()||summary.length>8000)fail('INVALID_INPUT');
@@ -103,6 +103,8 @@ export async function createIntakeRequest({channel,externalId,facts,summary,tran
  if(source!==null&&!(source==='email-auto'&&channel==='chat'))fail('INVALID_INPUT');
  // Owner 2026-12-21: a guest's cancellation request (chat form / phone) – the same case path, its own label.
  if(kind!==null&&(!['cancellation','modification'].includes(kind)||source!==null))fail('INVALID_INPUT');
+ // Owner 2026-12-23: the requested change in numbers (days, part of the stay) – the daily view links it to the booking.
+ if(shift!==null&&(kind!=='modification'||!Number.isInteger(shift?.days)||shift.days===0||Math.abs(shift.days)>60||!['arrival','departure','whole'].includes(shift.part)))fail('INVALID_INPUT');
  const at=clock(),caseId=intakeCaseId(channel,caseKey??externalId);
  // The operator reads what was said (summary) and the structured facts; no recording is stored (owner 2026-11-12).
  // Owner 2026-12-07 (PERM-20261207-EMAIL-AUTO): the automatic e-mail TEST chain stores its request on the chat intake
@@ -127,6 +129,7 @@ export async function createIntakeRequest({channel,externalId,facts,summary,tran
  // Owner 2026-12-02: the whole chat (chatbot + guest) too, same shape; the daily view labels it by channel.
  if(['phone','chat'].includes(channel)&&validTranscript(transcript))data.callTranscript={updatedAt:at,lines:transcript.map(l=>({role:l.role,text:l.text}))};
  data.state.values={...data.state.values,...v};
+ if(kind)data.staffRequest={kind,...(shift?{shift:{days:shift.days,part:shift.part}}:{})};
  const plan=await emailDraftWithCapacity({...serverInquiryOptions({tenantId,caseId,data},new Date(at)),message:summary},availabilitySource,{clock:()=>Date.parse(clock())});
  if(typeof plan.text!=='string'||!plan.text.trim())fail('INVALID_DRAFT');
  data.drafts=[{text:plan.text,operatorReviewText:`${label} – a vendégnek visszahívással vagy e-mailben válaszolj; ez a tervezet csak segítség.\n\n`+String(plan.operatorReviewText||''),

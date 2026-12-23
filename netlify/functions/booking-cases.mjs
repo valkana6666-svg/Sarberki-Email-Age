@@ -88,14 +88,19 @@ function testMailboxListSummary(record){
  const v=record?.data?.state?.values||{},m=Array.isArray(record?.data?.messages)?record.data.messages:[];
  const adults=Number(v.adults),children=Number(v.children||0);
  const received=m.map(x=>x?.received_at).filter(x=>typeof x==='string'&&!Number.isNaN(Date.parse(x))).sort()[0]||null;
- const email=typeof record?.data?.sender==='string'&&/^[^\s@<>]{1,64}@[^\s@<>]{1,190}$/.test(record.data.sender)?record.data.sender.toLowerCase():null;
+ const okMail=x=>typeof x==='string'&&/^[^\s@<>]{1,64}@[^\s@<>]{1,190}$/.test(x.trim());
+ // Owner 2026-12-23: a chat/phone case keeps the guest's e-mail in its values (the sender is „intake:…”).
+ const email=okMail(record?.data?.sender)?record.data.sender.toLowerCase():okMail(v.email)?v.email.trim().toLowerCase():null;
+ const sr=record?.data?.staffRequest,srShift=Number.isInteger(sr?.shift?.days)&&['arrival','departure','whole'].includes(sr?.shift?.part)?{days:sr.shift.days,part:sr.shift.part}:null;
  const channel=['phone','chat'].includes(record?.data?.testMailbox?.channel)?record.data.testMailbox.channel:'email';
  return {name:listText(v.name,60),email,channel,unit:listText(v.unit,30),arrival:listDay(v.arrival),departure:listDay(v.departure),
   guests:Number.isInteger(adults)&&adults>0&&Number.isInteger(children)&&children>=0?adults+children:null,receivedAt:received,
   booking:['finalized','deposit_received','cancelled'].includes(record?.data?.booking?.status)?record.data.booking.status:null,
   // Owner 2026-11-23: the list shows a due / overdue deposit (finalized bookings only).
   depositDue:record?.data?.booking?.status==='finalized'&&typeof record.data.booking.deposit?.deadlineUtc==='string'&&!Number.isNaN(Date.parse(record.data.booking.deposit.deadlineUtc))?record.data.booking.deposit.deadlineUtc:null,
-  finance:financeSummary(record?.data?.booking)};
+  finance:financeSummary(record?.data?.booking),
+  // Owner 2026-12-23: a guest's cancellation/change request – the daily view finds the booking it belongs to.
+  ...(['cancellation','modification'].includes(sr?.kind)?{request:{kind:sr.kind,shift:srShift}}:{})};
 }
 // Owner 2026-11-25 (separate finance view, #9 7159099524): deposit facts of a recorded booking, from the same case
 // store – amount, deadline, the day it was marked received, the Previo reference and which reminders went out.
