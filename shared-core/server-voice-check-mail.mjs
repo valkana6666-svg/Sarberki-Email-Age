@@ -36,6 +36,7 @@ const T={
   check:'Prosimo, preverite datum, število oseb, tip hiške in ceno. Če je vse v redu, vam ni treba odgovoriti.',
   wrong:p=>`Če kaj ni v redu, odgovorite na to sporočilo ali pokličite našo ekipo: ${p}.`,bye:'Lep pozdrav,\nRibnik Sárberki'}};
 
+const TAX_NOTE={hu:x=>` (ebből idegenforgalmi adó ${x} Ft)`,de:x=>` (davon Kurtaxe ${x} Ft)`,en:x=>` (including ${x} Ft tourist tax)`,si:x=>` (od tega turistična taksa ${x} Ft)`};
 // Pure: the letter (subject + text) from the accepted stay and the re-checked total.
 export function checkMailLetter({language,name,facts,total,channel='phone'}){
  const lang=T[language]?language:'hu',t=T[lang];
@@ -43,7 +44,11 @@ export function checkMailLetter({language,name,facts,total,channel='phone'}){
  const nights=Math.round((Date.parse(facts.departure)-Date.parse(facts.arrival))/86400000);
  const cabin=(CABIN_NAMES[facts.cabin]?.[lang]||facts.cabin)+(lang==='hu'?' faház':'');
  const clean=String(name||'').replace(/[\r\n<>]/g,' ').trim().slice(0,60);
- const line=`${cabin}, ${day(facts.arrival,lang)} – ${day(facts.departure,lang)} (${t.nights(nights)}), ${t.party(facts.adults,ages.length,ages)}, ${t.total} ${huf(total)} Ft.`;
+ // Owner 2026-12-24: the letter shows how much of the total is tourist tax (the phone only says the total; the deposit is
+ // half of the accommodation price without the tax, so the guest can see why it is not exactly half of the total).
+ const rate=BUSINESS.pricingRules?.tourismTaxAdultNightlyHuf,tax=Number.isSafeInteger(rate)&&Number.isSafeInteger(facts.adults)&&nights>0?facts.adults*nights*rate:0;
+ const taxNote=tax>0&&tax<total?TAX_NOTE[lang](huf(tax)):'';
+ const line=`${cabin}, ${day(facts.arrival,lang)} – ${day(facts.departure,lang)} (${t.nights(nights)}), ${t.party(facts.adults,ages.length,ages)}, ${t.total} ${huf(total)} Ft${taxNote}.`;
  return {subject:t.subject,text:[t.hi(clean),'',t.intro(channel),line,'',t.check,t.wrong(STAFF_PHONE),'',t.bye].join('\n')};
 }
 

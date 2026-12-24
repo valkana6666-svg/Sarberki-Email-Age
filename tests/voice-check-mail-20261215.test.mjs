@@ -14,7 +14,7 @@ const mime=s=>Buffer.from(s.body.raw,'base64url').toString('utf8');
 test('letter: stay, party, total, check request, staff phone; four languages; no internal unit number',()=>{
  const hu=checkMailLetter({language:'hu',name:'Teszt Elek',facts,total:169950});
  assert.equal(hu.subject,'Előzetes foglalása – kérjük, ellenőrizze');
- assert.match(hu.text,/Kedves Teszt Elek!/);assert.match(hu.text,/Családi faház, 2027\. 10\. 20\. – 2027\. 10\. 23\. \(3 éj\), 3 felnőtt, 1 gyermek \(6 éves\), összesen 169 950 Ft\./);
+ assert.match(hu.text,/Kedves Teszt Elek!/);assert.match(hu.text,/Családi faház, 2027\. 10\. 20\. – 2027\. 10\. 23\. \(3 éj\), 3 felnőtt, 1 gyermek \(6 éves\), összesen 169 950 Ft \(ebből idegenforgalmi adó 4 950 Ft\)\./);
  assert.match(hu.text,/Ha minden rendben van, nem kell válaszolnia/);assert.match(hu.text,/\+36 30 640 7621/);
  for(const l of ['de','en','si'])assert.match(checkMailLetter({language:l,name:'',facts,total:169950}).text,/169 950 Ft/);
  assert.doesNotMatch(hu.text,/egység|unit/i);
