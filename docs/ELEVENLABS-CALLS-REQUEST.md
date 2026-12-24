@@ -1,4 +1,4 @@
-# ElevenLabs TEST calls read (owner 2026-12-24: analyse today’s test call)
+# ElevenLabs TEST calls read (owner 2026-12-24: a call failed after the first sentence)
 DAY=2026-12-24
 
 ```
