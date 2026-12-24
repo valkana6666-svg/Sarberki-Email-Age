@@ -65,7 +65,7 @@ test('phone: name and e-mail first, read back, saved after „igen” with the s
  assert.equal((await voiceTurn({utterances:base,clock})).source,'modification_contact');
  assert.match((await voiceTurn({utterances:[...base,'Kovács Anna névre'],clock})).reply,/e-mail-címet is/);
  const rb=await voiceTurn({utterances:[...base,'Kovács Anna névre, az e-mail-cím anna kukac example pont test'],clock});
- assert.match(rb.reply,/Felírtam: a foglalás neve Kovács Anna, az e-mail-cím anna kukac example pont test, betűzve: a, en, en, a, kukac example pont test/);
+ assert.match(rb.reply,/Felírtam: a foglalás neve Kovács Anna, az e-mail-cím anna kukac example pont test\. Betűzve: A\. En\. En\. A\. Kukac example pont test/);
  const ok=await voiceTurn({utterances:[...base,'Kovács Anna névre, az e-mail-cím anna kukac example pont test','Igen'],clock});
  assert.equal(ok.source,'modification_request');assert.deepEqual(ok.contact,{name:'Kovács Anna',email:'anna@example.test'});assert.deepEqual(ok.shift,{days:1,part:'arrival'});
  assert.match((await voiceTurn({utterances:[...base,'Kovács Anna, e-mail ánna kukac example pont test'],clock})).reply,/betűzze/);

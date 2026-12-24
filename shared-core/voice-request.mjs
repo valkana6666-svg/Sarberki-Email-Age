@@ -108,12 +108,18 @@ const HU_LETTERS={a:'a',b:'bé',c:'cé',d:'dé',e:'e',f:'ef',g:'gé',h:'há',i:'
 export function spellEmail(email,lang='hu'){
  const at=String(email).lastIndexOf('@');if(at<1)return speakEmail(email,lang);
  const m=SAY_CHARS[lang]||SAY_CHARS.hu,d=DIGITS[lang]||DIGITS.hu;
- const local=[...String(email).slice(0,at)].map(c=>/\d/.test(c)?d[c]:m[c]||(lang==='hu'?HU_LETTERS[c]||c:c.toUpperCase())).join(', ');
- // Owner 2026-12-24: first the whole address in one go, then spelled („valkana hat hat hat hat kukac gmail pont com,
- // betűzve: vé, a, el, ká…”), so the caller hears it both ways.
- return speakEmail(email,lang)+', '+(SPELLED[lang]||SPELLED.hu)+': '+local+', '+speakEmail(String(email).slice(at),lang);
+ const cap=w=>w.charAt(0).toLocaleUpperCase(lang==='hu'?'hu-HU':'en')+w.slice(1);
+ // Owner 2026-12-24: first the whole address in one go, then spelled – and spelled nicely: one letter per short sentence
+ // („Vé. A. El. Ká.”), so the voice pauses after each one instead of running „vé, a, el, ká, a, en, a” together.
+ const local=[...String(email).slice(0,at)].map(c=>cap(/\d/.test(c)?d[c]:m[c]||(lang==='hu'?HU_LETTERS[c.toLowerCase()]||c:c.toUpperCase()))).join('. ');
+ return speakEmail(email,lang)+'. '+(SPELLED[lang]||SPELLED.hu)+': '+local+'. '+cap(speakEmail(String(email).slice(at),lang));
 }
-const SPELLED={hu:'betűzve',de:'buchstabiert',en:'spelled',si:'črkovano'};
+const SPELLED={hu:'Betűzve',de:'Buchstabiert',en:'Spelled',si:'Črkovano'};
+// Owner 2026-12-24: „betűzd ki még egyszer”, „mondd még egyszer”, „nem értettem” after the read-back → spell it again,
+// never go on (never save) on such words.
+export const SPELL_AGAIN=/betűz\p{L}*|betuz\p{L}*|még\s*egyszer|meg\s+egyszer|(?<!\p{L})újra(?!\p{L})|ismét\p{L}*|ismétel\p{L}*|nem\s+(?:értettem|ertettem|hallottam|jól\s+hallottam|érthető)|lassabban|spell|again|repeat|slower|did\s*n.?t\s+(?:get|catch|hear)|buchstabier\p{L}*|nochmal|noch\s+(?:ein)?mal|wiederhol\p{L}*|langsamer|nicht\s+verstanden|črkuj\p{L}*|crkuj\p{L}*|ponovi\p{L}*|še\s+enkrat|počasneje|nisem\s+razumel\p{L}*/iu;
+const CLEAR_YES=/^\s*(?:igen|igen,?\s+(?:jó|jól|rendben|rögzít|foglal)\p{L}*|yes|ja|da)(?!\p{L})(?![^.!?]*(?:betűz|még\s*egyszer|ismétel|spell|again|repeat|buchstabier|nochmal|črkuj|ponovi))/iu;
+export const asksToSpellAgain=t=>SPELL_AGAIN.test(String(t||''))&&!CLEAR_YES.test(String(t||''));
 export function speakEmail(email,lang='hu'){
  const m=SAY_CHARS[lang]||SAY_CHARS.hu,d=DIGITS[lang]||DIGITS.hu;
  return String(email).replace(/[@._-]/g,c=>' '+m[c]+' ').replace(/\d/g,c=>' '+d[c]+' ').replace(/\s+/g,' ').trim();
@@ -325,6 +331,8 @@ export async function voiceRequest({utterances,questions=null,email,name=null,ph
  if(!address)return {ok:false,status:'EMAIL_INVALID',reply:say('email',lang)};
  if(spokenEmailNeedsSpelling(email))return {ok:false,status:'EMAIL_SPELL',reply:SPELL_ASK[lang]||SPELL_ASK.hu};
  if(consent!==true)return {ok:false,status:'CONSENT_REQUIRED',reply:say('consent',lang)};
+ // Owner 2026-12-24: „betűzd ki még egyszer” is not a yes – read the details back again (spelled), save nothing.
+ if(asksToSpellAgain(utterances.at(-1))){const again=voiceConfirm({email,name,phone:spokenNumber,callerId,language:lang});if(again.status==='CONFIRM')return {...again,status:'SPELL_AGAIN'};return again;}
  if(!facts)return {ok:false,status:'FACTS_INCOMPLETE',reply:say('stay',lang)};
  const c=contactPhone({phone:spokenNumber,callerId}),phone=c.phone,guest=spokenName(name);
  let offer=null;try{offer=await offerFn({facts,language:lang,guest:{name:guest,email:address,phone}});}catch{offer=null;}

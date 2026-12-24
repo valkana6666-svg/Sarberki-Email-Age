@@ -42,3 +42,19 @@ test('firewood questions in many forms: yes, free with the hot tub (owner 2026-1
 test('the central car park is free',async()=>{
  assert.match((await voiceTurn({utterances:['Horgászni jönnék, hol tudok parkolni?'],clock})).reply,/központi parkolóban hagyja az autóját; ez is ingyenes/);
 });
+import {voiceRequest,spellEmail,asksToSpellAgain} from '../shared-core/voice-request.mjs';
+test('owner 2026-12-24: the address whole, then spelled one letter per short sentence',()=>{
+ assert.equal(spellEmail('teszt66@example.test','hu'),'teszt hat hat kukac example pont test. Betűzve: Té. E. Es. Zé. Té. Hat. Hat. Kukac example pont test');
+ assert.match(spellEmail('anna@example.test','en'),/^anna at example dot test\. Spelled: A\. N\. N\. A\. At example dot test$/);
+});
+test('owner 2026-12-24: „betűzd ki még egyszer” after the read-back spells again and never goes on',async()=>{
+ for(const q of ['Betűzd ki még egyszer!','Mondd még egyszer!','Nem értettem, még egyszer.','Lassabban, kérem.']){
+  const r=await voiceTurn({utterances:['Nagy Ottó, teszt66@example.test.',q],clock});
+  assert.equal(r.source,'email_read_back',q);assert.match(r.reply,/Betűzve: Té\. E\. Es\. Zé\. Té\. Hat\. Hat\..*Jól értettem\?$/,q);}
+ for(const q of ['Igen, foglalhatod.','Igen, jól értetted és rögzítheted.'])assert.equal(asksToSpellAgain(q),false,q);
+ assert.equal(asksToSpellAgain('Igen, de betűzd ki még egyszer.'),true);
+ let created=0;
+ const r=await voiceRequest({utterances:['Deluxe faház 2027. június 10-től 13-ig, két felnőtt.','Igen.','Nagy Ottó, teszt66@example.test.','Betűzd ki még egyszer!'],email:'teszt66@example.test',name:'Nagy Ottó',consent:true,callerId:'+36300000001',language:'hu',clock,
+  offerFn:async()=>({status:'AVAILABLE',total:100000}),createFn:async()=>{created++;return {caseId:'x'};}});
+ assert.equal(r.status,'SPELL_AGAIN');assert.equal(created,0,'nothing saved');assert.match(r.reply,/Betűzve: Té\. E\./);
+});
