@@ -1,5 +1,5 @@
-# ElevenLabs TEST calls read (owner 2026-12-24: spelling read-back in yesterday’s calls)
-DAY=2026-12-23
+# ElevenLabs TEST calls read (owner 2026-12-24: analyse today’s test call)
+DAY=2026-12-24
 
 ```
 -----BEGIN PUBLIC KEY-----
