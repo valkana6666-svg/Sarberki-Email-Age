@@ -12,7 +12,7 @@ const turn=u=>voiceTurn({utterances:[...B,...u],clock,intake:true});
 
 test('read back after the save: the dictated address, never info@',async()=>{
  const r=await turn(['Teszt Pista a név. Az e-mail cím pedig teszt6666@example.test.','Igen, jól értetted és rögzítheted.','Még egyszer olvasd vissza az e-mail címet.']);
- assert.equal(r.source,'email_read_back');assert.equal(r.reply,'Az Ön által megadott e-mail-cím: té, e, es, zé, té, hat, hat, hat, hat, kukac example pont test.');
+ assert.equal(r.source,'email_read_back');assert.equal(r.reply,'Az Ön által megadott e-mail-cím: teszt hat hat hat hat kukac example pont test, betűzve: té, e, es, zé, té, hat, hat, hat, hat, kukac example pont test.');
  assert.doesNotMatch(r.reply,/info|sarberkito/);
 });
 test('spoken address (kukac/pont) and other wordings; the latest dictation wins',async()=>{

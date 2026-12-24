@@ -109,8 +109,11 @@ export function spellEmail(email,lang='hu'){
  const at=String(email).lastIndexOf('@');if(at<1)return speakEmail(email,lang);
  const m=SAY_CHARS[lang]||SAY_CHARS.hu,d=DIGITS[lang]||DIGITS.hu;
  const local=[...String(email).slice(0,at)].map(c=>/\d/.test(c)?d[c]:m[c]||(lang==='hu'?HU_LETTERS[c]||c:c.toUpperCase())).join(', ');
- return local+', '+speakEmail(String(email).slice(at),lang);
+ // Owner 2026-12-24: first the whole address in one go, then spelled („valkana hat hat hat hat kukac gmail pont com,
+ // betűzve: vé, a, el, ká…”), so the caller hears it both ways.
+ return speakEmail(email,lang)+', '+(SPELLED[lang]||SPELLED.hu)+': '+local+', '+speakEmail(String(email).slice(at),lang);
 }
+const SPELLED={hu:'betűzve',de:'buchstabiert',en:'spelled',si:'črkovano'};
 export function speakEmail(email,lang='hu'){
  const m=SAY_CHARS[lang]||SAY_CHARS.hu,d=DIGITS[lang]||DIGITS.hu;
  return String(email).replace(/[@._-]/g,c=>' '+m[c]+' ').replace(/\d/g,c=>' '+d[c]+' ').replace(/\s+/g,' ').trim();
