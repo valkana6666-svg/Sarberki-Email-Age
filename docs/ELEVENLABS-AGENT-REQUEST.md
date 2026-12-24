@@ -40,3 +40,4 @@ update 2026-12-06: prompt 14. pont – dézsa-kitérő után a már megadott né
 - 2026-12-15 második teszthívás után (félrehallott e-mail-cím): prompt 10. pont – EMAIL_SPELL válasznál a hívó betűzését kell átadni és újra visszaolvastatni. Minden más beállítás változatlan.
 - 2026-12-15 tulajdonosi kérés: ha a hívó szerint a visszaolvasott e-mail-cím rossz, az AI betűzést kér, és a betűzést szó szerint adja át (prompt 9. pont). Minden más beállítás változatlan.
 - 2026-12-15 tulajdonosi kérés: a visszaolvasott címre adott bármilyen tagadó, javító vagy bizonytalan válasz is betűzéskérést indít (prompt 9. pont, példákkal). Minden más beállítás változatlan.
+- 2026-12-24 tulajdonosi engedély („Igen tedd ki”): prompt 0. pont – a modell soha nem beszél a hívó helyett, a kérdéssel végződő reply után vár (05:33-as hívás). Minden más beállítás változatlan.
