@@ -51,3 +51,11 @@ test('voice: no letter (and the old sentence) when the option failed, dates diff
  let n=0;const rep=await voiceRequest({...base,createFn:async()=>{const e=Error('dup');e.code='ALREADY_RECORDED';throw e;},prefillFn:async()=>({status:'created',created:false,unit:'4'}),checkMailFn:async()=>{n++;return 'sent';}});
  assert.equal(n,0,'a repeated request never sends a second letter');assert.equal(rep.ok,true);
 });
+test('owner 2026-12-24: the letter shows the tourist tax inside the total and a hot tub ordered with the stay',async()=>{
+ const {checkMailLetter}=await import('../shared-core/server-voice-check-mail.mjs');
+ const l=checkMailLetter({language:'hu',name:'Teszt Elek',facts:{arrival:'2027-05-12',departure:'2027-05-16',cabin:'VIP',adults:4,childAges:[]},total:260800,hotTub:true});
+ if(!/összesen 260 800 Ft \(ebből idegenforgalmi adó 8 800 Ft\)\./.test(l.text))throw new Error(l.text);
+ if(!/Dézsát is kért; a dézsa díját a helyszínen kell fizetni/.test(l.text))throw new Error(l.text);
+ const n=checkMailLetter({language:'de',name:'X',facts:{arrival:'2027-05-12',departure:'2027-05-16',cabin:'VIP',adults:4,childAges:[]},total:260800});
+ if(!/davon Kurtaxe 8 800 Ft/.test(n.text)||/Badezuber/.test(n.text))throw new Error(n.text);
+});

@@ -365,7 +365,7 @@ export async function voiceRequest({utterances,questions=null,email,name=null,ph
  const opt=option?.status==='created';
  // Owner 2026-12-15: the check letter only for a NEW case whose option is written (and read back with the accepted dates).
  let mail='off';
- if(opt&&!created.repeated&&checkMailFn){try{mail=await checkMailFn({to:address,caseId:created.caseId,language:lang,name:guest,facts,total:offer.total});}catch{mail='failed';}}
+ if(opt&&!created.repeated&&checkMailFn){try{mail=await checkMailFn({to:address,caseId:created.caseId,language:lang,name:guest,facts,total:offer.total,hotTub:tubLines.length>0});}catch{mail='failed';}}
  if(notifyFn&&!created.repeated){try{await notifyFn(option?.reason==='PREVIO_DATES_MISMATCH'?DATES_MISMATCH_TEXT:opt?'Csak e-mail-cím; a Previo-tesztben 48 órás opcióként előre kitöltve ('+option.unit+'. egység) – ellenőrizd, a többi adatot kérd el e-mailben.':'Csak e-mail-cím – a Previo-opció nem jött létre, kezeld a napi kezelőben.',created.caseId);}catch{}}
  return {ok:true,status:opt?'OPTION_CREATED':'REQUEST_SAVED',caseId:created.caseId,option:opt?{unit:option.unit}:null,callerNumber:!!c.line,phoneSource:c.source,
   checkMail:mail,reply:say(opt?(mail==='sent'?'optionMail':'option'):'saved',lang,speakEmail(address,lang))};

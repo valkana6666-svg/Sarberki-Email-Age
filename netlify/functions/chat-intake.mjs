@@ -140,7 +140,7 @@ export function createChatIntakeHandler({env=process.env,fetchImpl=fetch,random=
    if(!live&&prefill.status==='created'&&email){
     try{const o=offerInput(input.facts),q=o?.arrival?o:null;
      checkMail=q?await sendVoiceCheckMail({env,fetchImpl,channel:'chat',to:email,caseId:created.caseId,language:input.language,name:input.facts?.name,
-      facts:{arrival:q.arrival,departure:q.departure,cabin:q.cabin,adults:q.adults,childAges:q.children},total:input.acceptedTotal}):'refused';}catch{checkMail='failed';}
+      facts:{arrival:q.arrival,departure:q.departure,cabin:q.cabin,adults:q.adults,childAges:q.children},total:input.acceptedTotal,hotTub:input.facts?.hotTub===true}):'refused';}catch{checkMail='failed';}
     console.log(`chat-check-mail case=${created.caseId} result=${checkMail}`);
    }
    // Pushover for a booking request (owner 2026-11-15) and a change request (owner 2026-12-23); a cancellation does not alert.

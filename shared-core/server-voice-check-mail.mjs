@@ -36,9 +36,11 @@ const T={
   check:'Prosimo, preverite datum, število oseb, tip hiške in ceno. Če je vse v redu, vam ni treba odgovoriti.',
   wrong:p=>`Če kaj ni v redu, odgovorite na to sporočilo ali pokličite našo ekipo: ${p}.`,bye:'Lep pozdrav,\nRibnik Sárberki'}};
 
+const TUB_NOTE={hu:'Dézsát is kért; a dézsa díját a helyszínen kell fizetni, ez nincs benne a fenti összegben.',de:'Sie haben auch einen Badezuber bestellt; er wird vor Ort bezahlt und ist im obigen Betrag nicht enthalten.',
+ en:'You also ordered a hot tub; it is paid on site and is not included in the amount above.',si:'Naročili ste tudi kad; plača se na kraju samem in ni vključena v zgornji znesek.'};
 const TAX_NOTE={hu:x=>` (ebből idegenforgalmi adó ${x} Ft)`,de:x=>` (davon Kurtaxe ${x} Ft)`,en:x=>` (including ${x} Ft tourist tax)`,si:x=>` (od tega turistična taksa ${x} Ft)`};
 // Pure: the letter (subject + text) from the accepted stay and the re-checked total.
-export function checkMailLetter({language,name,facts,total,channel='phone'}){
+export function checkMailLetter({language,name,facts,total,channel='phone',hotTub=false}){
  const lang=T[language]?language:'hu',t=T[lang];
  const ages=Array.isArray(facts?.childAges)?facts.childAges:[];
  const nights=Math.round((Date.parse(facts.departure)-Date.parse(facts.arrival))/86400000);
@@ -49,16 +51,17 @@ export function checkMailLetter({language,name,facts,total,channel='phone'}){
  const rate=BUSINESS.pricingRules?.tourismTaxAdultNightlyHuf,tax=Number.isSafeInteger(rate)&&Number.isSafeInteger(facts.adults)&&nights>0?facts.adults*nights*rate:0;
  const taxNote=tax>0&&tax<total?TAX_NOTE[lang](huf(tax)):'';
  const line=`${cabin}, ${day(facts.arrival,lang)} – ${day(facts.departure,lang)} (${t.nights(nights)}), ${t.party(facts.adults,ages.length,ages)}, ${t.total} ${huf(total)} Ft${taxNote}.`;
- return {subject:t.subject,text:[t.hi(clean),'',t.intro(channel),line,'',t.check,t.wrong(STAFF_PHONE),'',t.bye].join('\n')};
+ // Owner's call 2026-12-23: a hot tub ordered with the stay was missing from the letter – one line, paid on site.
+ return {subject:t.subject,text:[t.hi(clean),'',t.intro(channel),line,...(hotTub?[TUB_NOTE[lang]]:[]),'',t.check,t.wrong(STAFF_PHONE),'',t.bye].join('\n')};
 }
 
 // Sends the letter once. Returns 'off' | 'refused' | 'failed' | 'sent' (never throws, never logs the address or text).
 // No payment data in the letter (owner 2026-12-15): only stay, cabin type, party and price.
-export async function sendVoiceCheckMail({env,fetchImpl=globalThis.fetch,to,caseId,language,name,facts,total,channel='phone',business=BUSINESS,tokenFn=gmailAutoToken}){
+export async function sendVoiceCheckMail({env,fetchImpl=globalThis.fetch,to,caseId,language,name,facts,total,channel='phone',hotTub=false,business=BUSINESS,tokenFn=gmailAutoToken}){
  if(env?.VOICE_CHECK_MAIL!==CHECK_MAIL_SWITCH||!checkMailEnabled(business,channel))return 'off';
  const address=String(to||'').trim();
  if(!guestRecipientAllowed(address)||typeof caseId!=='string'||!caseId||!Number.isSafeInteger(total)||!facts?.arrival||!facts?.departure)return 'refused';
- let letter;try{letter=checkMailLetter({language,name,facts,total,channel});}catch{return 'refused';}
+ let letter;try{letter=checkMailLetter({language,name,facts,total,channel,hotTub});}catch{return 'refused';}
  const login=await tokenFn(env,fetchImpl);if(!login?.token)return 'failed';
  const raw=Buffer.from(newMessageMime({recipient:address,text:letter.text,subject:letter.subject,marker:(channel==='chat'?'chat-check:':'voice-check:')+caseId}),'utf8').toString('base64url');
  try{
