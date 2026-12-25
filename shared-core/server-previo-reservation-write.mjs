@@ -9,7 +9,22 @@
 // paid yet), 2 potvrzeno = confirmed (V1 "Foglaló beérkezett"), 7 storno. Guest data: only category + count; the
 // contact name is the operator's choice and no e-mail/phone is ever sent from here.
 import {createHash} from 'node:crypto';
-import {PREVIO_TEST_73521} from './previo-booking-intent.mjs';
+import {PREVIO_TEST_73521,PREVIO_LIVE_753011} from './previo-booking-intent.mjs';
+
+// LIVE write (owner 2026-12-25: „Igen, kezdd el” – prepare the live version, everything OFF). Creating a reservation
+// in the live property 753011 is possible ONLY when every live lock holds at once; otherwise 753011 stays refused
+// exactly as before (SANDBOX_ONLY). Locks: live deployment; own switch PREVIO_LIVE_WRITE (not set anywhere); the owner's
+// live-write permission id PREVIO_LIVE_WRITE_PERMISSION (recorded in docs/V1-ALLAPOT.md before it is set) equal to the
+// caller's; an own live write key PREVIO_LIVE_WRITE_API_KEY that is neither the TEST key nor the live read key; the
+// exact frozen live property object (verified ids only). Modify, note, status and cancel stay TEST-only for now.
+export const LIVE_WRITE_SWITCH_VALUE='live-753011-owner-approved';
+const LIVE_PERMISSION=/^PERM-\d{8}-LIVE-WRITE[A-Z0-9-]{0,30}$/;
+export function liveWriteAllowed(env={}){
+ const key=env.PREVIO_LIVE_WRITE_API_KEY;
+ return env.SARBERKI_DEPLOYMENT==='live'&&env.PREVIO_LIVE_WRITE===LIVE_WRITE_SWITCH_VALUE&&LIVE_PERMISSION.test(String(env.PREVIO_LIVE_WRITE_PERMISSION||''))&&
+  typeof key==='string'&&key.length>=16&&key!==env.PREVIO_API_KEY&&key!==env.PREVIO_LIVE_API_KEY;
+}
+const checkProperty=p=>{if(String(p?.hotelId)!=='73521'&&p!==PREVIO_LIVE_753011)fail('SANDBOX_ONLY');};
 
 export const PREVIO_XML_ORIGIN='https://api.previo.app';
 export const WRITE_SWITCH_VALUE='sandbox-73521-only';
@@ -54,7 +69,7 @@ export function contactPersonXml(name,contact){
 // Multi-unit (owner 2026-11-11): units (2..6, first = unit) and parties [{adults,children:[ages]}] per unit -> one
 // reservation with one commission per unit (Previo XML "New group reservation").
 export function buildReservationXml({tenantId,caseId,values,cabin,unit,units=null,parties=null,contactName,contact=null,totalHuf,optionExpiresUtc,channel='email',note=null,mainNote=null,property=PREVIO_TEST_73521}){
- if(String(property?.hotelId)!=='73521')fail('SANDBOX_ONLY');
+ checkProperty(property);
  if(!day(values?.arrival)||!day(values?.departure)||values.departure<=values.arrival)fail('DATES_REQUIRED');
  const obkId=property.roomKinds?.[cabin];if(!int(obkId))fail('ROOM_KIND_UNKNOWN');
  const list=Array.isArray(units)&&units.length>1?units:[unit];
@@ -127,7 +142,7 @@ export function buildStatusXml({resId,status,property=PREVIO_TEST_73521}){
 // Default search omits cancelled records (73521 readback, 2026-11-10). Include all eight
 // reservation statuses: a cancelled/no-show voucher still belongs to the same case.
 export function buildVoucherSearchXml({hotelId,voucher,arrival,departure}){
- if(String(hotelId)!=='73521')fail('SANDBOX_ONLY');
+ if(String(hotelId)!=='73521'&&String(hotelId)!==PREVIO_LIVE_753011.hotelId)fail('SANDBOX_ONLY');
  if(!/^SC-[0-9A-F]{16}$/.test(voucher||'')||!day(arrival)||!day(departure))fail('SEARCH_INVALID');
  const statuses=[1,2,3,4,5,6,7,8].map(id=>`<cosId>${id}</cosId>`).join('');
  return `<?xml version="1.0"?><request><hotId>${hotelId}</hotId><term><from>${arrival}</from><to>${departure}</to></term><fulltext>${voucher}</fulltext><statuses>${statuses}</statuses><limit><offset>0</offset><limit>10</limit></limit></request>`;
@@ -161,15 +176,23 @@ export function parseReservationResponse(text){
 // Default 60 s: a 73521 create answered after more than 20 s on 2026-11-11 (sandbox trial; the reservation existed).
 // A timeout is never a failure to create: the caller re-reads by voucher (idempotent) before any retry.
 export async function writePrevioReservation({env={},permissionId,request,fetchImpl=globalThis.fetch,timeoutMs=60000,readBackTries=3,readBackPauseMs=1500}={}){
- if(env.PREVIO_WRITE_ENABLED!==WRITE_SWITCH_VALUE)fail('WRITE_DISABLED');
- if(typeof permissionId!=='string'||!/^PERM-\d{8}-[A-Z0-9-]{2,40}$/.test(permissionId))fail('OWNER_PERMISSION_REQUIRED');
- if(!request||String(request.hotelId)!=='73521'||request.url!==PREVIO_XML_ORIGIN+'/x1/hotel/reservation')fail('SANDBOX_ONLY');
- if(typeof env.PREVIO_API_KEY!=='string'||env.PREVIO_API_KEY.length<16)fail('PREVIO_KEY_MISSING');
+ const live=String(request?.hotelId)===PREVIO_LIVE_753011.hotelId;
+ if(live){
+  if(!liveWriteAllowed(env))fail('SANDBOX_ONLY');
+  if(permissionId!==env.PREVIO_LIVE_WRITE_PERMISSION)fail('OWNER_PERMISSION_REQUIRED');
+  if(request.url!==PREVIO_XML_ORIGIN+'/x1/hotel/reservation')fail('SANDBOX_ONLY');
+ }else{
+  if(env.PREVIO_WRITE_ENABLED!==WRITE_SWITCH_VALUE)fail('WRITE_DISABLED');
+  if(typeof permissionId!=='string'||!/^PERM-\d{8}-[A-Z0-9-]{2,40}$/.test(permissionId))fail('OWNER_PERMISSION_REQUIRED');
+  if(!request||String(request.hotelId)!=='73521'||request.url!==PREVIO_XML_ORIGIN+'/x1/hotel/reservation')fail('SANDBOX_ONLY');
+  if(typeof env.PREVIO_API_KEY!=='string'||env.PREVIO_API_KEY.length<16)fail('PREVIO_KEY_MISSING');
+ }
+ const apiKey=live?env.PREVIO_LIVE_WRITE_API_KEY:env.PREVIO_API_KEY;
  const call=async(path,xml)=>{
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
    const r=await fetchImpl(PREVIO_XML_ORIGIN+path,{method:'POST',redirect:'error',cache:'no-store',signal:controller.signal,
-    headers:{Authorization:'ApiKey '+env.PREVIO_API_KEY,'Content-Type':'application/xml',Accept:'application/xml'},body:xml});
+    headers:{Authorization:'ApiKey '+apiKey,'Content-Type':'application/xml',Accept:'application/xml'},body:xml});
    if(r.status===401||r.status===403)fail('PREVIO_AUTH_REFUSED');
    return await r.text();
   }catch(e){if(e?.code)throw e;fail(controller.signal.aborted?'PREVIO_TIMEOUT':'PREVIO_UNAVAILABLE');}

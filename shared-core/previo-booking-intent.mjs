@@ -20,8 +20,8 @@ export const PREVIO_TEST_73521=Object.freeze({
 });
 
 // LIVE property 753011, READ-ONLY reference (Work, #9 7094271550 / 7094479542, 2026-11-23, live read-only key):
-// GET /rest/premise/kind → 6 kinds / 23 units, GET /rest/rate-plan → 8 plans, base plan 146385. Type level only:
-// no unit ids (Hotel.rooms 403) and no guest categories yet. Never used for a TEST (73521) request or any write.
+// GET /rest/premise/kind → 6 kinds / 23 units, GET /rest/rate-plan → 8 plans, base plan 146385. Used for live reads;
+// a live WRITE only through server-previo-reservation-write.mjs with every live lock (prepared 2026-12-25, OFF).
 export const PREVIO_LIVE_753011=Object.freeze({
  hotelId:'753011',ratePlanId:146385,
  roomKinds:Object.freeze({vip:766437,family:766435,deluxe:766439,small:766433,splitA:766441,splitB:766441,splitC:766443}),
@@ -30,7 +30,12 @@ export const PREVIO_LIVE_753011=Object.freeze({
  // names and types as TEST 73521 (TEST additionally keeps 5 sample units "Apartman 1–5", kind 1012357).
  rooms:Object.freeze({'1':1690393,'2':1690377,'3':1690379,'4':1690387,'5':1690389,'6':1690391,'11':1690395,'12':1690397,'13':1884915,'14':1884917,'15':1690375,
   '7/A':1690399,'7/B':1690401,'8/A':1690403,'8/B':1690405,'9/A':1690407,'9/B':1690409,'10/A':1690411,'10/B':1690413,
-  '7/C':1690415,'8/C':1690417,'9/C':1690419,'10/C':1690421})
+  '7/C':1690415,'8/C':1690417,'9/C':1690419,'10/C':1690421}),
+ // Live REST /rest/guest-categories, read-only (Claude, run 51797020181, 2026-12-25): Felnőtt 254357 (default, pays IFA),
+ // Gyerek 0-3 255815 (0–2, without bed), Gyerek 3-8 254359 (3–7), Gyerek 8-18 255813 (8–17); no child pays IFA.
+ // NOTE: the live age limits differ from TEST 73521 (there 3–8 / 9–17): an 8-year-old is "Gyerek 8-18" live.
+ guestCategories:Object.freeze({adult:254357,child:Object.freeze([Object.freeze({id:255815,minAge:0,maxAge:2}),Object.freeze({id:254359,minAge:3,maxAge:7}),Object.freeze({id:255813,minAge:8,maxAge:17})])}),
+ mealTypeId:null
 });
 
 // guestCategories: {adult, child:[{id, minAge, maxAge}]} (default: the property's own); mealTypeId: null when the
