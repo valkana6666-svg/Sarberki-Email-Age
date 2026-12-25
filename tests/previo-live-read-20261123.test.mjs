@@ -72,3 +72,15 @@ test('reservation finance probe: tag paths, statuses, channel counts – a perso
  assert.ok(calls.every(([u,m])=>/\/x1\/hotel\//.test(u)?m==='POST':m==='GET'));
  for(const v of [FAKE_GUEST,FAKE_MAIL,FAKE_PHONE,'90750','45000','SB-77','117760371'])assert.ok(!out.includes(v),v);
 });
+
+test('live guest categories: nested list gives ids and age ranges only (2026-12-25)',async()=>{
+ const {guestCategoryList}=await import('../scripts/previo-live-read.mjs');
+ const fetchImpl=async()=>new Response(JSON.stringify({categories:{defaultCategoryId:111,discountModelId:5,categories:[
+  {guestCategoryId:111,guestCategoryTypeId:1,ageFrom:18,ageTo:null,isWithoutBed:false,name:'Felnőtt',paysRecreationTax:true,contactEmail:'x@example.test'},
+  {guestCategoryId:222,guestCategoryTypeId:2,ageFrom:0,ageTo:2,isWithoutBed:true,name:'Baba',paysRecreationTax:false}]}}),{status:200});
+ const r=await run({probes:['guestCategories']},{apiKey:'k'.repeat(20),fetchImpl});
+ assert.equal(r.guestCategories.defaultCategoryId,111);
+ assert.deepEqual(r.guestCategories.categories.map(c=>[c.guestCategoryId,c.ageFrom,c.ageTo,c.paysRecreationTax]),[[111,18,null,true],[222,0,2,false]]);
+ assert.equal(JSON.stringify(r).includes('example.test'),false);
+ assert.equal(guestCategoryList([{guestCategoryId:'x'}])[0].guestCategoryId,null);
+});

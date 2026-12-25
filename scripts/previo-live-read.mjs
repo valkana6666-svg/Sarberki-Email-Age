@@ -27,6 +27,12 @@ export function codeList(list){
  if(!Array.isArray(list))return shape(list);
  return list.slice(0,80).map(o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>!PII.test(k)||/^(name|hotelLangName)$/.test(k)).filter(([,v])=>v===null||['string','number','boolean'].includes(typeof v))));
 }
+// Guest categories: only the business fields the booking writer needs (category name like "Felnőtt", not a person).
+export function guestCategoryList(list){
+ const num=v=>Number.isSafeInteger(v)?v:null;
+ return list.slice(0,20).map(c=>({guestCategoryId:num(c?.guestCategoryId),guestCategoryTypeId:num(c?.guestCategoryTypeId),ageFrom:num(c?.ageFrom),ageTo:num(c?.ageTo),
+  isWithoutBed:c?.isWithoutBed===true,paysRecreationTax:c?.paysRecreationTax===true,name:typeof c?.name==='string'?c.name.slice(0,40):null}));
+}
 export function xmlShape(text){
  const blocks=[...String(text).matchAll(/<reservation>([\s\S]*?)<\/reservation>/g)].map(m=>m[1]);
  const tags=[...new Set(blocks.flatMap(b=>[...b.matchAll(/<([A-Za-z][A-Za-z0-9]*)[ >]/g)].map(m=>m[1])))].sort();
@@ -63,8 +69,12 @@ export function previoLiveReader({apiKey,fetchImpl=globalThis.fetch}){
   plans:async()=>{const r=await get('/rest/rate-plan');return {http:r.status,error:r.error,plans:codeList(r.json)};},
   kinds:async()=>{const r=await get('/rest/premise/kind?obtId=1');return {http:r.status,error:r.error,kinds:codeList(r.json)};},
   rooms:async()=>{const r=await get('/rest/rooms');return {http:r.status,error:r.error,rooms:r.status===200?codeList(r.json):null};},
-  guestCategories:async()=>{const r=await get('/rest/guest-categories');return {http:r.status,error:r.error,categories:r.status===200?codeList(Array.isArray(r.json?.categories)?r.json.categories:r.json):null,
-   defaultCategoryId:Number.isSafeInteger(r.json?.defaultCategoryId)?r.json.defaultCategoryId:null};},
+  // The live answer nests the list: {categories:{defaultCategoryId, categories:[{guestCategoryId,…}]}} (run 47071462901).
+  // Business code list only (id, type, age range, bed, tax flag, category name); no guest data exists here.
+  guestCategories:async()=>{const r=await get('/rest/guest-categories');const root=r.json?.categories&&!Array.isArray(r.json.categories)?r.json.categories:r.json;
+   const list=Array.isArray(root?.categories)?root.categories:Array.isArray(root)?root:null;
+   return {http:r.status,error:r.error,categories:r.status===200?(list&&list.some(c=>Number.isSafeInteger(c?.guestCategoryId))?guestCategoryList(list):codeList(list||root)):null,
+   defaultCategoryId:Number.isSafeInteger(root?.defaultCategoryId)?root.defaultCategoryId:null};},
   calendar:async({arrival,departure})=>{
    const mapping=Object.fromEntries(Object.entries(PREVIO_LIVE_753011.roomKinds).map(([k,v])=>[k,String(v)]));
    try{const x=await readPrevioFreeCapacity({apiKey,hotelId:HOTEL,ratePlanId:String(PREVIO_LIVE_753011.ratePlanId),mapping,cabins:Object.keys(mapping),arrival,departure,allowLive:true,fetchImpl,timeoutMs:15000});
