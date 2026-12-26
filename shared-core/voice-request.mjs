@@ -117,7 +117,7 @@ export function spellEmail(email,lang='hu'){
 const SPELLED={hu:'Betűzve',de:'Buchstabiert',en:'Spelled',si:'Črkovano'};
 // Owner 2026-12-24: „betűzd ki még egyszer”, „mondd még egyszer”, „nem értettem” after the read-back → spell it again,
 // never go on (never save) on such words.
-export const SPELL_AGAIN=/betűz\p{L}*|betuz\p{L}*|még\s*egyszer|meg\s+egyszer|(?<!\p{L})újra(?!\p{L})|ismét\p{L}*|ismétel\p{L}*|nem\s+(?:értettem|ertettem|hallottam|jól\s+hallottam|érthető)|lassabban|spell|again|repeat|slower|did\s*n.?t\s+(?:get|catch|hear)|buchstabier\p{L}*|nochmal|noch\s+(?:ein)?mal|wiederhol\p{L}*|langsamer|nicht\s+verstanden|črkuj\p{L}*|crkuj\p{L}*|ponovi\p{L}*|še\s+enkrat|počasneje|nisem\s+razumel\p{L}*/iu;
+export const SPELL_AGAIN=/betűz\p{L}*|betuz\p{L}*|(?<!\p{L})t[űu]zz?d?\s+(?:el|ki|be)(?!\p{L})|még\s*egyszer|meg\s+egyszer|(?<!\p{L})újra(?!\p{L})|ismét\p{L}*|ismétel\p{L}*|nem\s+(?:értettem|ertettem|hallottam|jól\s+hallottam|érthető)|lassabban|spell|again|repeat|slower|did\s*n.?t\s+(?:get|catch|hear)|buchstabier\p{L}*|nochmal|noch\s+(?:ein)?mal|wiederhol\p{L}*|langsamer|nicht\s+verstanden|črkuj\p{L}*|crkuj\p{L}*|ponovi\p{L}*|še\s+enkrat|počasneje|nisem\s+razumel\p{L}*/iu;
 const CLEAR_YES=/^\s*(?:igen|igen,?\s+(?:jó|jól|rendben|rögzít|foglal)\p{L}*|yes|ja|da)(?!\p{L})(?![^.!?]*(?:betűz|még\s*egyszer|ismétel|spell|again|repeat|buchstabier|nochmal|črkuj|ponovi))/iu;
 export const asksToSpellAgain=t=>SPELL_AGAIN.test(String(t||''))&&!CLEAR_YES.test(String(t||''));
 export function speakEmail(email,lang='hu'){

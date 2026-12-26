@@ -74,7 +74,8 @@ export const GUEST_FACTS=Object.freeze([
  {id:'firewood',approved:'owner 2026-11-29 (#9 7253709816); owner 2026-12-23: any firewood/fuel/heating question → yes, free with the hot tub',
   // Owner 2026-12-23: „van-e tűzifa”, „fűtőanyag”, „mivel tudunk fűteni / tüzelni a dézsához” and the like: yes, free.
   // Heating words count only with the hot tub: „Van fűtés a faházban?” is about the cabin, not firewood.
-  ask:t=>/tűzif|tuzif|fűzif|fuzif|tüzel|tuzel|fűtőanyag|futoanyag|tüzelőanyag|fűtőfa|brennholz|heizmaterial|firewood|(?<!\p{L})fuel(?!\p{L})|drva|kurjav/iu.test(t)||(TUB.test(t)&&/fűt|fut[eé]s|futeni|heiz|heat|(?<!\p{L})wood(?!\p{L})|(?<!\p{L})holz(?!\p{L})|ogrev|kuri/iu.test(t))||(/(?<!\p{L})f[aá](?:t|val|ja)?(?!\p{L})/iu.test(t)&&(TUB.test(t)||/kell|vinn|hozn|hozz|kap(?:unk|ok)|van|biztosít|biztosit|fizet|vásárol|vasarol|megvenni/iu.test(t))),
+  // Call 12-26: the phone transcript heard „Hogyan tudjuk fűteni a dézsát?” as „…szúrni a dézsát?” – with the tub it counts.
+  ask:t=>/tűzif|tuzif|fűzif|fuzif|tüzel|tuzel|fűtőanyag|futoanyag|tüzelőanyag|fűtőfa|brennholz|heizmaterial|firewood|(?<!\p{L})fuel(?!\p{L})|drva|kurjav/iu.test(t)||(TUB.test(t)&&/fűt|fut[eé]s|futeni|melegít|melegit|gyújt|gyujt|(?<!\p{L})sz[uú]r(?:ni|juk|ják|ja)(?!\p{L})|heiz|heat|(?<!\p{L})wood(?!\p{L})|(?<!\p{L})holz(?!\p{L})|ogrev|kuri/iu.test(t))||(/(?<!\p{L})f[aá](?:t|val|ja)?(?!\p{L})/iu.test(t)&&(TUB.test(t)||/kell|vinn|hozn|hozz|kap(?:unk|ok)|van|biztosít|biztosit|fizet|vásárol|vasarol|megvenni/iu.test(t))),
   text:{hu:'Igen, tűzifa van: a dézsához ingyenesen jár, nem kell hozni vagy megvásárolni. A tűzrakóhelyhez is biztosítunk tűzifát.',
    de:'Ja, Brennholz gibt es: Für den Badezuber ist es kostenlos inbegriffen, Sie müssen es weder mitbringen noch kaufen. Auch für die Feuerstelle stellen wir Brennholz bereit.',
    en:'Yes, there is firewood: it comes free with the hot tub, you do not need to bring or buy any. We also provide firewood for the fire pit.',
