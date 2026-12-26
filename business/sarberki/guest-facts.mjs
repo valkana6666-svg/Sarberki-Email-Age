@@ -12,7 +12,10 @@ import {BUSINESS} from '../../business-config.mjs';
 import {cabinFactAnswers} from './cabin-descriptions.mjs';
 import {TARIFF_2027} from '../../price-source/yearly-fishing-camping.mjs';
 
-export const GUEST_FACTS_VERSION='2026-12-23.3';
+// Parking (owner 2026-12-26): the question, and whether the asker stays with us.
+const PARKING=/parkol|parkoló|(?<!\p{L})autó|(?<!\p{L})auto(?!m)|kocsi|gépkocsi|parking|(?<!\p{L})park(?!\p{L})|parkpl|(?<!\p{L})cars?(?!\p{L})|vehicle|parkplatz|stellpl|parkir|avtomobil|(?<!\p{L})avto/iu;
+const STAYING=/h[aá]ny\s+(?:darab\s+)?(?:autó|auto|kocsi)|how\s+many\s+cars|wie\s+viele\s+autos|koliko\s+avt|szállóvend|szallovend|szállás|szallas|megszáll|megszall|(?<!\p{L})lak(?:ok|unk|nék|nánk|ni|nék)(?!\p{L})|foglal|bérel|berel|bérl|berl|apartman|faház|fahaz|(?<!\p{L})ház(?:hoz|akhoz|ak|nál|ban)?(?!\p{L})|(?<!\p{L})szob|éjszak|ejszak|übernacht|ubernacht|(?<!\p{L})wohnen|buch(?:en|ung)|miet|ferienhaus|hütte|(?<!\p{L})haus(?!\p{L})|(?<!\p{L})stay(?:ing)?(?!\p{L})|overnight|book(?:ing|ed)?(?!\p{L})|(?<!\p{L})rent|apartment|cabin|(?<!\p{L})house|nočit|nocit|(?<!\p{L})biva|rezerv|najem|apartma|hišk|hisk/iu;
+export const GUEST_FACTS_VERSION='2026-12-26.1';
 const O=BUSINESS.operationalRules;
 const n=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const fee26=O.petFeeHufPerPetPerDay,fee27=O.petFeeHufPerPetPerDay2027;
@@ -43,6 +46,7 @@ const CAMPING=/kemping|camping|campen|kamp(?:ing|iran|u|a)?(?!\p{L})|campsite|ca
 const CAMP_PRICE=/mennyi|mennyibe|(?<!\p{L})ár(?:a|at|ak|ai|ok)?(?!\p{L})|(?<!\p{L})ar(?:a|ak|ai)?(?!\p{L})|díj|dij|kerül|kerul|price|cost|how\s+much|fee|preis|kost|gebühr|cena|cene|koliko|stane/iu;
 const C27=TARIFF_2027.camping,ci=C27.perItemDay;
 const BOOKING_WISH=/szeretn|foglal|kérn|kérünk|kerunk|book|buchen|reserv|rezerv/iu;
+const NOT_STAYING=/nem\s+(?:vagyok\s+|vagyunk\s+)?(?:szállóvend|szallovend|lak|száll|szall)|nem\s+(?:akarok|akarunk|szeretnék|szeretnénk)\s+(?:\p{L}+\s+)?(?:foglal|bérel|megszáll)|kein\s+(?:übernachtungs)?gast|nicht\s+(?:übernacht|wohn)|not\s+(?:staying|an?\s+overnight)|ne\s+(?:bivam|bivamo|nočim)/iu;
 export const GUEST_FACTS=Object.freeze([
  {id:'wifi',approved:'owner 2026-11-29 (#9 7253709816; 11-28, 11-18)',
   ask:/wi-?\s?fi|wlan|internet|(?<!\p{L})net(?:et|en)?(?!\p{L})|vájfáj|vajfaj|vifi|wireless|térerő\s+.*net/iu,
@@ -114,8 +118,17 @@ export const GUEST_FACTS=Object.freeze([
    de:'Föhn, Bügeleisen und Bügelbrett gibt es nicht. Waschmaschine und Geschirrspüler gibt es nur im VIP-Haus, in den anderen Häusern nicht; auf besonderen Wunsch können wir in unserer eigenen Wäscherei waschen.',
    en:'There is no hair dryer, iron or ironing board. Only the VIP cabin has a washing machine and a dishwasher, the other houses do not; on special request we can do laundry in our own laundry room.',
    si:'Sušilnika za lase, likalnika in likalne deske ni. Pralni in pomivalni stroj ima le hiška VIP, druge hiške ne; na posebno željo lahko operemo v naši pralnici.'}},
+ // Owner 2026-12-26 (call 13:39): a parking question without a stay (angler, walker, buffet guest) gets only the
+ // central car park; the per-house car numbers only when the caller stays with us (says so, or the conversation is a
+ // booking: ctx.staying from the chat/phone session).
+ {id:'parkingVisitor',approved:'owner 2026-12-26: not staying → central car park right by the lake entrance, free; only staying guests drive in',
+  ask:(t,ctx={})=>PARKING.test(t)&&!ctx.staying&&(!STAYING.test(t)||NOT_STAYING.test(t)),
+  text:{hu:'Autóval csak a szállóvendégek hajthatnak be a tó területére. Mindenki más – aki horgászni, sétálni vagy a büfébe jön – a központi parkolóban parkol, közvetlenül a tó bejárata mellett; a parkolás ingyenes.',
+   de:'Mit dem Auto dürfen nur Übernachtungsgäste auf das Seegelände fahren. Alle anderen – zum Angeln, Spazieren oder zum Imbiss – parken auf dem zentralen Parkplatz direkt neben dem Eingang zum See; das Parken ist kostenlos.',
+   en:'Only overnight guests may drive onto the lake grounds. Everyone else – anglers, walkers or visitors to the buffet – parks in the central car park right next to the lake entrance; parking is free.',
+   si:'Z avtom smejo na območje jezera le nočitveni gostje. Vsi drugi – ribiči, sprehajalci ali obiskovalci bifeja – parkirajo na osrednjem parkirišču tik ob vhodu k jezeru; parkiranje je brezplačno.'}},
  {id:'parking',approved:'owner 2026-11-29 (#9 7253709816); central car park by the entrance, only staying guests drive in, central car park free: owner 2026-12-23',
-  ask:/parkol|parkoló|(?<!\p{L})autó|(?<!\p{L})auto(?!m)|kocsi|gépkocsi|parking|(?<!\p{L})park(?!\p{L})|parkpl|(?<!\p{L})cars?(?!\p{L})|vehicle|parkplatz|stellpl|parkir|avtomobil|(?<!\p{L})avto/iu,
+  ask:(t,ctx={})=>PARKING.test(t)&&(Boolean(ctx.staying)||STAYING.test(t)&&!NOT_STAYING.test(t)),
   text:{hu:'Szállóvendégeknek ingyenes parkolás: az osztott házak 2 fős apartmanjaihoz 1-1 autó, a 4 fős apartmanhoz 2 autó, minden más házhoz 3 autó. Autóval csak a szállóvendégek hajthatnak be a tó területére. Aki nem lakik nálunk – horgászni, a büfébe vagy sétálni jön –, a tó bejárata melletti központi parkolóban hagyja az autóját; ez is ingyenes.',
    de:'Kostenloses Parken für Übernachtungsgäste: für die 2-Personen-Apartments der geteilten Häuser je 1 Auto, für das 4-Personen-Apartment 2 Autos, sonst 3 Autos pro Haus. Mit dem Auto dürfen nur Übernachtungsgäste auf das Seegelände fahren. Wer nicht bei uns wohnt – zum Angeln, zum Imbiss oder zum Spazieren –, parkt auf dem zentralen Parkplatz neben dem Eingang zum See; auch dieser ist kostenlos.',
    en:'Free parking for overnight guests: 1 car each for the 2-person apartments of the split houses, 2 cars for the 4-person apartment, and 3 cars for each of the other houses. Only overnight guests may drive onto the lake grounds. Anyone not staying with us – anglers, visitors to the buffet or walkers – parks in the central car park next to the lake entrance, which is also free.',
@@ -194,12 +207,13 @@ export const GUEST_FACTS=Object.freeze([
    si:`Hišni ljubljenčki so dovoljeni po predhodnem dogovoru v vseh tipih hišk, brez omejitve velikosti ali števila. Doplačilo: 2026 ${n(fee26).replace(' ','.')} Ft, 2027 ${n(fee27).replace(' ','.')} Ft na žival na dan.`}}
 ]);
 const LANGS=['hu','de','en','si'];
-const matches=(f,t)=>typeof f.ask==='function'?f.ask(t):f.ask.test(t);
+const matches=(f,t,ctx)=>typeof f.ask==='function'?f.ask(t,ctx):f.ask.test(t);
 // The approved answers to what the guest asked, in the reply language (none when nothing matches).
-export function guestFactAnswers(text='',language='hu'){
+// ctx.staying (optional): the conversation is about a stay (chat/phone session with booking facts).
+export function guestFactAnswers(text='',language='hu',ctx={}){
  const lang=LANGS.includes(language)?language:'hu',t=String(text||'');
  const cabin=cabinFactAnswers(t,lang); // a named cabin's own answer first; it replaces the general line it covers
- return [...cabin.lines,...GUEST_FACTS.filter(f=>!cabin.covers.has(f.id)&&matches(f,t)).map(f=>f.text[lang])];
+ return [...cabin.lines,...GUEST_FACTS.filter(f=>!cabin.covers.has(f.id)&&matches(f,t,ctx||{})).map(f=>f.text[lang])];
 }
 // One fact's sentence (the other channels' existing pet / arrival lines use the same text).
 export function guestFact(id,language='hu'){const lang=LANGS.includes(language)?language:'hu';return GUEST_FACTS.find(f=>f.id===id)?.text[lang]??null;}

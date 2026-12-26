@@ -25,7 +25,9 @@ const Q={
  fireCooking:{hu:['Lehet bográcsozni?','Lehet szalonnát sütni?','Hol lehet tüzet rakni?','Van grill?'],de:['Darf man grillen?','Gibt es eine Feuerstelle?'],en:['Can we have a barbecue?','Is there a fire pit?'],si:['Lahko kuhamo v kotličku?','Je na voljo žar?']},
  kitchen:{hu:['Van hűtő?','Van kávéfőző?','Lehet főzni?','van mikro?'],de:['Gibt es einen Kühlschrank?','Gibt es eine Kaffeemaschine?'],en:['Is there a fridge?','Is there a kettle?'],si:['Ali je hladilnik?','Imate aparat za kavo?']},
  appliancesLaundry:{hu:['Van hajszárító?','Lehet mosni?','Van mosógép?','Van vasaló?'],de:['Gibt es einen Föhn?','Gibt es eine Waschmaschine?'],en:['Is there a hair dryer?','Can we do laundry?'],si:['Ali je sušilnik za lase?','Je pralni stroj?']},
- parking:{hu:['Van parkoló?','Hány autóval mehetünk?','Hol tudunk parkolni?'],de:['Gibt es Parkplätze?','Wie viele Autos dürfen wir mitbringen?'],en:['Is there parking?','How many cars can we bring?'],si:['Ali je parkirišče?','Koliko avtov lahko pripeljemo?']},
+ parking:{hu:['Hány autóval mehetünk?','Faházat bérelnénk, hol tudunk parkolni?'],de:['Wie viele Autos dürfen wir mitbringen?'],en:['How many cars can we bring?'],si:['Koliko avtov lahko pripeljemo?']},
+ // Owner 2026-12-26: without a stay only the central car park.
+ parkingVisitor:{hu:['Van parkoló?','Hol tudunk parkolni?','Horgászni jönnék, hol parkolhatok?'],de:['Gibt es Parkplätze?'],en:['Is there parking?'],si:['Ali je parkirišče?']},
  evCharging:{hu:['Van elektromos autó töltő?','Lehet villanyautót tölteni?'],de:['Gibt es eine Ladestation für Elektroautos?'],en:['Can I charge my electric car?','Is there an EV charger?'],si:['Ali je polnilnica za električni avto?']},
  bikes:{hu:['Lehet biciklit bérelni?','Van kerékpárkölcsönzés?'],de:['Kann man Fahrräder leihen?'],en:['Can we rent bikes?'],si:['Ali lahko izposodimo kolesa?']},
  nightFishing:{hu:['Lehet éjszaka horgászni?','Éjjel is lehet pecázni?'],de:['Darf man nachts angeln?'],en:['Can we fish at night?'],si:['Ali se lahko ponoči lovi?']},
@@ -44,8 +46,8 @@ const Q={
  camping:{hu:['Van kemping?','Lehet sátorozni?','Jöhetünk lakóautóval kempingezni?','Hozhatunk sátrat?','Jöhetünk lakóautóval?'],de:['Gibt es einen Campingplatz?'],en:['Is there a campsite?','Can we come with a tent?'],si:['Ali imate kamp?']},
  lakeDistance:{hu:['Milyen messze van a tópart?','Milyen messze vannak a házak a tótól?','Közel van a ház a vízhez?','Hány méterre van a tó?'],de:['Wie weit ist es bis zum See?','Liegen die Häuser am Seeufer?'],en:['How far are the cabins from the lake?','Is the cabin close to the water?'],si:['Kako daleč je jezero?','Ali so hiške blizu vode?']}
 };
-test('one versioned source: 30 approved facts, four languages, nothing invented',()=>{
- assert.equal(GUEST_FACTS_VERSION,'2026-12-23.3');assert.equal(GUEST_FACTS.length,30);
+test('one versioned source: 31 approved facts, four languages, nothing invented',()=>{
+ assert.equal(GUEST_FACTS_VERSION,'2026-12-26.1');assert.equal(GUEST_FACTS.length,31);
  for(const f of GUEST_FACTS){assert.ok(f.approved,f.id);for(const l of ['hu','de','en','si'])assert.ok(f.text[l],f.id+l);}
  assert.deepEqual(Object.keys(Q).sort(),GUEST_FACTS.map(f=>f.id).sort(),'every fact has questions');
  const hu=guestFactLines('hu').join(' ');

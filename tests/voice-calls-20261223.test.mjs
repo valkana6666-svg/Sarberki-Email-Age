@@ -30,7 +30,7 @@ test('a goodbye gets a goodbye; a plain greeting does not',async()=>{
 });
 test('the central car park by the lake entrance is named (owner 2026-12-23)',async()=>{
  const r=await voiceTurn({utterances:['Parkolás. Hogy lehet parkolni?','Van központi parkoló a tó területén kívül?'],clock});
- assert.match(r.reply,/csak a szállóvendégek hajthatnak be/);assert.match(r.reply,/bejárata melletti központi parkolóban/);
+ assert.match(r.reply,/csak a szállóvendégek hajthatnak be/);assert.match(r.reply,/központi parkolóban parkol, közvetlenül a tó bejárata mellett/); // owner 12-26 wording
 });
 test('firewood questions in many forms: yes, free with the hot tub (owner 2026-12-23); cabin heating is not firewood',async()=>{
  for(const q of ['Van tűzifa?','Van fűtőanyag a dézsához?','Mivel tudunk fűteni a dézsához?','Mivel tudunk tüzelni a dézsához?','Fát kell vinnünk?','Kapunk fát a dézsához?','Van tüzelő?','Fizetni kell a tűzifáért?']){
@@ -40,7 +40,7 @@ test('firewood questions in many forms: yes, free with the hot tub (owner 2026-1
  assert.match((await voiceTurn({utterances:['Van törölköző a dézsához?'],clock})).reply,/törölközőt a dézsához külön nem adunk/);
 });
 test('the central car park is free',async()=>{
- assert.match((await voiceTurn({utterances:['Horgászni jönnék, hol tudok parkolni?'],clock})).reply,/központi parkolóban hagyja az autóját; ez is ingyenes/);
+ assert.match((await voiceTurn({utterances:['Horgászni jönnék, hol tudok parkolni?'],clock})).reply,/közvetlenül a tó bejárata mellett; a parkolás ingyenes/);
 });
 import {voiceRequest,spellEmail,asksToSpellAgain} from '../shared-core/voice-request.mjs';
 test('owner 2026-12-24: the address whole, then spelled one letter per short sentence',()=>{

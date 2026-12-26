@@ -1183,7 +1183,7 @@ export function buildReplyDraft({language='hu',name=null,original='',arrival=nul
   // Verified knowledge lines come only from the fishing module, which already decided that the guest asked
   // (e.g. 'napijegy' without the word 'horgász'); they are kept even without a fishing keyword.
   const allKnowledge=Array.isArray(knowledgeLines)?knowledgeLines.filter(Boolean):[];
-  const fishingLines=allKnowledge.filter(l=>!GUEST_FACT_TEXTS.has(l)),guestFactLines=[...new Set([...allKnowledge.filter(l=>GUEST_FACT_TEXTS.has(l)),...guestFactAnswers(original,lang)])]; // every draft path answers the central guest facts
+  const fishingLines=allKnowledge.filter(l=>!GUEST_FACT_TEXTS.has(l)),guestFactLines=[...new Set([...allKnowledge.filter(l=>GUEST_FACT_TEXTS.has(l)),...guestFactAnswers(original,lang,{staying:Boolean(arrival||departure||guests||adults)})])]; // every draft path answers the central guest facts
   if(caseContext) pricingLines.push(...caseContext.priceLines);
   // The central reply context always carries a (possibly empty) case context; only case-specific booking
   // lines from the detailed console replace the approved general policy answers.

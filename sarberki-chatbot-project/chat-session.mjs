@@ -144,9 +144,11 @@ export function createChatInquirySession({language='auto',startLanguage='hu',clo
    // Central guest facts (business/sarberki/guest-facts.mjs – Wi-Fi, AC, SPAR, buffet; ChatGPT/owner 2026-11-28 #9
    // 7246381404): a question about them gets the approved sentence, the same as the e-mail and the phone. A message
    // that also carries stay facts goes on to the central reply, which adds the same sentence.
-   {const ga=guestFactAnswers(message,language);
+   // Owner 2026-12-26: whether this conversation is about a stay decides the parking answer (guest vs. visitor).
+   {const factCtx={staying:Boolean(bookingContext||facts.dates||facts.cabin||Number.isInteger(facts.adults))};
+    const ga=guestFactAnswers(message,language,factCtx);
     if(ga.length){const p0=normalizeInquiryInput({sourceChannel:'web_form',rawText:message,now}).normalized;
-     if(!p0.dates&&!Number.isInteger(p0.adults)&&!Number.isInteger(p0.guests)&&!Number.isInteger(p0.children))return {response:{...faq,reply:ga.join(' ')},text:ga.join(' '),operatorReviewText:guestFactAnswers(message,'hu').join(' '),decision:null,noAssist:true};}}
+     if(!p0.dates&&!Number.isInteger(p0.adults)&&!Number.isInteger(p0.guests)&&!Number.isInteger(p0.children))return {response:{...faq,reply:ga.join(' ')},text:ga.join(' '),operatorReviewText:guestFactAnswers(message,'hu',factCtx).join(' '),decision:null,noAssist:true};}}
    // Owner's phone test 2026-12-02: a question about a cabin (how many fit, base price, the split house's units)
    // is answered, not taken as the cabin choice; no facts change (business/sarberki/cabin-question.mjs).
    if(message.trim()){const p1=normalizeInquiryInput({sourceChannel:'web_form',rawText:message,now}).normalized;

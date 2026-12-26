@@ -106,7 +106,9 @@ function renderEmailDecision(decision,original,language){
  const fishing=fishingQuestion(original,language);
  const knowledge=fishing&&fishing.kind!=='review'?[{tenantId:SARBERKI_TENANT.id,caseId:'inquiry-draft',kind:'knowledge',lines:[fishing.answer],approved:true,source:fishing.source}]:[];
  // Central guest facts (Wi-Fi, AC, shop, buffet – business/sarberki/guest-facts.mjs), the same in every channel.
- const facts=guestFactAnswers(original,language);if(facts.length)knowledge.push({tenantId:SARBERKI_TENANT.id,caseId:'inquiry-draft',kind:'knowledge',lines:facts,approved:true,source:'approved_guest_facts'});
+ // Owner 2026-12-26: a letter about a stay (dates or party size known) gets the staying-guest parking answer.
+ const staying=Boolean(f.dates||Number.isInteger(f.adults)||Number.isInteger(f.guests));
+ const facts=guestFactAnswers(original,language,{staying});if(facts.length)knowledge.push({tenantId:SARBERKI_TENANT.id,caseId:'inquiry-draft',kind:'knowledge',lines:facts,approved:true,source:'approved_guest_facts'});
  const draft=buildCentralReply({caseId:'inquiry-draft',language,original,...(typeof f.name==='string'&&f.name.trim()?{name:f.name.trim()}:{}),arrival:f.dates?.arrival,departure:f.dates?.departure,guests:f.guests,adults:f.adults,children:f.children,childAges:f.child_ages,phone:f.phone,cabin:f.cabin},{records:knowledge});
  // Existing email renderer remains the presentation layer. The shared decision
  // and its current safety status are returned alongside the pending draft.
