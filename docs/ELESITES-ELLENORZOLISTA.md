@@ -14,7 +14,7 @@ Részletek: [`CHAT-HONLAP-ELESITES.md`](CHAT-HONLAP-ELESITES.md) (honlapi chat),
 | Honlapi chat (válasz, ajánlat élesből, igény a napi kezelőbe) | KÉSZ, KI (`LIVE_CHAT=on`) | éles Netlify-oldal, adatvédelmi kiegészítés, WordPress-beillesztés |
 | Éles Previo **írása** (opció létrehozása) | **ELŐKÉSZÍTVE 12-25, KI** – lent | apu és a tulajdonos írási engedélye, külön éles írókulcs |
 | Éles Previo módosítás / megjegyzés / lemondás | csak TEST | következő lépés |
-| Telefon élesben | csak TEST (az éles buildben nincs benne) | saját szám (ElevenLabs), éles kapcsolók |
+| Telefon élesben | csak TEST (az éles buildben nincs benne) | saját szám (ElevenLabs), éles kapcsolók; az adatvédelmi tájékoztatóban az ElevenLabs (és alfeldolgozói) adatfeldolgozóként |
 | Vendéglevél élesből (ajánlat, visszaigazolás, ellenőrző levél) | csak TEST | éles küldő postafiók és küldési szabály |
 
 ## Éles Previo-írás – zárak (12-25, `shared-core/server-previo-reservation-write.mjs`)
@@ -28,7 +28,7 @@ A meglévő védelmek ugyanúgy élnek: előbb keresés az SC-számra (nincs dup
 Leállítás egy lépésben: `PREVIO_LIVE_WRITE` törlése.
 
 **Éles vendégkategóriák** (csak olvasva, run 51797020181): Felnőtt 254357 (IFA-köteles), Gyerek 0-3 255815 (0–2 év, ágy nélkül), Gyerek 3-8 254359 (3–7 év), Gyerek 8-18 255813 (8–17 év).
-**Eltérés a TEST-től:** ott 3–8 és 9–17 év, élesben 3–7 és 8–17 → egy 8 éves gyerek élesben a „Gyerek 8-18” kategóriába kerül. A tulajdonosnak kell eldöntenie, melyik a helyes.
+**Tulajdonosi döntés (12-26):** 3 év alatt ingyenes, 3–8 év gyerekár, 9 évtől teljes ár (mint a TEST-ben). A foglalásíró ezért a 8 évest a „Gyerek 3-8” (254359), a 9–17 éveseket a „Gyerek 8-18” (255813) kategóriába írja. Az éles Previo saját korhatárai (3–7, 8–17) ettől eltérnek: javasolt átírni őket (3–8, 9–17) – ez éles Previo-beállítás, csak apu engedélyével, kézzel.
 
 ## Bekapcsolási sorrend (javaslat)
 1. Éles adattár + napi kezelő (vendégadat még nincs).

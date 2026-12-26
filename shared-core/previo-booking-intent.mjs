@@ -33,8 +33,10 @@ export const PREVIO_LIVE_753011=Object.freeze({
   '7/C':1690415,'8/C':1690417,'9/C':1690419,'10/C':1690421}),
  // Live REST /rest/guest-categories, read-only (Claude, run 51797020181, 2026-12-25): Felnőtt 254357 (default, pays IFA),
  // Gyerek 0-3 255815 (0–2, without bed), Gyerek 3-8 254359 (3–7), Gyerek 8-18 255813 (8–17); no child pays IFA.
- // NOTE: the live age limits differ from TEST 73521 (there 3–8 / 9–17): an 8-year-old is "Gyerek 8-18" live.
- guestCategories:Object.freeze({adult:254357,child:Object.freeze([Object.freeze({id:255815,minAge:0,maxAge:2}),Object.freeze({id:254359,minAge:3,maxAge:7}),Object.freeze({id:255813,minAge:8,maxAge:17})])}),
+ // The live Previo age limits (3–7 / 8–17) differ from the business rule. Owner 2026-12-26: „a 3-8 éveseknek kell
+ // fizetni, a 3 alattiaknak nem kell, a 8 után meg már kell a 9 éveseknek” → under 3 free, 3–8 child price, from 9 on
+ // full price (as TEST 73521). We map by the business rule: an 8-year-old goes to "Gyerek 3-8" (254359).
+ guestCategories:Object.freeze({adult:254357,child:Object.freeze([Object.freeze({id:255815,minAge:0,maxAge:2}),Object.freeze({id:254359,minAge:3,maxAge:8}),Object.freeze({id:255813,minAge:9,maxAge:17})])}),
  mealTypeId:null
 });
 

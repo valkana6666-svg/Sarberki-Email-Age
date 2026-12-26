@@ -47,10 +47,12 @@ test('live builder: only the exact verified live property object; unverified gue
   cabin:'deluxe',unit:'12',contactName:'Teszt Vendég',totalHuf:100000,optionExpiresUtc:'2027-06-01T10:00:00.000Z'};
  assert.throws(()=>buildReservationXml({...base,property:{...PREVIO_LIVE_753011}}),/SANDBOX_ONLY/,'a copy is not the verified object');
  assert.throws(()=>buildReservationXml({...base,property:{...PREVIO_TEST_73521,hotelId:'753011'}}),/SANDBOX_ONLY/);
- // Verified live ids (run 51797020181): adult 254357; an 8-year-old is "Gyerek 8-18" (255813) live, 3–7 is 254359.
- const x=buildReservationXml({...base,values:{...base.values,children:'2',child_ages:'5,8'},property:PREVIO_LIVE_753011});
+ // Verified live ids (run 51797020181); owner 12-26: 3–8 child price (an 8-year-old too), from 9 on "Gyerek 8-18".
+ const x=buildReservationXml({...base,values:{...base.values,children:'3',child_ages:'5,8,9'},property:PREVIO_LIVE_753011});
  assert.equal(x.hotelId,'753011');
- for(const part of ['<hotId>753011</hotId>','<obkId>766439</obkId>','<objId>1690397</objId>','<prlId>146385</prlId>','<guaId>254359</guaId>','<guaId>255813</guaId>'])assert.ok(x.xml.includes(part),part);
+ for(const part of ['<hotId>753011</hotId>','<obkId>766439</obkId>','<objId>1690397</objId>','<prlId>146385</prlId>','<guaId>255813</guaId>'])assert.ok(x.xml.includes(part),part);
+ assert.equal((x.xml.match(/<guaId>254359<\/guaId>/g)||[]).length,2,'5 and 8 years: Gyerek 3-8');
+ assert.equal((x.xml.match(/<guaId>255813<\/guaId>/g)||[]).length,1,'9 years: Gyerek 8-18');
  assert.equal((x.xml.match(/<guaId>254357<\/guaId>/g)||[]).length,2);
  assert.match(buildVoucherSearchXml({hotelId:'753011',voucher:req.voucher,arrival:req.arrival,departure:req.departure}),/<hotId>753011<\/hotId>/);
  assert.throws(()=>buildVoucherSearchXml({hotelId:'12345',voucher:req.voucher,arrival:req.arrival,departure:req.departure}),/SANDBOX_ONLY/);
