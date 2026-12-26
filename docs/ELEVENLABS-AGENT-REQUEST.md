@@ -41,3 +41,4 @@ update 2026-12-06: prompt 14. pont – dézsa-kitérő után a már megadott né
 - 2026-12-15 tulajdonosi kérés: ha a hívó szerint a visszaolvasott e-mail-cím rossz, az AI betűzést kér, és a betűzést szó szerint adja át (prompt 9. pont). Minden más beállítás változatlan.
 - 2026-12-15 tulajdonosi kérés: a visszaolvasott címre adott bármilyen tagadó, javító vagy bizonytalan válasz is betűzéskérést indít (prompt 9. pont, példákkal). Minden más beállítás változatlan.
 - 2026-12-24 tulajdonosi engedély („Igen tedd ki”): prompt 0. pont – a modell soha nem beszél a hívó helyett, a kérdéssel végződő reply után vár (05:33-as hívás). Minden más beállítás változatlan.
+- 2026-12-26 tulajdonosi engedély („Igen add ki”): prompt 9. pont – ha a hívó azt kéri, hogy az AI betűzze újra a címet („betűzd ki még egyszer”, félrehallva „tűzd el”), a sarberki_request preview-val újra betűz, a hívót nem kéri betűzésre (12-26-i hívás). Minden más beállítás változatlan.
