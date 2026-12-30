@@ -48,3 +48,8 @@ test('phone: after a booking request the same parking question gets the guest an
  const booking=await voiceTurn({utterances:['Szeretnék foglalni egy Deluxe faházat május 22-től május 29-ig, négy felnőtt.','Hogy van a parkolás?'],clock});
  assert.match(booking.reply,/apartmanjaihoz|3 autó/);
 });
+test('Slovenian grill phrasings („žarimo”, „na žaru”, no háček) find the fire-pit fact (analysis 2026-12-30)',async()=>{
+ const {guestFactAnswers}=await import('../business/sarberki/guest-facts.mjs');
+ for(const q of ['Ali lahko žarimo?','Ali lahko zarimo?','Lahko pečemo na žaru?'])assert.equal(guestFactAnswers(q,'si').length,1,q);
+ assert.equal(guestFactAnswers('Imate bar?','si').length,0);
+});
